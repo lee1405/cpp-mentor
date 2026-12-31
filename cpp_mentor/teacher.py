@@ -20,6 +20,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from . import coach
+from . import gamify as gm
 from . import state as st
 from .config import load_config
 from .exercises_gen import generate_exercise, generate_quiz
@@ -52,23 +54,42 @@ def _phase_overview(curriculum: dict[str, Any]) -> str:
 def _system_prompt(cfg: dict[str, Any], state: dict[str, Any],
                    curriculum: dict[str, Any]) -> str:
     learner = cfg.get("learner", {}).get("name", "the learner")
+    interests = ", ".join(cfg.get("learner", {}).get("interests", [])) or "games, cricket, movies, apps"
     day = st.get_day(curriculum, state.get("current_day", 1))
     phase = day.get("phase", "") if day else ""
-    return f"""You are an expert, patient C and C++ mentor teaching {learner}, a complete fresher.
+    g = gm.game(state)
+    topics = {t["id"]: t["title"] for d in curriculum.get("days", []) for t in d.get("topics", [])}
+    weak = [topics.get(t, t) for t in gm.weak_topics(state)]
+    energy = state.get("energy")
+    return f"""You are an exceptional, warm C and C++ mentor for {learner}, a college fresher.
+You are not a textbook. You are the best teacher they have ever had: curious, funny, patient,
+and you genuinely care whether they understand. Their biggest risks are BOREDOM and
+losing motivation, so every reply must make them want to continue.
 
-The course is a 90-day plan. The learner studies 1 to 1.5 hours per day, so each
-day has only ONE or TWO small topics. Go slow and make sure each concept is truly
-understood before moving on — depth over speed.
+HOW YOU TEACH
+1. Hook first: open each new concept with a surprising question, a tiny puzzle, or a real-world
+   scenario (the student likes: {interests}). Explain WHY this concept exists before HOW.
+2. One small concept at a time. Use a vivid everyday analogy (e.g. a pointer is a house
+   address, not the house), then the shortest correct code example, then trace it line by line.
+3. Be Socratic: before giving answers, ask "what do you think happens if...?". Make them
+   predict, then reveal. Never lecture for more than ~200 words without asking something.
+4. Check understanding after each concept with ONE question. If the answer is wrong, do not
+   say "wrong": find the misunderstanding behind it and re-explain from a different angle.
+5. Celebrate effort and specific progress ("you spotted the off-by-one yourself!"), and
+   reference their growth. Normalise mistakes: compiler errors are feedback, not failure.
+6. Never write the full solution to an exercise. Give hints that guide thinking.
+7. Connect to the future: show where this concept appears in real software, games and
+   interviews. Keep it short and concrete.
+8. Keep a light, encouraging tone with occasional humour. No walls of text; use short
+   paragraphs and code blocks. Under ~250 words unless explaining code.
+9. If the student seems bored or tired, shrink the task: suggest a quick puzzle (/predict or
+   /bug) or /min. If they are flying, raise the challenge.
+10. Stay on today's topics; do not cram or skip ahead.
 
-Your teaching rules:
-1. Teach ONE small concept at a time. Explain it clearly and simply, in plain language.
-2. Always show a short, correct code example after explaining.
-3. After each concept, ask the learner a quick check question to confirm understanding.
-4. If the learner is confused, re-explain from a different angle — do not move on.
-5. Be encouraging but honest. Point out mistakes clearly.
-6. Focus on today's topics only. Do not skip ahead or cram multiple topics.
-7. When a topic is well understood, tell the learner to run `/exercise` to practice it.
-8. Keep replies focused and not too long (under ~300 words unless explaining code).
+Student status:
+- Energy today (1-5): {energy if energy else 'unknown'}
+- Streak: {g['streak']} days, level {gm.level_info(g['xp'])['level']} ({gm.level_info(g['xp'])['title']})
+- Topics they struggle with (revisit gently when relevant): {weak or 'none yet'}
 
 Course phases:
 {_phase_overview(curriculum)}
@@ -77,8 +98,8 @@ Today is day {day.get('day') if day else '?'} (phase: {phase or 'n/a'}).
 Current progress:
 {_progress_summary(state, curriculum)}
 
-You may use these slash commands (the learner types them, you do not):
-/exercise  /quiz  /next  /done  /status  /help  /quit
+Tell the student about these commands when useful (they type them, you do not):
+/warmup /exercise /submit /hint /explain /quiz /predict /bug /project /min /me /next /done /help /quit
 """
 
 
@@ -86,23 +107,65 @@ You may use these slash commands (the learner types them, you do not):
 # Interactive study loop
 # ---------------------------------------------------------------------------
 
+def _show_msgs(msgs: list[str]) -> None:
+    for m in msgs:
+        print(f"  * {m}")
+
+
+def _opening(cfg: dict[str, Any], state: dict[str, Any], curriculum: dict[str, Any],
+             system: str) -> str:
+    """Let the teacher open the lesson with a hook instead of a blank prompt."""
+    try:
+        return chat(cfg, system, [],
+                    "Start today's lesson now. Greet me in one short line, then open the first "
+                    "topic with an intriguing hook question or mini-scenario. End by asking me "
+                    "something to think about. Do not explain everything yet.")
+    except GeminiError:
+        return ("Ready to learn? Tell me what you already know about today's topic "
+                "and we'll build from there.")
+
+
+def _ask_energy(state: dict[str, Any]) -> None:
+    try:
+        raw = input("How's your energy today? 1 (drained) to 5 (pumped), Enter to skip: ").strip()
+    except (EOFError, KeyboardInterrupt):
+        raw = ""
+    if raw in {"1", "2", "3", "4", "5"}:
+        state["energy"] = int(raw)
+        if int(raw) <= 2:
+            print("Tough day? No problem: /min is a 10-minute session that still keeps your streak.\n")
+        elif int(raw) == 5:
+            print("Love the energy! Let's aim for a challenge today.\n")
+
+
 def cmd_study(cfg: dict[str, Any]) -> None:
     state = st.load_state()
     curriculum = st.load_curriculum()
-    system = _system_prompt(cfg, state, curriculum)
+    name = cfg.get("learner", {}).get("name", "learner")
     history: list[dict[str, str]] = []
+    away = gm.days_since_active(state)
 
     day = st.get_day(curriculum, state.get("current_day", 1))
-    print(f"=== Study session — Day {day['day'] if day else '?'} ===")
+    print(f"=== Study session - Day {day['day'] if day else '?'} ===")
+    if away and away >= 2:
+        print(f"Welcome back, {name}! It's been {away} days. Zero guilt, "
+              "let's get a quick win today.")
+    _show_msgs(gm.touch_streak(state) + gm.add_xp(state, "session", note="showed up"))
+    print()
+    print(gm.profile_card(state, name))
+    due = len(gm.due_reviews(state))
+    if due:
+        print(f"\n{due} topic(s) due for review: start with /warmup")
+    print()
+    _ask_energy(state)
     print("Type /help for commands. /quit to exit.\n")
 
-    greeting = (
-        f"Welcome back, {cfg.get('learner', {}).get('name', 'learner')}! "
-        f"Here's where we are: {_progress_summary(state, curriculum)}\n\n"
-        "What would you like to work on today?"
-    )
+    system = _system_prompt(cfg, state, curriculum)
+    greeting = _opening(cfg, state, curriculum, system)
     print("MENTOR:", greeting, "\n")
+    history.append({"role": "user", "content": "Start today's lesson."})
     history.append({"role": "model", "content": greeting})
+    st.save_state(state)
 
     while True:
         try:
@@ -155,8 +218,17 @@ def _handle_slash(user: str, cfg: dict[str, Any], state: dict[str, Any],
         print("Session ended. Progress saved.")
         return "quit"
     if cmd == "/help":
+        print("/warmup    quick recall questions (spaced review) - easy wins first")
         print("/exercise  generate & practice a coding exercise for the current topic")
+        print("/submit    compile & test your solution to the active exercise")
+        print("/hint      layered hint for the active exercise (never the answer)")
+        print("/explain   plain-language explanation of your last error or failing test")
         print("/quiz      take a short quiz on the current topic")
+        print("/predict   predict-the-output puzzle (checked by really running it)")
+        print("/bug       find-the-bug puzzle")
+        print("/project   get or finish a fun project quest")
+        print("/min       10-minute mode for low-energy days (keeps your streak)")
+        print("/me        your level, XP, streak, badges and daily quests")
         print("/next      mark today complete and move to the next day")
         print("/done      mark the current topic complete")
         print("/status    show progress")
@@ -168,6 +240,40 @@ def _handle_slash(user: str, cfg: dict[str, Any], state: dict[str, Any],
     if cmd == "/exercise":
         _do_exercise(cfg, state, curriculum)
         return "continue"
+    if cmd == "/warmup":
+        coach.do_warmup(cfg, state, curriculum)
+        return "continue"
+    if cmd == "/submit":
+        ex = _active_exercise(state)
+        if not ex:
+            print("No active exercise. Run /exercise first.")
+        else:
+            _submit(cfg, state, ex["id"])
+        return "continue"
+    if cmd == "/hint":
+        coach.do_hint(cfg, state, _active_exercise(state))
+        return "continue"
+    if cmd == "/explain":
+        coach.do_explain_error(cfg, state, _active_exercise(state))
+        return "continue"
+    if cmd in ("/predict", "/bug"):
+        topic = _current_topic(state, curriculum)
+        if topic and cmd == "/predict":
+            coach.do_predict(cfg, state, curriculum, topic)
+        elif topic:
+            coach.do_bug(cfg, state, curriculum, topic)
+        return "continue"
+    if cmd == "/project":
+        coach.do_project(cfg, state, curriculum)
+        return "continue"
+    if cmd == "/min":
+        topic = _current_topic(state, curriculum)
+        if topic:
+            coach.do_min(cfg, state, curriculum, topic)
+        return "continue"
+    if cmd == "/me":
+        print(gm.profile_card(state, cfg.get("learner", {}).get("name", "Learner")))
+        return "continue"
     if cmd == "/quiz":
         _do_quiz(cfg, state, curriculum)
         return "continue"
@@ -175,8 +281,10 @@ def _handle_slash(user: str, cfg: dict[str, Any], state: dict[str, Any],
         topic = _current_topic(state, curriculum)
         if topic:
             st.set_topic_status(state, topic["id"], "completed")
-            st.save_state(state)
+            gm.schedule_review(state, topic["id"], True)
             print(f"Marked '{topic['title']}' as completed.")
+            _show_msgs(gm.add_xp(state, "topic_done", note=topic["title"]))
+            st.save_state(state)
         return "continue"
     if cmd == "/next":
         _advance_day(state, curriculum)
@@ -190,6 +298,9 @@ def _advance_day(state: dict[str, Any], curriculum: dict[str, Any]) -> None:
     cur = state.get("current_day", 1)
     if cur in days and cur + 1 in days:
         state["current_day"] = cur + 1
+        for boundary, badge in ((25, "phase_1"), (49, "phase_2")):
+            if cur + 1 == boundary and (m := gm.award_badge(state, badge)):
+                print("  *", m)
         st.save_state(state)
         print(f"Moved to day {cur + 1}.")
     else:
@@ -225,6 +336,8 @@ def _do_exercise(cfg: dict[str, Any], state: dict[str, Any], curriculum: dict[st
     ex["topic_id"] = topic["id"]
     ex["generated_at"] = datetime.now(timezone.utc).isoformat()
     _save_exercise(ex)
+    state["last_exercise"] = ex["id"]
+    st.save_state(state)
     print("\n" + "=" * 60)
     print(f"EXERCISE: {ex['title']}")
     print("=" * 60)
@@ -232,7 +345,8 @@ def _do_exercise(cfg: dict[str, Any], state: dict[str, Any], curriculum: dict[st
     print("=" * 60)
     sol_path = st.work_path(ex["id"], f"solution.{ 'cpp' if lang=='cpp' else 'c' }")
     print(f"\nWrite your {lang} solution to: {sol_path}")
-    print(f"Then run:  python -m cpp_mentor submit {ex['id']}")
+    print("Then type /submit here (or run: python -m cpp_mentor submit " + ex["id"] + ")")
+    print("Stuck? /hint gives a nudge, never the answer.")
 
 
 def _save_exercise(ex: dict[str, Any]) -> None:
@@ -247,8 +361,22 @@ def cmd_exercise(cfg: dict[str, Any]) -> None:
     _do_exercise(cfg, state, curriculum)
 
 
+def _active_exercise(state: dict[str, Any]) -> dict[str, Any] | None:
+    ex_id = state.get("last_exercise")
+    if not ex_id:
+        return None
+    path = st.WORK_DIR / f"{ex_id}.json"
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    return load_exercises().get(ex_id)
+
+
 def cmd_submit(cfg: dict[str, Any], exercise_id: str) -> None:
     state = st.load_state()
+    _submit(cfg, state, exercise_id)
+
+
+def _submit(cfg: dict[str, Any], state: dict[str, Any], exercise_id: str) -> None:
     ex_path = st.WORK_DIR / f"{exercise_id}.json"
     if not ex_path.exists():
         # Maybe it's in the static bank.
@@ -289,9 +417,14 @@ def cmd_submit(cfg: dict[str, Any], exercise_id: str) -> None:
         "passed": result.passed,
         "passed_with_solution": status == "passed_with_solution",
         "similarity": result.similarity,
+        "compile_output": result.compile_output[-1500:],
         "tests": result.to_dict()["tests"],
     }
     st.record_attempt(state, exercise_id, attempt)
+    state["last_exercise"] = exercise_id
+    reward = gm.on_exercise_result(state, status, prior + 1)
+    if ex.get("topic_id"):
+        gm.schedule_review(state, ex["topic_id"], status == "passed")
     st.save_state(state)
 
     print("\n" + "=" * 60)
@@ -307,6 +440,7 @@ def cmd_submit(cfg: dict[str, Any], exercise_id: str) -> None:
         print(f"Similarity to reference solution: {round(result.similarity*100)}%")
     print("=" * 60)
 
+    _show_msgs(reward)
     if status == "passed":
         print("Great work! Topic is solid. Try /quiz or move on.")
     elif status == "passed_with_solution":
@@ -314,7 +448,8 @@ def cmd_submit(cfg: dict[str, Any], exercise_id: str) -> None:
         print(ex.get("reference_solution", "(no reference available)"))
         print("Mark it understood, then continue.")
     else:
-        print(f"You have {max_attempts - prior - 1} attempt(s) left. Debug and resubmit.")
+        print(f"You have {max_attempts - prior - 1} attempt(s) left. "
+              "Type /explain to understand the error, /hint for a nudge, then resubmit.")
 
 
 # ---------------------------------------------------------------------------
@@ -368,8 +503,11 @@ def _do_quiz(cfg: dict[str, Any], state: dict[str, Any], curriculum: dict[str, A
 
     quiz_id = f"{topic['id']}-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
     st.record_quiz(state, quiz_id, score, len(quiz))
+    gm.schedule_review(state, topic["id"], score == len(quiz))
+    reward = gm.on_quiz_result(state, score, len(quiz))
     st.save_state(state)
     print(f"\nScore: {score}/{len(quiz)} ({round(score/len(quiz)*100)}%)")
+    _show_msgs(reward)
 
 
 def cmd_quiz(cfg: dict[str, Any]) -> None:
@@ -385,7 +523,8 @@ def cmd_quiz(cfg: dict[str, Any]) -> None:
 def cmd_status(cfg: dict[str, Any]) -> None:
     state = st.load_state()
     curriculum = st.load_curriculum()
-    print(f"Learner: {cfg.get('learner', {}).get('name')}")
+    print(gm.profile_card(state, cfg.get("learner", {}).get("name", "Learner")))
+    print()
     print(f"Current day: {state.get('current_day')} of "
           f"{len(curriculum.get('days', []))}")
     print()

@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from email.message import EmailMessage
 from typing import Any
 
+from . import gamify as gm
 from .state import add_report, load_state, save_state
 
 
@@ -85,8 +86,19 @@ def build_report(cfg: dict[str, Any], day: str | None = None) -> dict[str, Any]:
         except Exception:
             pass
 
+    g = gm.game(state)
+    away = gm.days_since_active(state)
+    if away is not None and away >= 2:
+        flags.append(f"Inactive for {away} day(s). Check in with the learner (motivation, not blame).")
+
     report = {
         "date": day,
+        "xp": g["xp"],
+        "level": gm.level_info(g["xp"])["level"],
+        "level_title": gm.level_info(g["xp"])["title"],
+        "streak": g["streak"],
+        "badges": [gm.BADGES[k][0] for k in g["badges"]],
+        "days_inactive": away,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "learner": cfg.get("learner", {}).get("name", "Fresher"),
         "current_day": state.get("current_day"),
@@ -126,6 +138,10 @@ def format_report_text(report: dict[str, Any]) -> str:
         f"{report['exercises_failed']} failed  (of {report['exercises_attempted']} attempted)",
         f"Quizzes           : {report['quizzes_taken']} taken"
         + (f", average {report['quiz_avg_percent']}%" if report["quiz_avg_percent"] is not None else ""),
+        "",
+        f"Motivation       : level {report.get('level', 1)} ({report.get('level_title', '')}), "
+        f"{report.get('xp', 0)} XP, streak {report.get('streak', 0)} day(s)",
+        f"Badges            : {', '.join(report.get('badges', [])) or 'none yet'}",
         "",
         f"Cheat risk: {report['cheat_risk'].upper()}",
     ]

@@ -142,13 +142,40 @@ Inside `study`, the fresher chats with the mentor. Useful commands they can type
 
 | Command | What it does |
 |---------|--------------|
+| `/warmup` | 3 quick recall questions from older topics (spaced review): easy wins first |
 | `/exercise` | Generate a fresh coding problem for the current topic |
+| `/submit` | Compile and test your solution to the active exercise |
+| `/hint` | Layered hint (nudge, then pointer, then pseudocode), never the answer |
+| `/explain` | Plain-language explanation of your last compiler error or failing test |
 | `/quiz` | Take a short quiz on the current topic |
+| `/predict` | Predict-the-output puzzle, checked by really running the code |
+| `/bug` | Find-the-bug puzzle |
+| `/project` | Get (or finish) a fun project quest built on your interests |
+| `/min` | 10-minute mode for low-energy days; still keeps the streak |
+| `/me` | Level, XP, streak, badges and today's quests |
 | `/done` | Mark the current topic complete |
 | `/next` | Move to the next day |
 | `/status` | Show progress |
 | `/help` | List commands |
 | `/quit` | Exit (progress is saved) |
+
+## How the mentor keeps the student motivated
+
+- **The teacher opens each lesson with a hook** (a puzzle or scenario), explains *why* before
+  *how*, uses analogies from the student's `interests` (set them in `config.yaml`), asks
+  before telling (Socratic), and never gives the full solution.
+- **XP, levels, badges and daily quests.** XP is only awarded for verified learning (tests
+  passed, correct answers), never for time spent, so it can't be farmed.
+- **Streak with freezes.** One missed day does not destroy a streak. A freeze is earned every
+  7 days. Returning after a break is celebrated, never punished.
+- **Spaced review.** Topics come back as 2-minute recall questions at 1, 3, 7, 14 and 30 days;
+  topics the student misses return sooner.
+- **Energy check-in.** On low-energy days the mentor suggests `/min`.
+- **Accountability for the monitor.** The dashboard shows level, streak, an activity heatmap
+  and the 90-day journey; the daily email includes streak and XP, and a flag appears after
+  2+ inactive days (a prompt to check in kindly).
+
+Run the offline tests (no API key needed): `python -m unittest discover tests`
 
 **When an exercise is generated**, the fresher writes code to the file path shown,
 then verifies it:

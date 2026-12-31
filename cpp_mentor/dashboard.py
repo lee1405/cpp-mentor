@@ -17,7 +17,10 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from .config import REPORTS_DIR, load_config
-from .state import load_curriculum, load_state
+from datetime import date, timedelta
+
+from . import gamify as gm
+from .state import load_curriculum, load_state, topic_status
 
 app = FastAPI(title="cpp-mentor dashboard")
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
@@ -52,10 +55,32 @@ async def index(request: Request):
     flagged_days = [r for r in reports if r.get("flags")]
     latest = reports[-1] if reports else None
 
+    g = gm.game(state)
+    li = gm.level_info(g["xp"])
+    active = set(g["active_days"])
+    today = date.today()
+    heat = [{"d": (today - timedelta(days=i)).isoformat(),
+             "on": (today - timedelta(days=i)).isoformat() in active}
+            for i in range(83, -1, -1)]
+    day_map = []
+    for d in curriculum.get("days", []):
+        ts = [topic_status(state, t["id"]) for t in d.get("topics", [])]
+        status = ("done" if ts and all(x == "completed" for x in ts)
+                  else "current" if d["day"] == state.get("current_day") else "todo")
+        day_map.append({"day": d["day"], "status": status})
+    game_ctx = {
+        "xp": g["xp"], "level": li["level"], "title": li["title"],
+        "next_at": li["next_at"], "pct": round(li["progress"] * 100),
+        "streak": g["streak"], "best": g["best_streak"], "freezes": g["freezes"],
+        "badges": [{"name": gm.BADGES[k][0], "desc": gm.BADGES[k][1]} for k in g["badges"]],
+        "locked": [{"name": v[0], "desc": v[1]} for k, v in gm.BADGES.items() if k not in g["badges"]],
+        "heat": heat, "day_map": day_map,
+    }
+
     return templates.TemplateResponse(
+        request,
         "index.html",
         {
-            "request": request,
             "learner": cfg.get("learner", {}).get("name", "Fresher"),
             "current_day": state.get("current_day"),
             "total_days": len(curriculum.get("days", [])),
@@ -64,6 +89,7 @@ async def index(request: Request):
             "total_passed": total_passed,
             "flagged_days": flagged_days,
             "latest": latest,
+            "game": game_ctx,
         },
     )
 

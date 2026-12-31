@@ -22,7 +22,7 @@ _SYSTEM = (
     '  "language": "c" or "cpp",\n'
     '  "prompt": "string — the full problem statement given to the learner. '
     "Use SPECIFIC, unusual numbers and names so the problem is not findable online. "
-    "State the exact input/output format precisely.",\n'
+    'State the exact input/output format precisely.",\n'
     '  "tests": [ {"name": "string", "input": "string", "expected": "string"} ],\n'
     '  "reference_solution": "string — a correct, complete program for this language"\n'
     "}\n"

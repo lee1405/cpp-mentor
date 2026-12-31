@@ -33,6 +33,24 @@
   .flag { color:var(--red); font-size:.8rem; }
   .bar { height:8px; background:#334155; border-radius:4px; overflow:hidden; }
   .bar > div { height:100%; background:var(--blue); }
+  .hero { display:flex; gap:20px; align-items:center; flex-wrap:wrap; margin-bottom:16px;
+          background:linear-gradient(135deg,#312e81,#1e293b); border-radius:14px; padding:20px; }
+  .lvl { font-size:2.4rem; font-weight:800; color:#fbbf24; }
+  .hero .xpbar { flex:1; min-width:220px; }
+  .hero .xpbar .bar { height:12px; margin-top:6px; }
+  .hero .xpbar .bar > div { background:#fbbf24; }
+  .fire { font-size:1.6rem; font-weight:700; }
+  .heat { display:grid; grid-template-rows:repeat(7,14px); grid-auto-flow:column; gap:3px; }
+  .heat i { width:14px; height:14px; border-radius:3px; background:#334155; display:block; }
+  .heat i.on { background:var(--green); }
+  .map { display:flex; flex-wrap:wrap; gap:4px; }
+  .map span { width:26px; height:26px; border-radius:6px; background:#334155; font-size:.65rem;
+              display:flex; align-items:center; justify-content:center; color:var(--muted); }
+  .map span.done { background:var(--green); color:#052e16; font-weight:700; }
+  .map span.current { background:var(--blue); color:#fff; font-weight:700; outline:2px solid #93c5fd; }
+  .badges { display:flex; flex-wrap:wrap; gap:8px; }
+  .badge { background:#422006; border:1px solid #f59e0b; border-radius:999px; padding:4px 12px; font-size:.8rem; }
+  .badge.locked { background:#1e293b; border-color:#475569; color:#64748b; }
   .empty { color:var(--muted); font-style:italic; }
 </style>
 </head>
@@ -41,6 +59,29 @@
   <h1>cpp-mentor — {{ learner }}</h1>
   <div class="sub">Curriculum day {{ current_day }} of {{ total_days }}
     {% if latest %} · latest report {{ latest.date }}{% endif %}</div>
+
+  <div class="hero">
+    <div><div class="lvl">Lv {{ game.level }}</div><div class="lbl" style="color:var(--muted)">{{ game.title }}</div></div>
+    <div class="xpbar">
+      <div>{{ game.xp }} XP{% if game.next_at %} <span style="color:var(--muted)">/ {{ game.next_at }} to next level</span>{% endif %}</div>
+      <div class="bar"><div style="width:{{ game.pct }}%"></div></div>
+    </div>
+    <div><div class="fire">🔥 {{ game.streak }} day{{ '' if game.streak == 1 else 's' }}</div>
+      <div class="lbl" style="color:var(--muted)">best {{ game.best }} · {{ game.freezes }} freeze(s)</div></div>
+  </div>
+
+  <div class="grid2" style="margin-bottom:16px;">
+    <div class="panel"><h2>Last 12 weeks of showing up</h2>
+      <div class="heat">{% for h in game.heat %}<i class="{{ 'on' if h.on else '' }}" title="{{ h.d }}"></i>{% endfor %}</div></div>
+    <div class="panel"><h2>90-day journey</h2>
+      <div class="map">{% for d in game.day_map %}<span class="{{ d.status }}" title="Day {{ d.day }}">{{ d.day }}</span>{% endfor %}</div></div>
+  </div>
+
+  <div class="panel" style="margin-bottom:16px;"><h2>Badges</h2>
+    <div class="badges">
+      {% for b in game.badges %}<span class="badge" title="{{ b.desc }}">🏅 {{ b.name }}</span>{% endfor %}
+      {% for b in game.locked %}<span class="badge locked" title="{{ b.desc }}">🔒 {{ b.name }}</span>{% endfor %}
+    </div></div>
 
   <div class="cards">
     <div class="card"><div class="num">{{ total_hours }}h</div><div class="lbl">Total logged study time</div></div>
