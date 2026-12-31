@@ -1,0 +1,31 @@
+# cpp-mentor web (phase 0: compile spike)
+
+Runs a real Clang/LLD (WebAssembly) in the browser: type C or C++, press Run, see the
+output. No server executes student code and nothing leaves the student's computer.
+
+## Run locally
+
+```bash
+cd web
+./fetch-compiler.sh                 # downloads ~95 MB of compiler binaries (not stored in git)
+python3 -m http.server 8000         # then open http://localhost:8000 in Chrome
+```
+
+The binaries must be served over HTTP (not `file://`).
+
+## What is in here
+
+| Path | What |
+|------|------|
+| `index.html`, `app.js` | Spike page: editor, stdin, Run, output (our code) |
+| `engine/`, `shared.js` | Vendored from [cppstudio-io/wasm-clang-runtime](https://github.com/cppstudio-io/wasm-clang-runtime) (Apache 2.0) |
+| `memfs` | In-memory filesystem, built from that project's `src/memfs/memfs.c` with wasi-sdk 33 |
+| `vendor-licenses/` | Licenses and NOTICE for the vendored code |
+
+## Known limits (matter for teaching)
+
+- **No segfaults.** WebAssembly allows reading address 0, so `*nullptr` prints garbage or `0`
+  instead of crashing. Pointer-crash lessons need the native Python tool or a sanitizer.
+- Infinite loops are stopped after about 10 seconds.
+- Threads, file I/O beyond memory, and networking are not available.
+- First load downloads about 20-95 MB (then cached by the browser).
