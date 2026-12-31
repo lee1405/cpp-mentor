@@ -131,7 +131,7 @@ def verify_code(
 
         tests: list[TestResult] = []
         for t in exercise.get("tests", []):
-            rc, out = _run([exe_name], tmpdir, run_timeout, stdin=t.get("input", ""))
+            rc, out = _run([str(tmpdir / exe_name)], tmpdir, run_timeout, stdin=t.get("input", ""))
             expected = t.get("expected", "").strip()
             actual = out.strip()
             passed = rc == 0 and actual == expected

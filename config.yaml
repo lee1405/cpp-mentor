@@ -4,6 +4,9 @@
 
 learner:
   name: "Fresher"
+  # The teacher uses these for analogies, examples and project ideas.
+  # Change them to what the student really enjoys - it makes lessons stick.
+  interests: ["cricket", "gaming", "movies", "mobile apps"]
 
 gemini:
   # The API key is read from this ENVIRONMENT VARIABLE (never store it here).
