@@ -71,7 +71,7 @@ async function run() {
 
 runBtn.addEventListener('click', run);
 warmUp((stage, dl) => { statusEl.textContent = progressText(stage, dl); })
-  .then(() => { statusEl.textContent = 'Ready'; runBtn.disabled = false; })
+  .then(() => { statusEl.textContent = 'Compiler loaded - press Run'; runBtn.disabled = false; })
   .catch((e) => { statusEl.textContent = `Could not load compiler: ${e.message}`; });
 
 // Hook for automated tests.
