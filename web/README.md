@@ -40,4 +40,4 @@ The binaries must be served over HTTP (not `file://`).
 - "Ask the teacher" uses the student's own free Gemini key, stored only in that browser (`js/teacher.js`).
 - Parent report: see `../worker/README.md`. It stays off until `REPORT_API` in `js/config.js` is set.
 - Tests: `node --test web/tests worker/test`.
-- Limits: no segfaults, threads or real file I/O in the browser compiler. Very long sessions may need a page reload.
+- Limits: no segfaults, threads, exceptions (try/throw) or real file I/O in the browser compiler. `patch-sysroot.py` swaps the stub iostream for the real one (run by `fetch-compiler.sh`). Very long sessions may need a page reload.

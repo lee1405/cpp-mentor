@@ -955,9 +955,14 @@ class API {
     await this.ready;
     this.memfs.addFile(input, contents);
     const clang = await this.getModule(this.clangFilename);
+    const isC = /\.c$/.test(input);
+    // C sources must not see the libc++ include dirs.
+    const args = isC
+      ? this.clangCommonArgs.filter((a, i, all) => !(a === '-internal-isystem' && /c\+\+\/v1$/.test(all[i + 1])) && !/c\+\+\/v1$/.test(a))
+      : this.clangCommonArgs;
     return await this.run(clang, 'clang', '-cc1', '-emit-obj',
-                          ...this.clangCommonArgs, '-O2', '-o', obj, '-x',
-                          'c++', input);
+                          ...args, '-O2', '-o', obj, '-x',
+                          isC ? 'c' : 'c++', input);
   }
 
   async compileToAssembly(options) {

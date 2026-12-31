@@ -10,4 +10,5 @@ for f in clang22 lld22 sysroot22.tar; do
   curl -fL --retry 3 -o "$f" \
     "https://github.com/cppstudio-io/wasm-clang-runtime/releases/download/$TAG/$f"
 done
+python3 patch-sysroot.py sysroot22.tar
 ls -lh clang22 lld22 sysroot22.tar memfs
