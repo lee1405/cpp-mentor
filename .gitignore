@@ -4,3 +4,8 @@ data/
 .venv/
 venv/
 .env
+
+# in-browser compiler binaries (downloaded by web/fetch-compiler.sh)
+web/clang22
+web/lld22
+web/sysroot22.tar
