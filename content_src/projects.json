@@ -1,0 +1,18 @@
+[
+  {"id": "proj-guess-game", "after": "c-nested-loops", "title": "Project: Number guessing game",
+   "objectives": ["Combine loops, conditionals and input", "Build your first complete game"]},
+  {"id": "proj-calculator", "after": "c-recursion", "title": "Project: Command-line calculator",
+   "objectives": ["Split a program into functions", "Use recursion in a real tool"]},
+  {"id": "proj-tictactoe", "after": "c-2d-arrays", "title": "Project: Tic-tac-toe referee",
+   "objectives": ["Model a game board with a 2D array", "Detect wins and draws"]},
+  {"id": "proj-text-toolkit", "after": "c-string-practice", "title": "Project: Text toolkit",
+   "objectives": ["Process strings character by character", "Build word count, palindrome and cipher tools"]},
+  {"id": "proj-bank", "after": "cpp-oop-review", "title": "Project: Bank accounts",
+   "objectives": ["Design classes and inheritance", "Use polymorphism in a small system"]},
+  {"id": "proj-word-freq", "after": "modern-lambdas", "title": "Project: Word frequency counter",
+   "objectives": ["Use map, vector and sort together", "Rank results with a lambda"]},
+  {"id": "proj-lru-cache", "after": "dsa-hash", "title": "Project: LRU cache",
+   "objectives": ["Combine a hash map and a list", "Implement O(1) get and put"]},
+  {"id": "proj-maze", "after": "dsa-graph-dfs", "title": "Project: Maze solver",
+   "objectives": ["Apply BFS to a grid", "Print the shortest path length"]}
+]

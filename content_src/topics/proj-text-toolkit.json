@@ -1,0 +1,183 @@
+{
+  "id": "proj-text-toolkit",
+  "hook": "Build your own mini secret-agent toolkit: scramble messages with a Caesar cipher (the one Julius Caesar really used), spot palindromes, count words, and crack letter frequencies. One loop, five tools, and a message only your friends can decode.",
+  "lesson": [
+    {
+      "heading": "Plan: a Swiss-army knife for text",
+      "text": "Ever sent a secret message in a cipher? Let's build a tool that does that and more. Plan: the program reads one command per line - `count`, `palin`, `caesar`, `upper`, `rev` - then does the job on the rest of the line. Each command becomes a tiny function. The skeleton is a loop: read line, find the command word, dispatch.",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char line[256], cmd[32];\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        line[strcspn(line, \"\\r\\n\")] = '\\0';\n        int used = 0;\n        if (sscanf(line, \"%31s%n\", cmd, &used) != 1) continue;\n        const char *rest = line + used;\n        if (*rest == ' ') rest++;\n        printf(\"cmd=[%s] text=[%s]\\n\", cmd, rest);\n    }\n    return 0;\n}"
+    },
+    {
+      "heading": "Build the core: count, upper, rev",
+      "text": "`%n` in `sscanf` tells you how many characters were used, so `rest` points right at the text after the command. Strings are arrays ending in `'\\0'`, so every tool is a loop over characters. Use `<ctype.h>`: `isalpha`, `toupper`, `tolower`, `isspace`. Words are counted when a non-space starts after a space.",
+      "code": "#include <stdio.h>\n#include <ctype.h>\n#include <string.h>\n\nint main(void) {\n    const char *t = \"Hello big World\";\n    int words = 0, in = 0, vowels = 0;\n    for (const char *p = t; *p; p++) {\n        if (isspace((unsigned char)*p)) in = 0;\n        else if (!in) { in = 1; words++; }\n        if (strchr(\"aeiouAEIOU\", *p) && *p) vowels++;\n    }\n    printf(\"words=%d vowels=%d\\n\", words, vowels);\n    for (int i = (int)strlen(t) - 1; i >= 0; i--) putchar(t[i]);\n    putchar('\\n');\n    return 0;\n}"
+    },
+    {
+      "heading": "Build the core: palindromes and Caesar",
+      "text": "Palindrome: collect only the letters, lower-cased, then compare from both ends with `i` and `j` walking inwards. Caesar cipher: shift each letter, wrapping around the alphabet with `% 26`. Use the base `'a'` or `'A'` so case is preserved: `'a' + (c - 'a' + k) % 26`. Punctuation and spaces are untouched.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    const char *t = \"Hello, Zebra!\";\n    int k = 3;\n    for (const char *p = t; *p; p++) {\n        char c = *p;\n        if (c >= 'A' && c <= 'Z') c = (char)('A' + (c - 'A' + k) % 26);\n        else if (c >= 'a' && c <= 'z') c = (char)('a' + (c - 'a' + k) % 26);\n        putchar(c);\n    }\n    putchar('\\n');\n    return 0;\n}"
+    },
+    {
+      "heading": "Extend and show it off",
+      "text": "v2 adds `decode` (a Caesar shift the other way - just negate the shift!) and `freq` (which letter appears most). For freq keep `int cnt[26]`, bump `cnt[tolower(c) - 'a']`, then scan a to z with a strict `>` so ties go to the alphabetically earlier letter. Now paste a secret message to a friend, and let them decode it with your tool.",
+      "code": "#include <stdio.h>\n#include <ctype.h>\n\nint main(void) {\n    const char *t = \"Banana bread\";\n    int cnt[26] = {0};\n    for (const char *p = t; *p; p++)\n        if (isalpha((unsigned char)*p)) cnt[tolower((unsigned char)*p) - 'a']++;\n    int best = 0;\n    for (int i = 1; i < 26; i++)\n        if (cnt[i] > cnt[best]) best = i;\n    printf(\"%c %d\\n\", 'a' + best, cnt[best]);\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why do we use `% 26` in a Caesar shift?",
+      "options": [
+        "To make letters uppercase",
+        "To wrap 'z' round to 'a'",
+        "To skip spaces",
+        "To count letters"
+      ],
+      "answer": 1,
+      "why": "There are 26 letters. After 'z' we must go back to 'a', which is what the remainder by 26 does."
+    },
+    {
+      "q": "To shift a lowercase letter c by k, which is right?",
+      "options": [
+        "c + k",
+        "'a' + (c - 'a' + k) % 26",
+        "(c + k) % 26",
+        "'a' + c % k"
+      ],
+      "answer": 1,
+      "why": "Subtract 'a' to get 0-25, shift, wrap with % 26, then add 'a' back. Plain c + k runs past 'z'."
+    },
+    {
+      "q": "For `palin`, how do we treat the text `A man, a plan`?",
+      "options": [
+        "Compare it character by character as is",
+        "Keep only letters, ignore case, then compare",
+        "Reject it because it has spaces",
+        "Only compare the first word"
+      ],
+      "answer": 1,
+      "why": "Spaces, commas and case don't matter for our palindrome rule - filter to lowercase letters first."
+    },
+    {
+      "q": "In freq, how are ties broken by scanning a..z with `cnt[i] > cnt[best]`?",
+      "options": [
+        "The later letter wins",
+        "The earlier letter wins",
+        "A random one wins",
+        "Both are printed"
+      ],
+      "answer": 1,
+      "why": "Strict `>` only replaces the best when a letter is strictly more frequent, so the first (alphabetically earliest) maximum stays."
+    }
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char c = 'y';\n    int k = 4;\n    printf(\"%c\\n\", 'a' + (c - 'a' + k) % 26);\n    return 0;\n}",
+      "output": "c",
+      "why": "'y' is 24; 24 + 4 = 28; 28 % 26 = 2, which is 'c'. It wrapped around."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n#include <ctype.h>\n\nint main(void) {\n    const char *t = \"Programming is FUN\";\n    int v = 0;\n    for (const char *p = t; *p; p++) {\n        char c = (char)tolower((unsigned char)*p);\n        if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u') v++;\n    }\n    printf(\"%d\\n\", v);\n    return 0;\n}",
+      "output": "5",
+      "why": "Vowels: o, a, i (Programming), i (is), U (FUN) = 5. tolower makes 'U' count."
+    }
+  ],
+  "bug": {
+    "title": "The cipher that escaped the alphabet",
+    "language": "c",
+    "symptom": "Shifting `xyz` by 3 should give `abc`, but you get strange symbols.",
+    "input": "3 xyz",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    char t[100];\n    int shift;\n    scanf(\"%d %99s\", &shift, t);\n    for (int i = 0; t[i] != '\\0'; i++) {\n        char c = t[i];\n        if (c >= 'a' && c <= 'z') c = (char)(c + shift);\n        putchar(c);\n    }\n    putchar('\\n');\n    return 0;\n}\n",
+    "fixed_code": "#include <stdio.h>\n\nint main(void) {\n    char t[100];\n    int shift;\n    scanf(\"%d %99s\", &shift, t);\n    for (int i = 0; t[i] != '\\0'; i++) {\n        char c = t[i];\n        if (c >= 'a' && c <= 'z') c = (char)('a' + (c - 'a' + shift) % 26);\n        putchar(c);\n    }\n    putchar('\\n');\n    return 0;\n}\n",
+    "expected_output": "abc",
+    "explanation": "`c + shift` just walks past 'z' into punctuation. Subtract 'a', shift, wrap with `% 26`, then add 'a' back so the alphabet loops."
+  },
+  "exercises": [
+    {
+      "id": "proj-text-toolkit-1",
+      "title": "Text toolkit v1",
+      "language": "c",
+      "prompt": "Read commands, one per line, until end of input. Blank lines are ignored. The text is everything after the command word and ONE space. Commands and EXACT outputs:\n`count <text>` -> `words=W letters=L vowels=V` (words = space-separated tokens; letters = a-z/A-Z only; vowels = aeiou, any case);\n`palin <word>` -> `yes` or `no` (ignore case and non-letters; no letters at all counts as `yes`);\n`caesar <shift> <text>` -> the text with every letter shifted forward by shift (0-25), wrapping z->a, case kept, non-letters unchanged;\n`upper <text>` -> text in upper case;\n`rev <text>` -> text reversed;\nanything else -> `Unknown command`.\nExample: `count Hello World` -> `words=2 letters=10 vowels=3`; `caesar 3 Hi, Zoe!` -> `Kl, Crh!`.",
+      "starter": "#include <stdio.h>\n#include <string.h>\n#include <ctype.h>\n\nint main(void) {\n    char line[256], cmd[32];\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        line[strcspn(line, \"\\r\\n\")] = '\\0';\n        int used = 0;\n        if (sscanf(line, \"%31s%n\", cmd, &used) != 1) continue; // blank line\n        const char *rest = line + used;\n        if (*rest == ' ') rest++;   // rest = the text after the command\n        // handle count / palin / caesar / upper / rev, else Unknown command\n    }\n    return 0;\n}\n",
+      "hints": [
+        "Dispatch with if (strcmp(cmd, \"count\") == 0) ... else if ... and a final else that prints Unknown command. Write one small function per command.",
+        "count: loop over the characters; isspace marks word boundaries (count a word when a non-space follows a space or the start), isalpha counts letters, and tolower(c) compared with 'a','e','i','o','u' counts vowels. palin: copy only tolower'd letters into a buffer, then compare buf[i] with buf[n-1-i].",
+        "caesar: parse the shift with strtol(rest, &end, 10), skip one space after it, then for each letter print 'a' + (c - 'a' + shift) % 26 (or with 'A' for capitals). rev: loop from strlen(t) - 1 down to 0 with putchar."
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n\nstatic int is_vowel(char c) {\n    c = (char)tolower((unsigned char)c);\n    return c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u';\n}\n\nstatic void shift_print(const char *t, long s) {\n    int k = (int)(((s % 26) + 26) % 26);\n    for (; *t; t++) {\n        char c = *t;\n        if (isupper((unsigned char)c)) c = (char)('A' + (c - 'A' + k) % 26);\n        else if (islower((unsigned char)c)) c = (char)('a' + (c - 'a' + k) % 26);\n        putchar(c);\n    }\n    putchar('\\n');\n}\n\nstatic void do_count(const char *t) {\n    int words = 0, letters = 0, vowels = 0, in = 0;\n    for (; *t; t++) {\n        if (isspace((unsigned char)*t)) in = 0;\n        else if (!in) { in = 1; words++; }\n        if (isalpha((unsigned char)*t)) {\n            letters++;\n            if (is_vowel(*t)) vowels++;\n        }\n    }\n    printf(\"words=%d letters=%d vowels=%d\\n\", words, letters, vowels);\n}\n\nstatic void do_palin(const char *t) {\n    char buf[256];\n    int n = 0;\n    for (; *t; t++)\n        if (isalpha((unsigned char)*t)) buf[n++] = (char)tolower((unsigned char)*t);\n    int ok = 1;\n    for (int i = 0, j = n - 1; i < j; i++, j--)\n        if (buf[i] != buf[j]) ok = 0;\n    printf(\"%s\\n\", ok ? \"yes\" : \"no\");\n}\n\nstatic void do_rev(const char *t) {\n    for (int i = (int)strlen(t) - 1; i >= 0; i--) putchar(t[i]);\n    putchar('\\n');\n}\n\nstatic void do_upper(const char *t) {\n    for (; *t; t++) putchar(toupper((unsigned char)*t));\n    putchar('\\n');\n}\n\nstatic const char *after_shift(const char *rest, long *s) {\n    char *end;\n    *s = strtol(rest, &end, 10);\n    if (*end == ' ') end++;\n    return end;\n}\n\nint main(void) {\n    char line[256], cmd[32];\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        line[strcspn(line, \"\\r\\n\")] = '\\0';\n        int used = 0;\n        if (sscanf(line, \"%31s%n\", cmd, &used) != 1) continue;\n        const char *rest = line + used;\n        if (*rest == ' ') rest++;\n        long s;\n        if (strcmp(cmd, \"count\") == 0) do_count(rest);\n        else if (strcmp(cmd, \"palin\") == 0) do_palin(rest);\n        else if (strcmp(cmd, \"upper\") == 0) do_upper(rest);\n        else if (strcmp(cmd, \"rev\") == 0) do_rev(rest);\n        else if (strcmp(cmd, \"caesar\") == 0) { rest = after_shift(rest, &s); shift_print(rest, s); }\n        else printf(\"Unknown command\\n\");\n    }\n    return 0;\n}\n",
+      "tests": [
+        {
+          "name": "count and caesar examples",
+          "input": "count Hello World\ncaesar 3 Hi, Zoe!\n",
+          "expected": "words=2 letters=10 vowels=3\nKl, Crh!"
+        },
+        {
+          "name": "palindromes",
+          "input": "palin Racecar\npalin A man, a plan, a canal: Panama\npalin hello\npalin !!\n",
+          "expected": "yes\nyes\nno\nyes"
+        },
+        {
+          "name": "caesar wrap and zero",
+          "input": "caesar 3 xyz XYZ\ncaesar 0 Same 123\ncaesar 25 abc\n",
+          "expected": "abc ABC\nSame 123\nzab"
+        },
+        {
+          "name": "upper rev keep punctuation",
+          "input": "upper c is fun, 100%!\nrev stressed desserts?\n",
+          "expected": "C IS FUN, 100%!\n?stressed desserts"
+        },
+        {
+          "name": "blank, unknown, extra spaces",
+          "input": "\nhello world\ncount   a  b   c \nfreq abc\n",
+          "expected": "Unknown command\nwords=3 letters=3 vowels=1\nUnknown command"
+        }
+      ]
+    },
+    {
+      "id": "proj-text-toolkit-2",
+      "title": "Text toolkit v2: decode and freq",
+      "language": "c",
+      "prompt": "Extend the toolkit. All v1 commands still work with the same exact outputs (`count`, `palin`, `caesar`, `upper`, `rev`, blank lines ignored, `Unknown command`). The text is everything after the command word and ONE space. Add:\n`decode <shift> <text>` -> undoes `caesar` with the same shift (shift letters BACKWARD, wrapping a->z, case kept, non-letters unchanged);\n`freq <text>` -> the most frequent letter (case-insensitive, printed lower-case) and its count as `<letter> <count>`; ties go to the alphabetically earliest letter; if there are no letters print `none`.\nExamples: `decode 3 Kl, Crh!` -> `Hi, Zoe!`; `freq Banana` -> `a 3`; `freq ab ba` -> `a 2`; `freq 123` -> `none`.",
+      "starter": "#include <stdio.h>\n#include <string.h>\n#include <ctype.h>\n\nint main(void) {\n    char line[256], cmd[32];\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        line[strcspn(line, \"\\r\\n\")] = '\\0';\n        int used = 0;\n        if (sscanf(line, \"%31s%n\", cmd, &used) != 1) continue; // blank line\n        const char *rest = line + used;\n        if (*rest == ' ') rest++;   // rest = the text after the command\n        // handle count / palin / caesar / decode / upper / rev / freq, else Unknown command\n    }\n    return 0;\n}\n",
+      "hints": [
+        "Add two more branches to your dispatch: decode and freq. decode is almost a copy of caesar.",
+        "decode = caesar with a negative shift. In C, % of a negative number can be negative, so use ((shift % 26) + 26) % 26 as the forward amount, or decode with 26 - (shift % 26).",
+        "freq: int cnt[26] = {0}; for each letter cnt[tolower(c) - 'a']++. Scan i from 1 to 25 keeping `best` and replace it only if cnt[i] > cnt[best] (strict, so ties keep the earlier letter). If cnt[best] == 0 print none, else printf(\"%c %d\\n\", 'a' + best, cnt[best])."
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n\nstatic int is_vowel(char c) {\n    c = (char)tolower((unsigned char)c);\n    return c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u';\n}\n\nstatic void shift_print(const char *t, long s) {\n    int k = (int)(((s % 26) + 26) % 26);\n    for (; *t; t++) {\n        char c = *t;\n        if (isupper((unsigned char)c)) c = (char)('A' + (c - 'A' + k) % 26);\n        else if (islower((unsigned char)c)) c = (char)('a' + (c - 'a' + k) % 26);\n        putchar(c);\n    }\n    putchar('\\n');\n}\n\nstatic void do_count(const char *t) {\n    int words = 0, letters = 0, vowels = 0, in = 0;\n    for (; *t; t++) {\n        if (isspace((unsigned char)*t)) in = 0;\n        else if (!in) { in = 1; words++; }\n        if (isalpha((unsigned char)*t)) {\n            letters++;\n            if (is_vowel(*t)) vowels++;\n        }\n    }\n    printf(\"words=%d letters=%d vowels=%d\\n\", words, letters, vowels);\n}\n\nstatic void do_palin(const char *t) {\n    char buf[256];\n    int n = 0;\n    for (; *t; t++)\n        if (isalpha((unsigned char)*t)) buf[n++] = (char)tolower((unsigned char)*t);\n    int ok = 1;\n    for (int i = 0, j = n - 1; i < j; i++, j--)\n        if (buf[i] != buf[j]) ok = 0;\n    printf(\"%s\\n\", ok ? \"yes\" : \"no\");\n}\n\nstatic void do_rev(const char *t) {\n    for (int i = (int)strlen(t) - 1; i >= 0; i--) putchar(t[i]);\n    putchar('\\n');\n}\n\nstatic void do_upper(const char *t) {\n    for (; *t; t++) putchar(toupper((unsigned char)*t));\n    putchar('\\n');\n}\n\nstatic const char *after_shift(const char *rest, long *s) {\n    char *end;\n    *s = strtol(rest, &end, 10);\n    if (*end == ' ') end++;\n    return end;\n}\n\nstatic void do_freq(const char *t) {\n    int cnt[26] = {0};\n    for (; *t; t++)\n        if (isalpha((unsigned char)*t)) cnt[tolower((unsigned char)*t) - 'a']++;\n    int best = 0;\n    for (int i = 1; i < 26; i++)\n        if (cnt[i] > cnt[best]) best = i;\n    if (cnt[best] == 0) printf(\"none\\n\");\n    else printf(\"%c %d\\n\", 'a' + best, cnt[best]);\n}\n\nint main(void) {\n    char line[256], cmd[32];\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        line[strcspn(line, \"\\r\\n\")] = '\\0';\n        int used = 0;\n        if (sscanf(line, \"%31s%n\", cmd, &used) != 1) continue;\n        const char *rest = line + used;\n        if (*rest == ' ') rest++;\n        long s;\n        if (strcmp(cmd, \"count\") == 0) do_count(rest);\n        else if (strcmp(cmd, \"palin\") == 0) do_palin(rest);\n        else if (strcmp(cmd, \"upper\") == 0) do_upper(rest);\n        else if (strcmp(cmd, \"rev\") == 0) do_rev(rest);\n        else if (strcmp(cmd, \"caesar\") == 0) { rest = after_shift(rest, &s); shift_print(rest, s); }\n        else if (strcmp(cmd, \"decode\") == 0) { rest = after_shift(rest, &s); shift_print(rest, -s); }\n        else if (strcmp(cmd, \"freq\") == 0) do_freq(rest);\n        else printf(\"Unknown command\\n\");\n    }\n    return 0;\n}\n",
+      "tests": [
+        {
+          "name": "decode example",
+          "input": "decode 3 Kl, Crh!\ndecode 3 abc\n",
+          "expected": "Hi, Zoe!\nxyz"
+        },
+        {
+          "name": "caesar then decode round trip",
+          "input": "caesar 13 Hello, World!\ndecode 13 Uryyb, Jbeyq!\ndecode 0 Same\n",
+          "expected": "Uryyb, Jbeyq!\nHello, World!\nSame"
+        },
+        {
+          "name": "freq basic and case",
+          "input": "freq Banana\nfreq AaBb xYz\n",
+          "expected": "a 3\na 2"
+        },
+        {
+          "name": "freq tie goes alphabetical",
+          "input": "freq ab ba\nfreq zzzyyy\n",
+          "expected": "a 2\ny 3"
+        },
+        {
+          "name": "freq no letters",
+          "input": "freq 123 !?\nfreq\n",
+          "expected": "none\nnone"
+        },
+        {
+          "name": "mixed v1 commands still work",
+          "input": "count Wow, so cool\npalin Was it a car or a cat I saw\nrev abc def\nupper mixed Case\nbogus\n",
+          "expected": "words=3 letters=9 vowels=4\nyes\nfed cba\nMIXED CASE\nUnknown command"
+        }
+      ]
+    }
+  ]
+}

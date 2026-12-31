@@ -103,5 +103,11 @@ export function awardPhaseBadges(state, curriculum) {
       if (m) msgs.push(m);
     }
   }
+  const projects = curriculum.days.flatMap((d) => d.topics).filter((t) => t.project);
+  const finished = projects.filter((t) => topicDone(state, t)).length;
+  for (const [ok, key] of [[finished >= 3, 'builder'], [projects.length > 0 && finished === projects.length, 'master_builder']]) {
+    const m = ok && gm.awardBadge(state, key);
+    if (m) msgs.push(m);
+  }
   return msgs;
 }

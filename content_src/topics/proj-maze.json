@@ -1,0 +1,190 @@
+{
+  "id": "proj-maze",
+  "hook": "Google Maps finding your route, a game enemy chasing the player around walls, a Roomba cleaning your floor - all of them run the same idea: shortest path through a grid. Today you build a maze solver that finds the way out and draws it. About 40 lines of C++, and it feels like magic when the stars appear.",
+  "lesson": [
+    {
+      "heading": "1. Plan: grid in, path out",
+      "text": "The maze is R rows of text: `#` wall, `.` open, `S` start, `E` exit. We want the length of the shortest route moving up/down/left/right, or `No path`. Which algorithm? Breadth-First Search (BFS). Picture dropping a pebble in water: the ripple reaches all cells 1 step away, then all cells 2 steps away, and so on. The first time the ripple touches `E`, you've found the shortest path - guaranteed. The tool for it is a `queue` (first in, first out) plus a `dist` table where -1 means 'not visited yet'."
+    },
+    {
+      "heading": "2. Build the core, step by step",
+      "text": "Step 1: BFS on the simplest 'maze' - a single corridor. Put the start in the queue with distance 0; pop a cell, give each unvisited neighbour distance+1, push it. Run it and see the ripple:",
+      "code": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n\nint main() {\n    // 1 row: S . . E   -> BFS spreads outward like a ripple\n    vector<int> dist(4, -1);\n    queue<int> q;\n    dist[0] = 0;\n    q.push(0);\n    while (!q.empty()) {\n        int x = q.front(); q.pop();\n        if (x + 1 < 4 && dist[x + 1] == -1) {\n            dist[x + 1] = dist[x] + 1;\n            q.push(x + 1);\n        }\n    }\n    cout << dist[3] << endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "Step 2: four directions on a real grid",
+      "text": "Real mazes have 4 neighbours. Use two small arrays for the moves (up, down, left, right) and loop over them. Skip a neighbour if it's off the map, a wall, or already visited. Marking `dist` when you push (not when you pop) stops the same cell entering the queue twice. After the loop, `dist[er][ec]` is the answer, or -1 meaning `No path`.",
+      "code": "int dr[4] = {-1, 1, 0, 0};   // up, down, left, right\nint dc[4] = {0, 0, -1, 1};\nwhile (!q.empty()) {\n    auto [r, c] = q.front(); q.pop();\n    for (int d = 0; d < 4; d++) {\n        int nr = r + dr[d], nc = c + dc[d];\n        if (nr < 0 || nr >= R || nc < 0 || nc >= C) continue;   // off the map\n        if (grid[nr][nc] == '#' || dist[nr][nc] != -1) continue; // wall / seen\n        dist[nr][nc] = dist[r][c] + 1;\n        q.push({nr, nc});\n    }\n}"
+    },
+    {
+      "heading": "3. Extend it: draw the path",
+      "text": "To show the route we need to remember how we got to each cell: store a `parent` for every cell (the cell that discovered it). From `E`, follow parents back to `S`, marking each cell `*` (but keep `S` and `E` visible). Because several shortest paths can exist, we fix the neighbour order - up, down, left, right - so everyone gets the same picture. Output `Length: n` then the grid.",
+      "code": "parent[nr][nc] = {r, c};          // inside the BFS loop\n\n// after BFS: walk back from E to S\npair<int, int> cur = parent[er][ec];\nwhile (cur != make_pair(sr, sc)) {\n    grid[cur.first][cur.second] = '*';\n    cur = parent[cur.first][cur.second];\n}"
+    },
+    {
+      "heading": "4. Show it off",
+      "text": "Draw a big maze, run it, and watch the stars snake through. That is the heart of GPS routing and game AI (they add weights with Dijkstra/A*, but BFS is where it starts). Try next: diagonal moves, multiple exits, a `T` teleport tile, or animating each BFS step in the console."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why does BFS find the SHORTEST path in an unweighted grid?",
+      "options": [
+        "It always goes straight toward the exit",
+        "It explores cells in order of distance, so the first time it reaches E is the shortest",
+        "It tries every path and keeps the smallest",
+        "It sorts the cells by row"
+      ],
+      "answer": 1,
+      "why": "The queue processes all cells at distance k before any at k+1, so the first arrival at E uses the fewest steps."
+    },
+    {
+      "q": "Which container makes BFS work?",
+      "options": [
+        "stack",
+        "queue",
+        "set",
+        "map only"
+      ],
+      "answer": 1,
+      "why": "A queue is first-in-first-out, giving the level-by-level ripple. A stack would give DFS, which does not guarantee shortest paths."
+    },
+    {
+      "q": "Why mark a cell visited (set its dist) when pushing it, not when popping it?",
+      "options": [
+        "It is faster to type",
+        "So the same cell is not pushed into the queue several times",
+        "Because pop is not allowed to modify dist",
+        "It changes the answer"
+      ],
+      "answer": 1,
+      "why": "Several neighbours could discover the same cell before it is popped. Marking at push time keeps each cell in the queue once."
+    },
+    {
+      "q": "How do we recover the actual path, not just its length?",
+      "options": [
+        "Re-run BFS from E",
+        "Store each cell's parent and walk back from E to S",
+        "Look at the dist values only, no extra data needed",
+        "Use recursion with random choices"
+      ],
+      "answer": 1,
+      "why": "A parent pointer records who discovered each cell; following them from E leads back to S along a shortest path."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <queue>\nusing namespace std;\n\nint main() {\n    queue<int> q;\n    q.push(1); q.push(2); q.push(3);\n    cout << q.front() << \" \";\n    q.pop();\n    q.push(4);\n    cout << q.front() << \" \" << q.size() << endl;\n    return 0;\n}",
+      "output": "1 2 3",
+      "why": "A queue is first-in-first-out: front is 1; after pop the front is 2, and the queue holds 2, 3, 4 (size 3)."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<string> g = {\"S.#\", \"..E\"};\n    int dr[4] = {-1, 1, 0, 0};\n    int dc[4] = {0, 0, -1, 1};\n    int r = 1, c = 1, open = 0;\n    for (int d = 0; d < 4; d++) {\n        int nr = r + dr[d], nc = c + dc[d];\n        if (nr < 0 || nr >= 2 || nc < 0 || nc >= 3) continue;\n        if (g[nr][nc] != '#') open++;\n    }\n    cout << open << endl;\n    return 0;\n}",
+      "output": "3",
+      "why": "From (1,1): up (0,1) is '.', down is off the map, left (1,0) is '.', right (1,2) is 'E' - three usable neighbours."
+    }
+  ],
+  "bug": {
+    "title": "The endless ripple",
+    "language": "cpp",
+    "symptom": "The shortest distance printed is wrong (too big or the program is slow) because cells keep being re-added to the queue. Expected 4 for the 1x5 corridor below.",
+    "code": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n = 5;\n    vector<int> dist(n, -1);\n    queue<int> q;\n    dist[0] = 0;\n    q.push(0);\n    int pushes = 0;\n    while (!q.empty()) {\n        int x = q.front(); q.pop();\n        int nb[2] = {x - 1, x + 1};\n        for (int y : nb) {\n            if (y < 0 || y >= n) continue;\n            dist[y] = dist[x] + 1;\n            q.push(y);\n            if (++pushes > 50) { cout << \"runaway\" << endl; return 0; }\n        }\n    }\n    cout << dist[n - 1] << endl;\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n = 5;\n    vector<int> dist(n, -1);\n    queue<int> q;\n    dist[0] = 0;\n    q.push(0);\n    int pushes = 0;\n    while (!q.empty()) {\n        int x = q.front(); q.pop();\n        int nb[2] = {x - 1, x + 1};\n        for (int y : nb) {\n            if (y < 0 || y >= n || dist[y] != -1) continue;\n            dist[y] = dist[x] + 1;\n            q.push(y);\n            if (++pushes > 50) { cout << \"runaway\" << endl; return 0; }\n        }\n    }\n    cout << dist[n - 1] << endl;\n    return 0;\n}",
+    "expected_output": "4",
+    "explanation": "Without the `dist[y] != -1` check, cells are revisited forever, bouncing back and forth and overwriting distances. Skip any cell that already has a distance."
+  },
+  "exercises": [
+    {
+      "id": "proj-maze-1",
+      "title": "Shortest path through the maze",
+      "language": "cpp",
+      "prompt": "Read two integers `R C`, then `R` lines each with exactly `C` characters: `#` wall, `.` open, `S` start, `E` end (exactly one of each). Moving one step up, down, left or right (never through `#`) costs 1. Print the length (number of steps) of the shortest path from `S` to `E`, or `No path` if `E` cannot be reached.\n\nExample input:\n```\n3 4\nS.#E\n..#.\n....\n```\nExample output:\n```\n7\n```\n(Path: down, down, right, right, right, up, up.)",
+      "starter": "#include <iostream>\n#include <queue>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int R, C;\n    cin >> R >> C;\n    vector<string> grid(R);\n    for (auto& row : grid) cin >> row;\n    // find S and E, then run BFS\n    return 0;\n}\n",
+      "hints": [
+        "Find `S` and `E` with two nested loops. Make `vector<vector<int>> dist(R, vector<int>(C, -1))` and a `queue<pair<int,int>>`; push S with dist 0.",
+        "Moves: `int dr[4] = {-1,1,0,0}; int dc[4] = {0,0,-1,1};`. For each popped cell try 4 neighbours; skip if outside the grid, `'#'`, or `dist != -1`; otherwise set `dist = dist[r][c] + 1` and push.",
+        "After the loop print `dist[er][ec]` if it is not -1, else `No path`. Remember `S` and `E` are walkable cells, only `#` blocks."
+      ],
+      "tests": [
+        {
+          "name": "example",
+          "input": "3 4\nS.#E\n..#.\n....\n",
+          "expected": "7"
+        },
+        {
+          "name": "adjacent",
+          "input": "1 2\nSE\n",
+          "expected": "1"
+        },
+        {
+          "name": "blocked corridor",
+          "input": "1 3\nS#E\n",
+          "expected": "No path"
+        },
+        {
+          "name": "around the wall",
+          "input": "3 4\nS...\n.##.\n...E\n",
+          "expected": "5"
+        },
+        {
+          "name": "snake",
+          "input": "3 6\nS.....\n#####.\nE.....\n",
+          "expected": "12"
+        },
+        {
+          "name": "start walled in",
+          "input": "3 3\nS#.\n#..\n..E\n",
+          "expected": "No path"
+        }
+      ],
+      "reference_solution": "#include <iostream>\n#include <queue>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int R, C;\n    cin >> R >> C;\n    vector<string> grid(R);\n    for (auto& row : grid) cin >> row;\n    int sr = 0, sc = 0, er = 0, ec = 0;\n    for (int r = 0; r < R; r++) {\n        for (int c = 0; c < C; c++) {\n            if (grid[r][c] == 'S') { sr = r; sc = c; }\n            if (grid[r][c] == 'E') { er = r; ec = c; }\n        }\n    }\n    vector<vector<int>> dist(R, vector<int>(C, -1));\n    queue<pair<int, int>> q;\n    dist[sr][sc] = 0;\n    q.push({sr, sc});\n    int dr[4] = {-1, 1, 0, 0};\n    int dc[4] = {0, 0, -1, 1};\n    while (!q.empty()) {\n        auto [r, c] = q.front();\n        q.pop();\n        for (int d = 0; d < 4; d++) {\n            int nr = r + dr[d], nc = c + dc[d];\n            if (nr < 0 || nr >= R || nc < 0 || nc >= C) continue;\n            if (grid[nr][nc] == '#' || dist[nr][nc] != -1) continue;\n            dist[nr][nc] = dist[r][c] + 1;\n            q.push({nr, nc});\n        }\n    }\n    if (dist[er][ec] == -1) cout << \"No path\" << endl;\n    else cout << dist[er][ec] << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "proj-maze-2",
+      "title": "Draw the path",
+      "language": "cpp",
+      "prompt": "Same input as before (`R C`, then `R` grid lines with `#`, `.`, `S`, `E`). If `E` is unreachable print exactly `No path`. Otherwise print `Length: <n>` (the number of steps) on the first line, followed by the `R` grid lines with every cell on the chosen shortest path replaced by `*` - except `S` and `E`, which stay as they are.\n\nTo make the answer unique, run BFS with this neighbour order: **up, down, left, right** (row-1, row+1, col-1, col+1). Mark a cell visited and record its parent the first time it is discovered, then rebuild the path from `E` back to `S` through the parent pointers.\n\nExample input:\n```\n3 4\nS.#E\n..#.\n....\n```\nExample output:\n```\nLength: 7\nS.#E\n*.#*\n****\n```\n(The path goes down from S, along the bottom row, then up to E.)",
+      "starter": "#include <iostream>\n#include <queue>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int R, C;\n    cin >> R >> C;\n    vector<string> grid(R);\n    for (auto& row : grid) cin >> row;\n    // BFS (order: up, down, left, right), remember each cell's parent,\n    // then walk back from E to S marking '*'\n    return 0;\n}\n",
+      "hints": [
+        "Add `vector<vector<pair<int,int>>> parent(R, vector<pair<int,int>>(C, {-1,-1}))` and set `parent[nr][nc] = {r, c};` when you discover a neighbour.",
+        "Use `dr = {-1,1,0,0}` and `dc = {0,0,-1,1}` exactly - the order decides which shortest path you get when there are ties.",
+        "After BFS, start at `cur = parent[er][ec]` and while `cur != S` set `grid[cur.first][cur.second] = '*'; cur = parent[cur.first][cur.second];`. Print `Length: ` then every grid row."
+      ],
+      "tests": [
+        {
+          "name": "example",
+          "input": "3 4\nS.#E\n..#.\n....\n",
+          "expected": "Length: 7\nS.#E\n*.#*\n****"
+        },
+        {
+          "name": "adjacent",
+          "input": "1 2\nSE\n",
+          "expected": "Length: 1\nSE"
+        },
+        {
+          "name": "no path",
+          "input": "1 3\nS#E\n",
+          "expected": "No path"
+        },
+        {
+          "name": "open field tie-breaking",
+          "input": "3 4\nS...\n....\n...E\n",
+          "expected": "Length: 5\nS...\n*...\n***E"
+        },
+        {
+          "name": "snake",
+          "input": "3 6\nS.....\n#####.\nE.....\n",
+          "expected": "Length: 12\nS*****\n#####*\nE*****"
+        },
+        {
+          "name": "start right of end",
+          "input": "1 3\nE.S\n",
+          "expected": "Length: 2\nE*S"
+        }
+      ],
+      "reference_solution": "#include <iostream>\n#include <queue>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int R, C;\n    cin >> R >> C;\n    vector<string> grid(R);\n    for (auto& row : grid) cin >> row;\n    int sr = 0, sc = 0, er = 0, ec = 0;\n    for (int r = 0; r < R; r++) {\n        for (int c = 0; c < C; c++) {\n            if (grid[r][c] == 'S') { sr = r; sc = c; }\n            if (grid[r][c] == 'E') { er = r; ec = c; }\n        }\n    }\n    vector<vector<int>> dist(R, vector<int>(C, -1));\n    vector<vector<pair<int, int>>> parent(R, vector<pair<int, int>>(C, {-1, -1}));\n    queue<pair<int, int>> q;\n    dist[sr][sc] = 0;\n    q.push({sr, sc});\n    int dr[4] = {-1, 1, 0, 0};\n    int dc[4] = {0, 0, -1, 1};\n    while (!q.empty()) {\n        auto [r, c] = q.front();\n        q.pop();\n        for (int d = 0; d < 4; d++) {\n            int nr = r + dr[d], nc = c + dc[d];\n            if (nr < 0 || nr >= R || nc < 0 || nc >= C) continue;\n            if (grid[nr][nc] == '#' || dist[nr][nc] != -1) continue;\n            dist[nr][nc] = dist[r][c] + 1;\n            parent[nr][nc] = {r, c};\n            q.push({nr, nc});\n        }\n    }\n    if (dist[er][ec] == -1) cout << \"No path\" << endl;\n    else {\n        pair<int, int> cur = parent[er][ec];\n        while (cur.first != sr || cur.second != sc) {\n            grid[cur.first][cur.second] = '*';\n            cur = parent[cur.first][cur.second];\n        }\n        cout << \"Length: \" << dist[er][ec] << endl;\n        for (const auto& row : grid) cout << row << endl;\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

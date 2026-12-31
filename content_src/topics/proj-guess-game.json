@@ -1,0 +1,184 @@
+{
+  "id": "proj-guess-game",
+  "hook": "Build a game in 40 lines: the computer thinks of a number, you hunt it down with 'Too low... Too high...' clues. It's your first real game, and the same idea powers how search works inside apps.",
+  "lesson": [
+    {
+      "heading": "Plan: what does the game need?",
+      "text": "Every great game starts as a napkin sketch. Ours: the computer holds a secret number, you guess, and it says `Too low` or `Too high` until you crack it. That is just three pieces: **data** (secret, tries), a **loop** (keep guessing) and a **decision** (low, high or correct). No random numbers yet - we feed the secret in as the first input line so every run is predictable, which also makes it easy to test. Fun fact: this exact loop is binary search, the trick behind how apps find things in millions of records.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int secret = 42;   // later: read from input\n    int tries = 0;     // how many guesses so far\n    printf(\"Secret is %d, tries so far %d\\n\", secret, tries);\n    return 0;\n}"
+    },
+    {
+      "heading": "Build the core, one step at a time",
+      "text": "Step 1: read the secret. Step 2: read one guess and compare. Step 3: wrap it in a loop that stops when the guess is right. `scanf` returns how many values it read, so `while (scanf(\"%d\", &guess) == 1)` means 'keep going while there are guesses left'. Run each step before adding the next - tiny wins keep you going.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int secret, guess, tries = 0;\n    scanf(\"%d\", &secret);\n    while (scanf(\"%d\", &guess) == 1) {\n        tries++;\n        if (guess < secret) printf(\"Too low\\n\");\n        else if (guess > secret) printf(\"Too high\\n\");\n        else {\n            printf(\"Correct! Took %d guesses\\n\", tries);\n            return 0;\n        }\n    }\n    printf(\"Game over\\n\");\n    return 0;\n}"
+    },
+    {
+      "heading": "Extend: limits and bad input",
+      "text": "Real players type rubbish: `abc`, `500`, `-3`. A real game needs rules: max 7 tries and only 1-100 allowed. Read each line with `fgets`, convert with `strtol` (it tells you where it stopped, so you can spot letters), and `continue` on bad input so it doesn't cost a try. Fun maths: 7 smart guesses are always enough for 1-100, because 2^7 = 128.",
+      "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    char line[100], *end;\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        long v = strtol(line, &end, 10);\n        if (end == line) { printf(\"Not a number\\n\"); continue; }\n        if (v < 1 || v > 100) { printf(\"Out of range (1-100)\\n\"); continue; }\n        printf(\"OK %ld\\n\", v);\n    }\n    return 0;\n}"
+    },
+    {
+      "heading": "Show it off",
+      "text": "Your game is done - now make it yours. Swap the messages for jokes, add a score like `tries <= 4 ? \"Genius!\" : \"Good job\"`, or let a friend type the secret while you look away. Then put it on your resume: 'Built a number guessing game in C with input validation'. On your own PC you can later add `rand()` so the computer picks the number itself.",
+      "code": "#include <stdio.h>\n\nvoid rate(int tries) {\n    if (tries <= 4) printf(\"Genius!\\n\");\n    else if (tries <= 7) printf(\"Nice one!\\n\");\n    else printf(\"Keep practising!\\n\");\n}\n\nint main(void) {\n    rate(3);\n    rate(6);\n    rate(10);\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What does `scanf(\"%d\", &guess)` return when it successfully reads one number?",
+      "options": [
+        "0",
+        "1",
+        "The number it read",
+        "-1"
+      ],
+      "answer": 1,
+      "why": "scanf returns how many items it filled. One number read means 1, which is why `while (scanf(...) == 1)` works as 'while input remains'."
+    },
+    {
+      "q": "A player types `abc` as a guess in the extended game. What should happen?",
+      "options": [
+        "Count it as a try and say Too high",
+        "Print a message and not count a try",
+        "Crash the program",
+        "Treat it as 0"
+      ],
+      "answer": 1,
+      "why": "Bad input isn't a real guess, so we print a message and `continue` without incrementing the tries counter."
+    },
+    {
+      "q": "Why do we feed the secret as the first input line instead of using rand()?",
+      "options": [
+        "rand() is illegal in C",
+        "So the same input always gives the same output, making testing easy",
+        "Because scanf can't read random numbers",
+        "To make the game harder"
+      ],
+      "answer": 1,
+      "why": "Predictable input means predictable output, so you (and an automatic checker) can verify the game is correct."
+    },
+    {
+      "q": "What does `continue` do inside a while loop?",
+      "options": [
+        "Ends the loop",
+        "Skips to the next iteration",
+        "Restarts the program",
+        "Does nothing"
+      ],
+      "answer": 1,
+      "why": "`continue` jumps straight to the next loop check, skipping the rest of the body - perfect for ignoring bad input."
+    }
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int secret = 40;\n    int guesses[] = {10, 70, 40, 5};\n    int tries = 0;\n    for (int i = 0; i < 4; i++) {\n        tries++;\n        if (guesses[i] < secret) printf(\"low\\n\");\n        else if (guesses[i] > secret) printf(\"high\\n\");\n        else { printf(\"hit %d\\n\", tries); break; }\n    }\n    return 0;\n}",
+      "output": "low\nhigh\nhit 3",
+      "why": "10 is below 40 (low), 70 is above (high), the third guess matches so it prints hit 3 and `break` stops before the 5."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    char line[50], *end;\n    int ok = 0;\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        long v = strtol(line, &end, 10);\n        if (end == line) continue;\n        if (v >= 1 && v <= 100) ok++;\n    }\n    printf(\"%d\\n\", ok);\n    return 0;\n}",
+      "input": "50\nhello\n0\n100\n101\n7\n",
+      "output": "3",
+      "why": "50, 100 and 7 are valid. `hello` fails to parse (skipped), 0 and 101 are out of range."
+    }
+  ],
+  "bug": {
+    "title": "It says Correct for every guess",
+    "language": "c",
+    "symptom": "The secret is 42 and the first guess is 10. The game should say `Too low`, but it says `Correct! Took 1 guesses` right away.",
+    "input": "42\n10\n42\n",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    int secret, guess, tries = 0;\n    scanf(\"%d\", &secret);\n    while (scanf(\"%d\", &guess) == 1) {\n        tries++;\n        if (guess = secret) {\n            printf(\"Correct! Took %d guesses\\n\", tries);\n            return 0;\n        } else if (guess < secret) {\n            printf(\"Too low\\n\");\n        } else {\n            printf(\"Too high\\n\");\n        }\n    }\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nint main(void) {\n    int secret, guess, tries = 0;\n    scanf(\"%d\", &secret);\n    while (scanf(\"%d\", &guess) == 1) {\n        tries++;\n        if (guess == secret) {\n            printf(\"Correct! Took %d guesses\\n\", tries);\n            return 0;\n        } else if (guess < secret) {\n            printf(\"Too low\\n\");\n        } else {\n            printf(\"Too high\\n\");\n        }\n    }\n    return 0;\n}",
+    "expected_output": "Too low\nCorrect! Took 2 guesses",
+    "explanation": "`guess = secret` ASSIGNS the secret into guess, and the result (42) is non-zero so the condition is always true. Comparing needs two equal signs: `guess == secret`. It also overwrote the player's guess!"
+  },
+  "exercises": [
+    {
+      "id": "proj-guess-game-1",
+      "title": "Number guessing game v1",
+      "language": "c",
+      "prompt": "Build the core guessing game. The FIRST integer in the input is the secret number. Every following integer is one guess, read one at a time until the input ends.\nFor each guess, print exactly one line: `Too low` if the guess is smaller than the secret, `Too high` if it is bigger. If the guess equals the secret, print `Correct! Took N guesses` (N = number of guesses made so far, always the word `guesses`, even when N is 1) and stop immediately - ignore any later input.\nIf the input ends before a correct guess, print `Game over`.\nExample: input `42 10 60 42` (one per line) prints `Too low`, `Too high`, `Correct! Took 3 guesses`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    int secret, guess, tries = 0;\n    scanf(\"%d\", &secret);\n    // loop: read a guess, count it, compare it with secret\n    return 0;\n}\n",
+      "hints": [
+        "Read the secret first with scanf, then `while (scanf(\"%d\", &guess) == 1)` gives you one guess per loop pass. Increase tries at the top of the loop body.",
+        "Inside the loop use if (guess < secret) ... else if (guess > secret) ... else { print Correct and return 0; }. Returning ends the game, so later guesses are ignored.",
+        "After the loop (only reached if nobody guessed right) print Game over. Remember: `==` to compare, and put \\n at the end of every printf."
+      ],
+      "tests": [
+        {
+          "name": "example",
+          "input": "42\n10\n60\n42\n",
+          "expected": "Too low\nToo high\nCorrect! Took 3 guesses"
+        },
+        {
+          "name": "first try",
+          "input": "7\n7\n",
+          "expected": "Correct! Took 1 guesses"
+        },
+        {
+          "name": "never correct",
+          "input": "50\n1\n99\n",
+          "expected": "Too low\nToo high\nGame over"
+        },
+        {
+          "name": "stops after correct",
+          "input": "30\n40\n20\n30\n5\n",
+          "expected": "Too high\nToo low\nCorrect! Took 3 guesses"
+        },
+        {
+          "name": "no guesses",
+          "input": "10\n",
+          "expected": "Game over"
+        }
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    int secret, guess, tries = 0;\n    if (scanf(\"%d\", &secret) != 1) return 0;\n    while (scanf(\"%d\", &guess) == 1) {\n        tries++;\n        if (guess < secret) {\n            printf(\"Too low\\n\");\n        } else if (guess > secret) {\n            printf(\"Too high\\n\");\n        } else {\n            printf(\"Correct! Took %d guesses\\n\", tries);\n            return 0;\n        }\n    }\n    printf(\"Game over\\n\");\n    return 0;\n}\n"
+    },
+    {
+      "id": "proj-guess-game-2",
+      "title": "Number guessing game v2: limits and bad input",
+      "language": "c",
+      "prompt": "Upgrade the game. Read the input line by line. The first line is the secret (1-100). Every other line is one guess.\nFor each line:\n- If the line is not a whole number (for example `abc`, `12x`, or an empty line), print `Not a number`. It does NOT count as a guess.\n- If it is a number outside 1-100, print `Out of range (1-100)`. It does NOT count as a guess.\n- Otherwise it counts as a guess: print `Too low` or `Too high`, or if equal to the secret print `Correct! Took N guesses` and stop.\n- If the 7th counted guess is wrong, print its `Too low`/`Too high` line and then `Out of tries! The number was X` (X = the secret) and stop.\nIf the input ends before the game finishes, print `Game over`.\nExample: secret 25, then `abc`, `0`, `30`, `25` prints `Not a number`, `Out of range (1-100)`, `Too high`, `Correct! Took 2 guesses`.\nTip: `strtol(line, &end, 10)` sets `end` to where parsing stopped; if `end == line` nothing was read, and any non-space character left after `end` means junk like `12x`.",
+      "starter": "#include <stdio.h>\n#include <stdlib.h>\n#include <ctype.h>\n\n#define MAX_TRIES 7\n\nint parse_number(const char *s, long *out) {\n    // return 1 and fill *out if the whole line is one integer, else 0\n    return 0;\n}\n\nint main(void) {\n    char line[100];\n    long secret, guess;\n    int tries = 0;\n    // read the secret, then loop over the remaining lines\n    return 0;\n}\n",
+      "hints": [
+        "Read every line with fgets. Write parse_number so it calls strtol(s, &end, 10), fails if end == s, then skips whitespace (isspace) and fails if anything else remains.",
+        "In main: if parse fails print Not a number and continue; if guess < 1 || guess > 100 print the range message and continue. Only AFTER those checks do you do tries++.",
+        "After comparing, if it was wrong and tries == MAX_TRIES print Out of tries! The number was %ld and return. After the loop print Game over. Use long for the values so huge numbers don't wrap around."
+      ],
+      "tests": [
+        {
+          "name": "example",
+          "input": "42\n10\n60\n42\n",
+          "expected": "Too low\nToo high\nCorrect! Took 3 guesses"
+        },
+        {
+          "name": "seven tries exactly",
+          "input": "50\n1\n2\n3\n4\n5\n6\n7\n",
+          "expected": "Too low\nToo low\nToo low\nToo low\nToo low\nToo low\nToo low\nOut of tries! The number was 50"
+        },
+        {
+          "name": "correct on 7th",
+          "input": "50\n1\n2\n3\n4\n5\n6\n50\n",
+          "expected": "Too low\nToo low\nToo low\nToo low\nToo low\nToo low\nCorrect! Took 7 guesses"
+        },
+        {
+          "name": "bad input ignored",
+          "input": "25\nabc\n0\n101\n-5\n12x\n25\n",
+          "expected": "Not a number\nOut of range (1-100)\nOut of range (1-100)\nOut of range (1-100)\nNot a number\nCorrect! Took 1 guesses"
+        },
+        {
+          "name": "bad input does not use tries",
+          "input": "80\nx\nx\nx\n1\n2\n3\n4\n5\n6\n80\n",
+          "expected": "Not a number\nNot a number\nNot a number\nToo low\nToo low\nToo low\nToo low\nToo low\nToo low\nCorrect! Took 7 guesses"
+        },
+        {
+          "name": "input ends",
+          "input": "9\n3\n\n",
+          "expected": "Too low\nNot a number\nGame over"
+        }
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <ctype.h>\n\n#define MAX_TRIES 7\n\n// returns 1 and fills *out if the whole line is one integer\nint parse_number(const char *s, long *out) {\n    char *end;\n    long v = strtol(s, &end, 10);\n    if (end == s) return 0;\n    while (isspace((unsigned char)*end)) end++;\n    if (*end != '\\0') return 0;\n    *out = v;\n    return 1;\n}\n\nint main(void) {\n    char line[100];\n    long secret, guess;\n    int tries = 0;\n    if (fgets(line, sizeof line, stdin) == NULL || !parse_number(line, &secret)) return 0;\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        if (!parse_number(line, &guess)) {\n            printf(\"Not a number\\n\");\n            continue;\n        }\n        if (guess < 1 || guess > 100) {\n            printf(\"Out of range (1-100)\\n\");\n            continue;\n        }\n        tries++;\n        if (guess == secret) {\n            printf(\"Correct! Took %d guesses\\n\", tries);\n            return 0;\n        }\n        printf(guess < secret ? \"Too low\\n\" : \"Too high\\n\");\n        if (tries == MAX_TRIES) {\n            printf(\"Out of tries! The number was %ld\\n\", secret);\n            return 0;\n        }\n    }\n    printf(\"Game over\\n\");\n    return 0;\n}\n"
+    }
+  ]
+}

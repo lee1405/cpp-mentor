@@ -174,3 +174,15 @@ test('progress: finishing every C Fundamentals topic awards the phase badge', ()
   assert.equal(pg.awardPhaseBadges(s, cur).length, 1);
   assert.deepEqual(pg.awardPhaseBadges(s, cur), []);
 });
+
+test('builder badges follow finished project topics', () => {
+  const s = fresh();
+  const cur = { days: [1, 2, 3].map((n) => ({ day: n, phase: 'X', topics: [{ id: `p${n}`, title: 'P', project: true, exercise_ids: [] }] })) };
+  pg.markTopicDone(s, cur.days[0].topics[0]);
+  pg.markTopicDone(s, cur.days[1].topics[0]);
+  assert.equal(pg.awardPhaseBadges(s, cur).length, 0);
+  pg.markTopicDone(s, cur.days[2].topics[0]);
+  const names = pg.awardPhaseBadges(s, cur).join(' ');
+  assert.match(names, /Builder/);
+  assert.match(names, /Master Builder/);
+});

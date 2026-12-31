@@ -1,0 +1,189 @@
+{
+  "id": "proj-tictactoe",
+  "hook": "You're about to build the referee for tic-tac-toe - the exact same 2D-array thinking behind chess engines, Sudoku solvers and Minesweeper. By the end you can pipe in a whole game and your program calls the winner. Show it to someone in your hostel!",
+  "lesson": [
+    {
+      "heading": "Plan: the referee, not the players",
+      "text": "Let's build the brain of a tic-tac-toe game - a referee that reads moves and announces the winner. Plan first. Data: a 3x3 board = a 2D `char` array, `'.'` means empty. Actions: place a mark, check for a win, print the board. Input: moves like `1 1` (row, column, counting from 1). X goes first, then O, and so on.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char b[3][3];\n    for (int r = 0; r < 3; r++)\n        for (int c = 0; c < 3; c++) b[r][c] = '.';\n    b[1][1] = 'X';   // centre cell\n    for (int r = 0; r < 3; r++) {\n        for (int c = 0; c < 3; c++) putchar(b[r][c]);\n        putchar('\\n');\n    }\n    return 0;\n}"
+    },
+    {
+      "heading": "Build the core: read, place, swap",
+      "text": "Players see rows from 1, but arrays start at 0, so the move `r c` lands in `b[r-1][c-1]`. A `who` variable holds `'X'` or `'O'`; after each move flip it. `scanf(\"%d %d\", &r, &c) == 2` keeps looping until the moves run out.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char b[3][3] = {{'.','.','.'},{'.','.','.'},{'.','.','.'}};\n    char who = 'X';\n    int r, c;\n    while (scanf(\"%d %d\", &r, &c) == 2) {\n        b[r - 1][c - 1] = who;\n        who = (who == 'X') ? 'O' : 'X';\n    }\n    for (int i = 0; i < 3; i++)\n        printf(\"%c%c%c\\n\", b[i][0], b[i][1], b[i][2]);\n    return 0;\n}"
+    },
+    {
+      "heading": "Build the core: who won?",
+      "text": "A player wins with 3 in a row: 3 rows + 3 columns + 2 diagonals = 8 lines. One loop checks a row and a column together; the two diagonals are written out by hand. Call `wins(who)` after every move and `break` the moment it's true - the game is over! At the end: X won? O won? 9 moves made? Draw. Otherwise In progress.",
+      "code": "#include <stdio.h>\n\nstatic int wins(char b[3][3], char p) {\n    for (int i = 0; i < 3; i++) {\n        if (b[i][0] == p && b[i][1] == p && b[i][2] == p) return 1;\n        if (b[0][i] == p && b[1][i] == p && b[2][i] == p) return 1;\n    }\n    if (b[0][0] == p && b[1][1] == p && b[2][2] == p) return 1;\n    if (b[0][2] == p && b[1][1] == p && b[2][0] == p) return 1;\n    return 0;\n}\n\nint main(void) {\n    char b[3][3] = {{'X','X','X'},{'.','O','.'},{'O','.','.'}};\n    printf(\"%s\\n\", wins(b, 'X') ? \"X wins\" : \"keep playing\");\n    return 0;\n}"
+    },
+    {
+      "heading": "Extend, then show it off",
+      "text": "Real players make mistakes: typing `4 9` or picking a taken cell. In v2 an invalid move prints `Invalid move` and `continue`s - the turn is NOT used up, so `who` doesn't flip. Also print the board after every accepted move. Now pipe in a whole game and you have a replay viewer you can show your hostel friends. Next step at home: read moves with `scanf` live and let two people actually play!",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char b[3][3] = {{'X','.','.'},{'.','.','.'},{'.','.','.'}};\n    int r = 1, c = 1;\n    if (r < 1 || r > 3 || c < 1 || c > 3 || b[r - 1][c - 1] != '.')\n        printf(\"Invalid move\\n\");\n    else\n        printf(\"OK\\n\");\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "A player types `3 1`. Which array cell is that?",
+      "options": [
+        "b[3][1]",
+        "b[2][0]",
+        "b[3][0]",
+        "b[1][3]"
+      ],
+      "answer": 1,
+      "why": "Players count from 1 but arrays count from 0, so row 3, column 1 is b[2][0]."
+    },
+    {
+      "q": "How many different lines can win a 3x3 game?",
+      "options": [
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "answer": 2,
+      "why": "3 rows + 3 columns + 2 diagonals = 8."
+    },
+    {
+      "q": "In v2, what must NOT happen after an `Invalid move`?",
+      "options": [
+        "Printing the message",
+        "Reading the next move",
+        "Switching to the other player",
+        "Checking the board"
+      ],
+      "answer": 2,
+      "why": "The player must retry, so `who` stays the same. That's why we `continue` before the swap."
+    },
+    {
+      "q": "Why is `scanf(\"%d %d\", &r, &c) == 2` a good loop condition?",
+      "options": [
+        "It is faster than for",
+        "It stops cleanly when input ends",
+        "It validates the move",
+        "It swaps players"
+      ],
+      "answer": 1,
+      "why": "scanf returns how many values it filled. At end of input it returns less than 2, so the loop ends. It does NOT check the range - you do that."
+    }
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char b[3][3] = {{'.','.','.'},{'.','.','.'},{'.','.','.'}};\n    b[0][2] = 'X';\n    b[2][0] = 'O';\n    for (int r = 0; r < 3; r++)\n        printf(\"%c%c%c\\n\", b[r][0], b[r][1], b[r][2]);\n    return 0;\n}",
+      "output": "..X\n...\nO..",
+      "why": "b[0][2] is top row, right end; b[2][0] is bottom row, left end."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char who = 'X';\n    int r, c, n = 0;\n    while (scanf(\"%d %d\", &r, &c) == 2) {\n        if (r > 3) continue;\n        n++;\n        who = (who == 'X') ? 'O' : 'X';\n    }\n    printf(\"%d %c\\n\", n, who);\n    return 0;\n}",
+      "input": "1 1\n5 2\n2 2\n3 3\n",
+      "output": "3 O",
+      "why": "The `5 2` move is skipped before the swap, like an invalid move. Three moves count: X, O, X are used, so O is next."
+    }
+  ],
+  "bug": {
+    "title": "The diagonal win nobody noticed",
+    "language": "c",
+    "symptom": "X clearly owns the diagonal from top-left to bottom-right, yet the referee says 'In progress'.",
+    "input": "1 1\n1 2\n2 2\n1 3\n3 3\n",
+    "code": "#include <stdio.h>\n\nstatic char b[3][3];\n\nstatic int wins(char p) {\n    for (int i = 0; i < 3; i++) {\n        if (b[i][0] == p && b[i][1] == p && b[i][2] == p) return 1;\n        if (b[0][i] == p && b[1][i] == p && b[2][i] == p) return 1;\n    }\n    return 0;\n}\n\nstatic void show(void) {\n    for (int r = 0; r < 3; r++) {\n        for (int c = 0; c < 3; c++) putchar(b[r][c]);\n        putchar('\\n');\n    }\n}\n\nint main(void) {\n    for (int r = 0; r < 3; r++)\n        for (int c = 0; c < 3; c++) b[r][c] = '.';\n    int r, c, moves = 0;\n    char who = 'X';\n    while (scanf(\"%d %d\", &r, &c) == 2) {\n        b[r - 1][c - 1] = who;\n        moves++;\n        if (wins(who)) break;\n        who = (who == 'X') ? 'O' : 'X';\n    }\n    show();\n    if (wins('X')) printf(\"X wins\\n\");\n    else if (wins('O')) printf(\"O wins\\n\");\n    else if (moves == 9) printf(\"Draw\\n\");\n    else printf(\"In progress\\n\");\n    return 0;\n}\n",
+    "fixed_code": "#include <stdio.h>\n\nstatic char b[3][3];\n\nstatic int wins(char p) {\n    for (int i = 0; i < 3; i++) {\n        if (b[i][0] == p && b[i][1] == p && b[i][2] == p) return 1;\n        if (b[0][i] == p && b[1][i] == p && b[2][i] == p) return 1;\n    }\n    if (b[0][0] == p && b[1][1] == p && b[2][2] == p) return 1;\n    if (b[0][2] == p && b[1][1] == p && b[2][0] == p) return 1;\n    return 0;\n}\n\nstatic void show(void) {\n    for (int r = 0; r < 3; r++) {\n        for (int c = 0; c < 3; c++) putchar(b[r][c]);\n        putchar('\\n');\n    }\n}\n\nint main(void) {\n    for (int r = 0; r < 3; r++)\n        for (int c = 0; c < 3; c++) b[r][c] = '.';\n    int r, c, moves = 0;\n    char who = 'X';\n    while (scanf(\"%d %d\", &r, &c) == 2) {\n        b[r - 1][c - 1] = who;\n        moves++;\n        if (wins(who)) break;\n        who = (who == 'X') ? 'O' : 'X';\n    }\n    show();\n    if (wins('X')) printf(\"X wins\\n\");\n    else if (wins('O')) printf(\"O wins\\n\");\n    else if (moves == 9) printf(\"Draw\\n\");\n    else printf(\"In progress\\n\");\n    return 0;\n}\n",
+    "expected_output": "XOO\n.X.\n..X\nX wins",
+    "explanation": "The `wins` function checked rows and columns but forgot both diagonals. 8 winning lines means all 8 must be checked - test the corners and the centre when you test your referee!"
+  },
+  "exercises": [
+    {
+      "id": "proj-tictactoe-1",
+      "title": "Tic-tac-toe referee v1",
+      "language": "c",
+      "prompt": "Build the referee. Input: moves as `row col` pairs (each 1-3, all moves are valid), until end of input. X moves first, then O, alternating. Stop reading moves as soon as a player wins. Print nothing while reading. At the end print the board as 3 lines (`X`, `O`, or `.` for empty, no spaces), then ONE result line: `X wins`, `O wins`, `Draw` (all 9 cells filled, no winner) or `In progress`.\nExample input `1 1`, `2 2`, `1 2` prints:\n`XX.`\n`.O.`\n`...`\n`In progress`",
+      "starter": "#include <stdio.h>\n\nstatic char b[3][3];\n\nstatic int wins(char p) {\n    // return 1 if player p has 3 in a row, else 0\n    return 0;\n}\n\nint main(void) {\n    for (int r = 0; r < 3; r++)\n        for (int c = 0; c < 3; c++) b[r][c] = '.';\n    int r, c, moves = 0;\n    char who = 'X';\n    while (scanf(\"%d %d\", &r, &c) == 2) {\n        // place who at b[r-1][c-1], count the move, stop if who wins, swap player\n    }\n    // print the 3 board lines, then the result line\n    return 0;\n}\n",
+      "hints": [
+        "Keep a char `who` that is 'X' first. After each move, flip it with who = (who == 'X') ? 'O' : 'X'. Remember the board uses [r-1][c-1].",
+        "wins(p): loop i from 0 to 2 and check row i (b[i][0], b[i][1], b[i][2] all == p) and column i; then check the two diagonals by hand. Call it right after placing a mark and `break` if it returns 1.",
+        "After the loop: print the rows with printf(\"%c%c%c\\n\", b[i][0], b[i][1], b[i][2]); then if (wins('X')) X wins, else if (wins('O')) O wins, else if (moves == 9) Draw, else In progress."
+      ],
+      "reference_solution": "#include <stdio.h>\n\nstatic char b[3][3];\n\nstatic int wins(char p) {\n    for (int i = 0; i < 3; i++) {\n        if (b[i][0] == p && b[i][1] == p && b[i][2] == p) return 1;\n        if (b[0][i] == p && b[1][i] == p && b[2][i] == p) return 1;\n    }\n    if (b[0][0] == p && b[1][1] == p && b[2][2] == p) return 1;\n    if (b[0][2] == p && b[1][1] == p && b[2][0] == p) return 1;\n    return 0;\n}\n\nstatic void show(void) {\n    for (int r = 0; r < 3; r++) {\n        for (int c = 0; c < 3; c++) putchar(b[r][c]);\n        putchar('\\n');\n    }\n}\n\nint main(void) {\n    for (int r = 0; r < 3; r++)\n        for (int c = 0; c < 3; c++) b[r][c] = '.';\n    int r, c, moves = 0;\n    char who = 'X';\n    while (scanf(\"%d %d\", &r, &c) == 2) {\n        b[r - 1][c - 1] = who;\n        moves++;\n        if (wins(who)) break;\n        who = (who == 'X') ? 'O' : 'X';\n    }\n    show();\n    if (wins('X')) printf(\"X wins\\n\");\n    else if (wins('O')) printf(\"O wins\\n\");\n    else if (moves == 9) printf(\"Draw\\n\");\n    else printf(\"In progress\\n\");\n    return 0;\n}\n",
+      "tests": [
+        {
+          "name": "example in progress",
+          "input": "1 1\n2 2\n1 2\n",
+          "expected": "XX.\n.O.\n...\nIn progress"
+        },
+        {
+          "name": "no moves",
+          "input": "",
+          "expected": "...\n...\n...\nIn progress"
+        },
+        {
+          "name": "X wins top row, extra moves ignored",
+          "input": "1 1\n2 1\n1 2\n2 2\n1 3\n3 3\n",
+          "expected": "XXX\nOO.\n...\nX wins"
+        },
+        {
+          "name": "O wins column, later moves ignored",
+          "input": "1 1\n1 2\n2 1\n2 2\n1 3\n3 2\n3 3\n",
+          "expected": "XOX\nXO.\n.O.\nO wins"
+        },
+        {
+          "name": "X wins anti-diagonal",
+          "input": "1 3\n1 1\n2 2\n1 2\n3 1\n",
+          "expected": "OOX\n.X.\nX..\nX wins"
+        },
+        {
+          "name": "draw",
+          "input": "1 1\n1 2\n1 3\n2 2\n2 1\n2 3\n3 2\n3 1\n3 3\n",
+          "expected": "XOX\nXOO\nOXX\nDraw"
+        }
+      ]
+    },
+    {
+      "id": "proj-tictactoe-2",
+      "title": "Tic-tac-toe referee v2: no cheating",
+      "language": "c",
+      "prompt": "Upgrade the referee. Moves are `row col` pairs until end of input; X first, alternating. A move is INVALID if row or col is outside 1-3, or the cell is already taken. For an invalid move print exactly `Invalid move` and do NOT use up the turn (the same player tries again). After every ACCEPTED move print the board (3 lines, `.` for empty) followed by one blank line. Stop reading once someone wins. At the very end print one result line: `X wins`, `O wins`, `Draw` or `In progress`.\nExample input `1 1`, `1 1`, `2 2` prints:\n`X..`\n`...`\n`...`\n``\n`Invalid move`\n`X..`\n`.O.`\n`...`\n``\n`In progress`\n(the `` lines are blank). If no move is accepted only the result line is printed.",
+      "starter": "#include <stdio.h>\n\nstatic char b[3][3];\n\nstatic int wins(char p) {\n    return 0; // reuse your v1 win check\n}\n\nint main(void) {\n    for (int r = 0; r < 3; r++)\n        for (int c = 0; c < 3; c++) b[r][c] = '.';\n    int r, c, moves = 0;\n    char who = 'X';\n    while (scanf(\"%d %d\", &r, &c) == 2) {\n        // invalid? print \"Invalid move\" and continue (no player swap)\n        // otherwise place, count, print board + blank line, check win, swap\n    }\n    // print the result line\n    return 0;\n}\n",
+      "hints": [
+        "Check validity first: if (r < 1 || r > 3 || c < 1 || c > 3 || b[r-1][c-1] != '.'). Check the range BEFORE touching the array, which `||` guarantees by short-circuiting.",
+        "On invalid: printf(\"Invalid move\\n\"); continue; - the `continue` skips the player swap at the bottom of the loop, so the turn isn't used.",
+        "On valid: place the mark, moves++, print the 3 board lines then printf(\"\\n\"); if (wins(who)) break; else swap who. After the loop print only the result line (X wins / O wins / Draw / In progress)."
+      ],
+      "reference_solution": "#include <stdio.h>\n\nstatic char b[3][3];\n\nstatic int wins(char p) {\n    for (int i = 0; i < 3; i++) {\n        if (b[i][0] == p && b[i][1] == p && b[i][2] == p) return 1;\n        if (b[0][i] == p && b[1][i] == p && b[2][i] == p) return 1;\n    }\n    if (b[0][0] == p && b[1][1] == p && b[2][2] == p) return 1;\n    if (b[0][2] == p && b[1][1] == p && b[2][0] == p) return 1;\n    return 0;\n}\n\nstatic void show(void) {\n    for (int r = 0; r < 3; r++) {\n        for (int c = 0; c < 3; c++) putchar(b[r][c]);\n        putchar('\\n');\n    }\n}\n\nint main(void) {\n    for (int r = 0; r < 3; r++)\n        for (int c = 0; c < 3; c++) b[r][c] = '.';\n    int r, c, moves = 0;\n    char who = 'X';\n    while (scanf(\"%d %d\", &r, &c) == 2) {\n        if (r < 1 || r > 3 || c < 1 || c > 3 || b[r - 1][c - 1] != '.') {\n            printf(\"Invalid move\\n\");\n            continue;\n        }\n        b[r - 1][c - 1] = who;\n        moves++;\n        show();\n        printf(\"\\n\");\n        if (wins(who)) break;\n        who = (who == 'X') ? 'O' : 'X';\n    }\n    if (wins('X')) printf(\"X wins\\n\");\n    else if (wins('O')) printf(\"O wins\\n\");\n    else if (moves == 9) printf(\"Draw\\n\");\n    else printf(\"In progress\\n\");\n    return 0;\n}\n",
+      "tests": [
+        {
+          "name": "example with taken cell",
+          "input": "1 1\n1 1\n2 2\n",
+          "expected": "X..\n...\n...\n\nInvalid move\nX..\n.O.\n...\n\nIn progress"
+        },
+        {
+          "name": "empty input",
+          "input": "",
+          "expected": "In progress"
+        },
+        {
+          "name": "out of range keeps turn",
+          "input": "0 1\n4 4\n2 5\n2 2\n",
+          "expected": "Invalid move\nInvalid move\nInvalid move\n...\n.X.\n...\n\nIn progress"
+        },
+        {
+          "name": "X wins and stops",
+          "input": "1 1\n2 1\n1 2\n2 2\n1 3\n3 3\n",
+          "expected": "X..\n...\n...\n\nX..\nO..\n...\n\nXX.\nO..\n...\n\nXX.\nOO.\n...\n\nXXX\nOO.\n...\n\nX wins"
+        },
+        {
+          "name": "draw with invalid in middle",
+          "input": "1 1\n1 2\n1 3\n2 2\n2 1\n2 3\n2 3\n3 2\n3 1\n3 3\n",
+          "expected": "X..\n...\n...\n\nXO.\n...\n...\n\nXOX\n...\n...\n\nXOX\n.O.\n...\n\nXOX\nXO.\n...\n\nXOX\nXOO\n...\n\nInvalid move\nXOX\nXOO\n.X.\n\nXOX\nXOO\nOX.\n\nXOX\nXOO\nOXX\n\nDraw"
+        },
+        {
+          "name": "O wins after retries",
+          "input": "1 1\n1 1\n1 2\n2 1\n2 2\n9 9\n1 3\n3 2\n2 3\n",
+          "expected": "X..\n...\n...\n\nInvalid move\nXO.\n...\n...\n\nXO.\nX..\n...\n\nXO.\nXO.\n...\n\nInvalid move\nXOX\nXO.\n...\n\nXOX\nXO.\n.O.\n\nO wins"
+        }
+      ]
+    }
+  ]
+}

@@ -15,7 +15,8 @@ const done = curriculum.days.filter((d) => pg.dayStatus(state, curriculum, d.day
 
 const days = curriculum.days.map((d) => {
   const st = pg.dayStatus(state, curriculum, d.day);
-  return `<a class="${st}" href="learn.html?day=${d.day}" title="${esc(d.phase)}">${d.day}</a>`;
+  const proj = d.topics.some((t) => t.project);
+  return `<a class="${st}${proj ? ' proj' : ''}" href="learn.html?day=${d.day}" title="${proj ? '🛠 ' + esc(d.topics[0].title) : esc(d.phase)}">${proj ? '🛠' : d.day}</a>`;
 }).join('');
 
 const quests = gm.questBoard(state)
@@ -46,7 +47,7 @@ $('app').innerHTML = `
     <ul>${due.map((t) => `<li><a href="learn.html?topic=${t.id}">${esc(t.title)}</a></li>`).join('')}</ul></div>` : ''}
   <div class="card"><h2>Daily quests</h2><ul>${quests}</ul></div>
   <div class="card"><h2>Badges</h2><div class="badges">${badges}</div></div>
-  <div class="card"><h2>90-day map</h2><div class="map">${days}</div></div>
+  <div class="card"><h2>${curriculum.days.length}-day map <span class="muted">(🛠 = build a project)</span></h2><div class="map">${days}</div></div>
   <div class="card">
     <h2>Backup</h2>
     <p class="muted">Your progress lives in this browser only. Download a backup now and then (and before clearing browser data).</p>

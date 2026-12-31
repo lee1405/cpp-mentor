@@ -39,6 +39,8 @@ export const BADGES = {
   streak_7: ['Week Warrior', '7-day streak'],
   streak_30: ['Unstoppable', '30-day streak'],
   bug_hunter: ['Bug Hunter', 'Found 5 bugs'],
+  builder: ['Builder', 'Finished 3 projects'],
+  master_builder: ['Master Builder', 'Finished all projects'],
   oracle: ['Compiler Oracle', 'Predicted 10 outputs correctly'],
   perfect_quiz: ['Perfectionist', 'Scored 100% on a quiz'],
   comeback: ['Comeback Kid', 'Returned after 3+ days away'],

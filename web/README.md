@@ -36,7 +36,7 @@ The binaries must be served over HTTP (not `file://`).
 ## Learning site
 
 - `index.html` home (map, streak, quests, review-due), `learn.html` topics/exercises, `settings.html` and `parent.html` for the parent report, `playground.html` free coding.
-- Content is generated: edit `content_src/topics/*.json`, then `python3 tools/verify_content.py && python3 tools/build_content.py`.
+- Content is generated: edit `content_src/topics/*.json` (project days are declared in `content_src/projects.json`), then `python3 tools/verify_content.py content_src/topics/*.json && python3 tools/build_content.py`.
 - "Ask the teacher" uses the student's own free Gemini key, stored only in that browser (`js/teacher.js`).
 - Parent report: see `../worker/README.md`. It stays off until `REPORT_API` in `js/config.js` is set.
 - Tests: `node --test web/tests worker/test`.

@@ -1,0 +1,188 @@
+{
+  "id": "proj-calculator",
+  "hook": "Build your own command-line calculator that does factorials and powers in a snap - type `fact 20` and watch your own code answer. It's the project where functions and recursion finally click.",
+  "lesson": [
+    {
+      "heading": "Plan: a calculator you type commands into",
+      "text": "Forget the boring school calculator - ours understands commands like `add 3 4` or `fact 5`, just like a tiny terminal tool. Plan first. **Input**: one command per line. **Actions**: add, sub, mul, div, pow, fact, quit. **Output**: `Result: 7`. Each action becomes its own function, so `main` only reads and dispatches. Small functions = small bugs.",
+      "code": "#include <stdio.h>\n\nlong long add(long long a, long long b) {\n    return a + b;\n}\n\nint main(void) {\n    printf(\"Result: %lld\\n\", add(3, 4));\n    return 0;\n}"
+    },
+    {
+      "heading": "Build the core step by step",
+      "text": "Step 1: read a line with `fgets`. Step 2: split it with `sscanf(line, \"%9s %lld %lld\", cmd, &a, &b)` - it returns how many pieces it found, so `n == 3` means a full binary command. Step 3: compare the word with `strcmp`. Step 4: handle danger - dividing by zero must print a message instead of crashing. Add one command at a time and test it.",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char line[200], cmd[10];\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        long long a = 0, b = 0;\n        int n = sscanf(line, \"%9s %lld %lld\", cmd, &a, &b);\n        if (n < 1) continue;\n        if (strcmp(cmd, \"quit\") == 0) { printf(\"Bye!\\n\"); break; }\n        if (n != 3) { printf(\"Bad input\\n\"); continue; }\n        if (strcmp(cmd, \"add\") == 0) printf(\"Result: %lld\\n\", a + b);\n        else if (strcmp(cmd, \"div\") == 0) {\n            if (b == 0) printf(\"Error: division by zero\\n\");\n            else printf(\"Result: %lld\\n\", a / b);\n        } else printf(\"Unknown command\\n\");\n    }\n    return 0;\n}"
+    },
+    {
+      "heading": "Extend: recursion, history and averages",
+      "text": "`fact n` is the perfect recursion demo: `n! = n * (n-1)!` and it stops at 1. `pow` is just a loop multiplying. For the extra features keep an array `long long history[20]` plus a counter; every successful result gets stored, and `history` prints them. `avg 4 8 6` reads any number of values, so we walk through the line with `strtoll`, which tells us where each number ended.",
+      "code": "#include <stdio.h>\n\nlong long factorial(int n) {\n    if (n <= 1) return 1;          // base case: stop here\n    return n * factorial(n - 1);   // smaller problem\n}\n\nint main(void) {\n    long long history[20];\n    int count = 0;\n    history[count++] = factorial(5);\n    history[count++] = factorial(10);\n    for (int i = 0; i < count; i++) printf(\"%d: %lld\\n\", i + 1, history[i]);\n    return 0;\n}"
+    },
+    {
+      "heading": "Show it off",
+      "text": "Pipe in a whole script of commands and watch your tool run it, like a real command-line program. Ideas: add `sqr`, `mod`, or `max a b`; print a friendly banner; support decimals with `double`. Then describe it as 'a modular command-line calculator in C with recursion and input validation' - that's a legit line for your resume.",
+      "code": "#include <stdio.h>\n\nlong long factorial(int n) { return n <= 1 ? 1 : n * factorial(n - 1); }\n\nint main(void) {\n    printf(\"=== MiniCalc ===\\n\");\n    for (int i = 1; i <= 5; i++)\n        printf(\"%d! = %lld\\n\", i, factorial(i));\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What does `sscanf(line, \"%9s %lld %lld\", cmd, &a, &b)` return for the line `add 3`?",
+      "options": [
+        "3",
+        "2",
+        "1",
+        "0"
+      ],
+      "answer": 1,
+      "why": "It successfully fills cmd and a, then runs out of text, so it returns 2. That's how we detect missing arguments."
+    },
+    {
+      "q": "Every recursive function needs a...",
+      "options": [
+        "global variable",
+        "base case that stops the recursion",
+        "loop inside it",
+        "pointer parameter"
+      ],
+      "answer": 1,
+      "why": "Without a base case (like `n <= 1` in factorial) the function would call itself forever until the stack overflows."
+    },
+    {
+      "q": "Why check `b == 0` before computing `a / b`?",
+      "options": [
+        "Integer division by zero is undefined behaviour and can crash the program",
+        "It makes division faster",
+        "Because b must be positive",
+        "It's only a style rule"
+      ],
+      "answer": 0,
+      "why": "Dividing an integer by zero is undefined behaviour - often a crash. A quick if-check lets you print a friendly error instead."
+    },
+    {
+      "q": "What is the main benefit of splitting the calculator into small functions?",
+      "options": [
+        "The program runs faster",
+        "Each job is easy to test and fix on its own",
+        "C requires at least five functions",
+        "It uses less memory"
+      ],
+      "answer": 1,
+      "why": "Small single-purpose functions are easy to read, test and reuse. If `pow` is wrong you only look at `power`."
+    }
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint fact(int n) {\n    if (n <= 1) return 1;\n    return n * fact(n - 1);\n}\n\nint main(void) {\n    printf(\"%d\\n\", fact(4) + fact(0));\n    return 0;\n}",
+      "output": "25",
+      "why": "fact(4) = 4*3*2*1 = 24 and fact(0) hits the base case and gives 1. 24 + 1 = 25."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char line[50], cmd[10];\n    long long a = 0, b = 0;\n    fgets(line, sizeof line, stdin);\n    int n = sscanf(line, \"%9s %lld %lld\", cmd, &a, &b);\n    printf(\"%d %s %lld %lld\\n\", n, cmd, a, b);\n    return 0;\n}",
+      "input": "mul 6\n",
+      "output": "2 mul 6 0",
+      "why": "Only two items are found (the word and 6), so sscanf returns 2 and b keeps its starting value 0."
+    }
+  ],
+  "bug": {
+    "title": "Factorial of 3 gives the wrong answer",
+    "language": "c",
+    "symptom": "`factorial(3)` should be 6 but the program prints 0 (and bigger inputs are 0 too).",
+    "code": "#include <stdio.h>\n\nlong long factorial(int n) {\n    if (n <= 1) return 0;\n    return n * factorial(n - 1);\n}\n\nint main(void) {\n    printf(\"Result: %lld\\n\", factorial(3));\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nlong long factorial(int n) {\n    if (n <= 1) return 1;\n    return n * factorial(n - 1);\n}\n\nint main(void) {\n    printf(\"Result: %lld\\n\", factorial(3));\n    return 0;\n}",
+    "expected_output": "Result: 6",
+    "explanation": "The base case returned 0, and everything is multiplied by it: 3 * 2 * 0 = 0. Multiplying chains need the base case to return 1 (the neutral element of multiplication)."
+  },
+  "exercises": [
+    {
+      "id": "proj-calculator-1",
+      "title": "Command calculator v1",
+      "language": "c",
+      "prompt": "Build a command calculator split into functions. Read lines until `quit` or end of input. All numbers are integers (use `long long`). Blank lines are ignored.\nCommands and EXACT outputs:\n`add a b`, `sub a b`, `mul a b` -> `Result: <value>`\n`div a b` -> `Result: <a / b>` (integer division), or `Error: division by zero` if b is 0\n`pow a b` -> `Result: <a to the power b>` (b >= 0; `pow a 0` is 1), or `Error: negative exponent` if b < 0. Write it as a function.\n`fact n` -> `Result: <n!>` using a RECURSIVE function. If n < 0 print `Error: negative number`; if n > 20 print `Error: too large`.\n`add`/`sub`/`mul`/`div`/`pow` with fewer than two numbers, or `fact` with no number -> `Bad input`\n`quit` -> `Bye!` and stop (ignore any later lines)\nany other command -> `Unknown command`\nExample: `add 3 4`, `div 7 0`, `fact 5`, `quit` prints `Result: 7`, `Error: division by zero`, `Result: 120`, `Bye!`.",
+      "starter": "#include <stdio.h>\n#include <string.h>\n\nlong long power(long long base, long long exp) {\n    // multiply base by itself exp times\n    return 0;\n}\n\nlong long factorial(int n) {\n    // recursive: n! = n * (n-1)!, with 0! = 1! = 1\n    return 0;\n}\n\nint main(void) {\n    char line[200], cmd[10];\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        long long a = 0, b = 0;\n        int n = sscanf(line, \"%9s %lld %lld\", cmd, &a, &b);\n        if (n < 1) continue; // blank line\n        // handle quit / add / sub / mul / div / pow / fact / unknown\n    }\n    return 0;\n}\n",
+      "hints": [
+        "Parse each line with n = sscanf(line, \"%9s %lld %lld\", cmd, &a, &b). n is how many pieces were found: 3 for a full binary command, 2 for fact n, 1 for just a word.",
+        "Dispatch with strcmp(cmd, \"add\") == 0 and so on. For binary commands check n == 3 first (else Bad input). For div check b == 0 before dividing.",
+        "power: result = 1, then multiply by base exp times in a loop. factorial: if (n <= 1) return 1; return n * factorial(n - 1);. For fact, check a < 0 and a > 20 BEFORE calling; for quit print Bye! then break."
+      ],
+      "tests": [
+        {
+          "name": "example",
+          "input": "add 3 4\nsub 10 15\nmul 6 7\ndiv 20 3\n",
+          "expected": "Result: 7\nResult: -5\nResult: 42\nResult: 6"
+        },
+        {
+          "name": "divide by zero",
+          "input": "div 5 0\ndiv 0 5\n",
+          "expected": "Error: division by zero\nResult: 0"
+        },
+        {
+          "name": "pow and fact",
+          "input": "pow 2 10\npow 5 0\nfact 5\nfact 0\nfact 20\n",
+          "expected": "Result: 1024\nResult: 1\nResult: 120\nResult: 1\nResult: 2432902008176640000"
+        },
+        {
+          "name": "errors",
+          "input": "pow 2 -1\nfact -3\nfact 21\nadd 3\nfact\nfoo 1 2\n",
+          "expected": "Error: negative exponent\nError: negative number\nError: too large\nBad input\nBad input\nUnknown command"
+        },
+        {
+          "name": "negatives and blank",
+          "input": "\nadd -5 -6\nmul -3 4\ndiv -7 2\n",
+          "expected": "Result: -11\nResult: -12\nResult: -3"
+        },
+        {
+          "name": "quit stops",
+          "input": "add 1 1\nquit\nadd 2 2\n",
+          "expected": "Result: 2\nBye!"
+        }
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <string.h>\n\nlong long power(long long base, long long exp) {\n    long long result = 1;\n    for (long long i = 0; i < exp; i++) result *= base;\n    return result;\n}\n\nlong long factorial(int n) {\n    if (n <= 1) return 1;\n    return n * factorial(n - 1);\n}\n\nint is_binary(const char *cmd) {\n    return strcmp(cmd, \"add\") == 0 || strcmp(cmd, \"sub\") == 0 || strcmp(cmd, \"mul\") == 0 ||\n           strcmp(cmd, \"div\") == 0 || strcmp(cmd, \"pow\") == 0;\n}\n\nint main(void) {\n    char line[200], cmd[10];\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        long long a = 0, b = 0;\n        int n = sscanf(line, \"%9s %lld %lld\", cmd, &a, &b);\n        if (n < 1) continue;\n        if (strcmp(cmd, \"quit\") == 0) {\n            printf(\"Bye!\\n\");\n            break;\n        } else if (is_binary(cmd)) {\n            if (n != 3) { printf(\"Bad input\\n\"); continue; }\n            if (strcmp(cmd, \"add\") == 0) printf(\"Result: %lld\\n\", a + b);\n            else if (strcmp(cmd, \"sub\") == 0) printf(\"Result: %lld\\n\", a - b);\n            else if (strcmp(cmd, \"mul\") == 0) printf(\"Result: %lld\\n\", a * b);\n            else if (strcmp(cmd, \"div\") == 0) {\n                if (b == 0) printf(\"Error: division by zero\\n\");\n                else printf(\"Result: %lld\\n\", a / b);\n            } else {\n                if (b < 0) printf(\"Error: negative exponent\\n\");\n                else printf(\"Result: %lld\\n\", power(a, b));\n            }\n        } else if (strcmp(cmd, \"fact\") == 0) {\n            if (n < 2) printf(\"Bad input\\n\");\n            else if (a < 0) printf(\"Error: negative number\\n\");\n            else if (a > 20) printf(\"Error: too large\\n\");\n            else printf(\"Result: %lld\\n\", factorial((int)a));\n        } else {\n            printf(\"Unknown command\\n\");\n        }\n    }\n    return 0;\n}\n"
+    },
+    {
+      "id": "proj-calculator-2",
+      "title": "Command calculator v2: history and averages",
+      "language": "c",
+      "prompt": "Extend the calculator. Keep ALL v1 commands and outputs exactly as before (add, sub, mul, div, pow, fact, quit, `Bad input`, `Unknown command`, the error messages), and add:\n`history` -> prints every stored result on its own line as `<i>: <value>` (i starts at 1), or `No history` if nothing is stored.\nEvery successful `Result:` from add/sub/mul/div/pow/fact is stored in an array of up to 20 results. Errors are not stored. Once 20 are stored, later results still print but are not stored.\n`avg a b c ...` -> average of ONE OR MORE integers, printed as `Result: <avg with 2 decimals>` (not stored in history). If there are no numbers or any item is not an integer, print `Bad input`.\nKeep the code in functions (for example power, factorial, print_history, average).\nExample: `add 3 4`, `mul 2 5`, `history`, `avg 4 8 6` prints `Result: 7`, `Result: 10`, `1: 7`, `2: 10`, `Result: 6.00`.\nTip: sscanf(line, \"%9s%n\", cmd, &off) stores in `off` how many characters were used, so `line + off` is the rest of the line to walk through with strtoll.",
+      "starter": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n\n#define MAX_HISTORY 20\n\nlong long power(long long base, long long exp) {\n    long long result = 1;\n    for (long long i = 0; i < exp; i++) result *= base;\n    return result;\n}\n\nlong long factorial(int n) {\n    if (n <= 1) return 1;\n    return n * factorial(n - 1);\n}\n\n// TODO: show(result, history, &count): print \"Result: <r>\" and store it (max 20)\n// TODO: print_history(history, count)\n// TODO: average(rest_of_line, &avg): return 0 if no numbers or junk\n\nint main(void) {\n    char line[300], cmd[10];\n    long long history[MAX_HISTORY];\n    int hcount = 0;\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        long long a = 0, b = 0;\n        int off = 0;\n        if (sscanf(line, \"%9s%n\", cmd, &off) != 1) continue; // blank line\n        // off = where the command word ended, so line + off is the rest of the line\n        // handle quit / history / avg / add / sub / mul / div / pow / fact / unknown\n    }\n    return 0;\n}\n",
+      "hints": [
+        "Make a helper show(result, history, &count) that prints `Result: ...` and stores it if count < 20. Call it for every successful computation so history stays in sync.",
+        "print_history: if count == 0 print No history, otherwise loop i from 0 and print i + 1 and history[i]. Because count is changed by show(), pass it by pointer there.",
+        "average: walk p along the rest of the line. Skip spaces with isspace, call strtoll(p, &end, 10); if end == p it's junk, so return 0; otherwise add to sum, count++, p = end. At the end return 0 if count == 0, else avg = (double)sum / count and print with %.2f."
+      ],
+      "tests": [
+        {
+          "name": "example",
+          "input": "add 3 4\nmul 2 5\nhistory\n",
+          "expected": "Result: 7\nResult: 10\n1: 7\n2: 10"
+        },
+        {
+          "name": "empty history",
+          "input": "history\n",
+          "expected": "No history"
+        },
+        {
+          "name": "errors not stored",
+          "input": "div 4 0\nfoo\nadd 1\nfact -1\nadd 2 2\nhistory\n",
+          "expected": "Error: division by zero\nUnknown command\nBad input\nError: negative number\nResult: 4\n1: 4"
+        },
+        {
+          "name": "average",
+          "input": "avg 4 8 6\navg 1 2\navg 7\navg -3 3 0\n",
+          "expected": "Result: 6.00\nResult: 1.50\nResult: 7.00\nResult: 0.00"
+        },
+        {
+          "name": "average errors",
+          "input": "avg\navg 1 x 3\nhistory\n",
+          "expected": "Bad input\nBad input\nNo history"
+        },
+        {
+          "name": "history capped at 20",
+          "input": "add 1 0\nadd 2 0\nadd 3 0\nadd 4 0\nadd 5 0\nadd 6 0\nadd 7 0\nadd 8 0\nadd 9 0\nadd 10 0\nadd 11 0\nadd 12 0\nadd 13 0\nadd 14 0\nadd 15 0\nadd 16 0\nadd 17 0\nadd 18 0\nadd 19 0\nadd 20 0\nadd 21 0\nadd 22 0\nhistory\nquit\nhistory\n",
+          "expected": "Result: 1\nResult: 2\nResult: 3\nResult: 4\nResult: 5\nResult: 6\nResult: 7\nResult: 8\nResult: 9\nResult: 10\nResult: 11\nResult: 12\nResult: 13\nResult: 14\nResult: 15\nResult: 16\nResult: 17\nResult: 18\nResult: 19\nResult: 20\nResult: 21\nResult: 22\n1: 1\n2: 2\n3: 3\n4: 4\n5: 5\n6: 6\n7: 7\n8: 8\n9: 9\n10: 10\n11: 11\n12: 12\n13: 13\n14: 14\n15: 15\n16: 16\n17: 17\n18: 18\n19: 19\n20: 20\nBye!"
+        }
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n\n#define MAX_HISTORY 20\n\nlong long power(long long base, long long exp) {\n    long long result = 1;\n    for (long long i = 0; i < exp; i++) result *= base;\n    return result;\n}\n\nlong long factorial(int n) {\n    if (n <= 1) return 1;\n    return n * factorial(n - 1);\n}\n\nint is_binary(const char *cmd) {\n    return strcmp(cmd, \"add\") == 0 || strcmp(cmd, \"sub\") == 0 || strcmp(cmd, \"mul\") == 0 ||\n           strcmp(cmd, \"div\") == 0 || strcmp(cmd, \"pow\") == 0;\n}\n\nvoid show(long long r, long long history[], int *count) {\n    printf(\"Result: %lld\\n\", r);\n    if (*count < MAX_HISTORY) history[(*count)++] = r;\n}\n\nvoid print_history(const long long history[], int count) {\n    if (count == 0) {\n        printf(\"No history\\n\");\n        return;\n    }\n    for (int i = 0; i < count; i++) printf(\"%d: %lld\\n\", i + 1, history[i]);\n}\n\n// returns 1 and sets *avg if rest holds one or more integers\nint average(const char *rest, double *avg) {\n    double sum = 0;\n    int count = 0;\n    const char *p = rest;\n    char *end;\n    for (;;) {\n        while (isspace((unsigned char)*p)) p++;\n        if (*p == '\\0') break;\n        long long v = strtoll(p, &end, 10);\n        if (end == p) return 0;\n        sum += (double)v;\n        count++;\n        p = end;\n    }\n    if (count == 0) return 0;\n    *avg = sum / count;\n    return 1;\n}\n\nint main(void) {\n    char line[300], cmd[10];\n    long long history[MAX_HISTORY];\n    int hcount = 0;\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        long long a = 0, b = 0;\n        int off = 0;\n        if (sscanf(line, \"%9s%n\", cmd, &off) != 1) continue;\n        int n = sscanf(line, \"%*s %lld %lld\", &a, &b) + 1;\n        if (n < 0) n = 1;\n        if (strcmp(cmd, \"quit\") == 0) {\n            printf(\"Bye!\\n\");\n            break;\n        } else if (strcmp(cmd, \"history\") == 0) {\n            print_history(history, hcount);\n        } else if (strcmp(cmd, \"avg\") == 0) {\n            double avg;\n            if (average(line + off, &avg)) printf(\"Result: %.2f\\n\", avg);\n            else printf(\"Bad input\\n\");\n        } else if (is_binary(cmd)) {\n            if (n != 3) { printf(\"Bad input\\n\"); continue; }\n            if (strcmp(cmd, \"add\") == 0) show(a + b, history, &hcount);\n            else if (strcmp(cmd, \"sub\") == 0) show(a - b, history, &hcount);\n            else if (strcmp(cmd, \"mul\") == 0) show(a * b, history, &hcount);\n            else if (strcmp(cmd, \"div\") == 0) {\n                if (b == 0) printf(\"Error: division by zero\\n\");\n                else show(a / b, history, &hcount);\n            } else {\n                if (b < 0) printf(\"Error: negative exponent\\n\");\n                else show(power(a, b), history, &hcount);\n            }\n        } else if (strcmp(cmd, \"fact\") == 0) {\n            if (n < 2) printf(\"Bad input\\n\");\n            else if (a < 0) printf(\"Error: negative number\\n\");\n            else if (a > 20) printf(\"Error: too large\\n\");\n            else show(factorial((int)a), history, &hcount);\n        } else {\n            printf(\"Unknown command\\n\");\n        }\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "id": "proj-word-freq",
+  "hook": "Ever wondered which word you overuse in your essays, or what a song repeats the most? Build your own word-frequency analyser in under 40 lines - the same trick behind word clouds and search engines.",
+  "lesson": [
+    {
+      "heading": "Plan it: a tiny text analyser",
+      "text": "Ever seen a word cloud, or a tool that shows which words you overuse in an essay? Today you build the engine behind it. Plan: (1) read all the text, (2) split it into words (runs of letters, lowercased), (3) count each word with a `map<string,int>`, (4) sort by count, highest first, (5) print the top 5. Five steps, a few lines each.",
+      "code": "// input : The cat and the hat and THE bat\n// output: the 3\n//         and 2\n//         bat 1\n//         cat 1\n//         hat 1"
+    },
+    {
+      "heading": "Build the core, step by step",
+      "text": "Step 1: read characters with `cin.get(c)` until input ends. Step 2: if `isalpha(c)` append `tolower(c)` to the current word; otherwise the word just ended, so count it with `freq[word]++` (a missing key starts at 0, so this just works) and clear it. Don't forget the last word when the text doesn't end with a separator! Step 3: copy the map into a `vector<pair<string,int>>`, because a map can only be ordered by key, not by count.",
+      "code": "#include <cctype>\n#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<string, int> freq;\n    string word;\n    char c;\n    while (cin.get(c)) {\n        if (isalpha(static_cast<unsigned char>(c))) {\n            word += static_cast<char>(tolower(static_cast<unsigned char>(c)));\n        } else if (!word.empty()) {\n            freq[word]++;\n            word.clear();\n        }\n    }\n    if (!word.empty()) freq[word]++;\n    for (const auto& [w, n] : freq) cout << w << \" \" << n << \"\\n\";\n    return 0;\n}"
+    },
+    {
+      "heading": "Sort like a leaderboard",
+      "text": "`sort` takes a lambda that says when one item belongs BEFORE another. Higher count first; if counts tie, alphabetical. `sort` is not guaranteed to keep equal items in their old order, so always put the tie-break inside the lambda. Then print at most 5 lines so short texts don't read past the end.",
+      "code": "vector<pair<string, int>> items(freq.begin(), freq.end());\nsort(items.begin(), items.end(), [](const auto& a, const auto& b) {\n    if (a.second != b.second) return a.second > b.second;\n    return a.first < b.first;\n});"
+    },
+    {
+      "heading": "Extend it and show it off",
+      "text": "Level 2 makes it a real tool: the first line is K (how many words to show), the second is a minimum word length L so boring words like 'a' and 'to' are skipped, then the text, and a final line `Unique words: <n>`. Now paste in a song, a speech, or your own essay and see your most-used word. Post the result - people love seeing their text analysed. Next ideas: ignore a stop-word list, or print a bar of `#` per count.",
+      "code": "// input:\n// 2\n// 3\n// big data and big data science\n// output:\n// big 2\n// data 2\n// Unique words: 4"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "After `map<string,int> f; f[\"hi\"]++;` what is `f[\"hi\"]`?",
+      "options": [
+        "0",
+        "1",
+        "It crashes because hi was missing",
+        "Undefined"
+      ],
+      "answer": 1,
+      "why": "A missing key is created with value 0 by operator[], and then ++ makes it 1. That is why counting with a map is so short."
+    },
+    {
+      "q": "Why copy the map into a vector before ranking by count?",
+      "options": [
+        "Maps cannot be printed",
+        "A map is ordered by key only, and sort needs random access",
+        "Vectors use less memory",
+        "sort only works on strings"
+      ],
+      "answer": 1,
+      "why": "std::map keeps its keys sorted and can't be re-sorted by value. A vector of pairs can be sorted with any rule you give."
+    },
+    {
+      "q": "What should the sort lambda return for two words with equal counts?",
+      "options": [
+        "Always true",
+        "Whether the first word is alphabetically smaller",
+        "Always false",
+        "Whether the first is longer"
+      ],
+      "answer": 1,
+      "why": "Returning `a.first < b.first` in the tie case gives the alphabetical tie-break the spec asks for."
+    },
+    {
+      "q": "Input is `Hi hi!`. How many unique words are there?",
+      "options": [
+        "2",
+        "1",
+        "3",
+        "0"
+      ],
+      "answer": 1,
+      "why": "Letters are lowercased, so both are `hi`. The punctuation just ends the word."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<string, int> f;\n    string words[] = {\"b\", \"a\", \"b\", \"c\", \"a\", \"b\"};\n    for (const string& w : words) f[w]++;\n    for (const auto& [w, n] : f) cout << w << n << \" \";\n    cout << endl;\n    return 0;\n}",
+      "output": "a2 b3 c1",
+      "why": "The map visits keys in alphabetical order, and counts are a=2, b=3, c=1."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <algorithm>\n#include <iostream>\n#include <string>\n#include <utility>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<pair<string, int>> v = {{\"pear\", 2}, {\"fig\", 5}, {\"apple\", 2}};\n    sort(v.begin(), v.end(), [](const pair<string, int>& a, const pair<string, int>& b) {\n        if (a.second != b.second) return a.second > b.second;\n        return a.first < b.first;\n    });\n    for (auto& p : v) cout << p.first << \" \";\n    cout << endl;\n    return 0;\n}",
+      "output": "fig apple pear",
+      "why": "fig has the highest count (5) so it is first. apple and pear tie on 2, so alphabetical order puts apple before pear."
+    }
+  ],
+  "bug": {
+    "title": "The word that vanished",
+    "language": "cpp",
+    "symptom": "For the text `one two` the program should report 2 different words but it reports 1; the last word is never counted.",
+    "code": "#include <cctype>\n#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<string, int> freq;\n    string word;\n    char c;\n    while (cin.get(c)) {\n        if (isalpha(static_cast<unsigned char>(c))) {\n            word += c;\n        } else if (!word.empty()) {\n            freq[word]++;\n            word.clear();\n        }\n    }\n    cout << freq.size() << endl;\n    return 0;\n}",
+    "fixed_code": "#include <cctype>\n#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<string, int> freq;\n    string word;\n    char c;\n    while (cin.get(c)) {\n        if (isalpha(static_cast<unsigned char>(c))) {\n            word += c;\n        } else if (!word.empty()) {\n            freq[word]++;\n            word.clear();\n        }\n    }\n    if (!word.empty()) freq[word]++;\n    cout << freq.size() << endl;\n    return 0;\n}",
+    "expected_output": "2",
+    "input": "one two",
+    "explanation": "A word is only counted when a non-letter arrives after it. If the input ends right after the last letter, that word is still sitting in `word`. After the loop, count the leftover word."
+  },
+  "exercises": [
+    {
+      "id": "proj-word-freq-1",
+      "title": "Top 5 words",
+      "language": "cpp",
+      "prompt": "Read all text from standard input. A word is a maximal run of letters (`a-z`, `A-Z`); every other character (spaces, digits, punctuation, newlines) separates words. Lowercase every word.\nPrint the 5 most frequent words, one per line, as `<word> <count>`. Order by count (highest first); ties are broken alphabetically. If there are fewer than 5 different words print fewer lines; if there are none print nothing.\nExample: input `the cat and the hat and the bat` prints\nthe 3\nand 2\nbat 1\ncat 1\nhat 1\nUse `std::map`, a `vector` of pairs and `std::sort` with a lambda.",
+      "starter": "#include <algorithm>\n#include <cctype>\n#include <iostream>\n#include <map>\n#include <string>\n#include <utility>\n#include <vector>\nusing namespace std;\n\nint main() {\n    map<string, int> freq;\n    // 1. read every character; build words from letters (lowercase them)\n    // 2. copy the map into a vector of pairs\n    // 3. sort with a lambda: higher count first, then alphabetical\n    // 4. print at most 5 lines\n    return 0;\n}\n",
+      "hints": [
+        "Read with `while (cin.get(c))`. Build a `word` string from letters only, and when a non-letter arrives, count it and clear it.",
+        "After the loop, count the leftover `word` if it is not empty. Then `vector<pair<string,int>> items(freq.begin(), freq.end());`.",
+        "`sort(items.begin(), items.end(), [](const pair<string,int>& a, const pair<string,int>& b){ if (a.second != b.second) return a.second > b.second; return a.first < b.first; });` then print the first `min(5, size)`."
+      ],
+      "tests": [
+        {
+          "name": "basic counts",
+          "input": "the cat and the hat and the bat\n",
+          "expected": "the 3\nand 2\nbat 1\ncat 1\nhat 1"
+        },
+        {
+          "name": "punctuation and case",
+          "input": "Hello, hello! HELLO... world? World; it's a-b\n",
+          "expected": "hello 3\nworld 2\na 1\nb 1\nit 1"
+        },
+        {
+          "name": "tie broken alphabetically",
+          "input": "pear apple mango banana cherry kiwi\n",
+          "expected": "apple 1\nbanana 1\ncherry 1\nkiwi 1\nmango 1"
+        },
+        {
+          "name": "fewer than five words",
+          "input": "go go go home\n",
+          "expected": "go 3\nhome 1"
+        },
+        {
+          "name": "empty input",
+          "input": "",
+          "expected": ""
+        },
+        {
+          "name": "digits split words",
+          "input": "abc123abc 42 abc_x x\n",
+          "expected": "abc 3\nx 2"
+        }
+      ],
+      "reference_solution": "#include <algorithm>\n#include <cctype>\n#include <iostream>\n#include <map>\n#include <string>\n#include <utility>\n#include <vector>\nusing namespace std;\n\nint main() {\n    map<string, int> freq;\n    string word;\n    char c;\n    while (cin.get(c)) {\n        if (isalpha(static_cast<unsigned char>(c))) {\n            word += static_cast<char>(tolower(static_cast<unsigned char>(c)));\n        } else if (!word.empty()) {\n            freq[word]++;\n            word.clear();\n        }\n    }\n    if (!word.empty()) freq[word]++;\n\n    vector<pair<string, int>> items(freq.begin(), freq.end());\n    sort(items.begin(), items.end(), [](const pair<string, int>& a, const pair<string, int>& b) {\n        if (a.second != b.second) return a.second > b.second;\n        return a.first < b.first;\n    });\n    for (size_t i = 0; i < items.size() && i < 5; i++)\n        cout << items[i].first << \" \" << items[i].second << \"\\n\";\n    return 0;\n}\n"
+    },
+    {
+      "id": "proj-word-freq-2",
+      "title": "Top K with a length filter",
+      "language": "cpp",
+      "prompt": "The first line is `K` (how many words to show) and the second line is `L` (minimum word length). The rest of the input is the text. A word is a maximal run of letters (`a-z`, `A-Z`), lowercased; words shorter than `L` letters are ignored completely.\nPrint the top `K` words by count (highest first, ties alphabetical) as `<word> <count>`, one per line (fewer if there are fewer words), then a final line `Unique words: <n>` where `n` is the number of different words remaining after filtering (all of them, not just the K shown).\nExample: input\n2\n3\nbig data and big data science\nprints\nbig 2\ndata 2\nUnique words: 4\n(`and`, `big`, `data`, `science` all have at least 3 letters; `and` and `science` have count 1 and are cut by K=2.)",
+      "starter": "#include <algorithm>\n#include <cctype>\n#include <iostream>\n#include <map>\n#include <string>\n#include <utility>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int k, minLen;\n    cin >> k >> minLen;\n    map<string, int> freq;\n    // 1. read every character; build words from letters (lowercase them)\n    // 2. copy the map into a vector of pairs\n    // 3. sort with a lambda: higher count first, then alphabetical\n    // 4. print at most k lines, then \"Unique words: <n>\"\n    return 0;\n}\n",
+      "hints": [
+        "Read `k` and `minLen` with `cin >> k >> minLen;` and then keep reading the rest with `cin.get(c)`.",
+        "Only count a finished word when `word.size() >= minLen` (compare as int to avoid signed/unsigned warnings).",
+        "After sorting print at most `k` lines, then `Unique words: ` followed by `items.size()` (the size of the whole filtered map, not k)."
+      ],
+      "tests": [
+        {
+          "name": "top 2 min 1",
+          "input": "2\n1\nthe cat and the hat and the bat\n",
+          "expected": "the 3\nand 2\nUnique words: 5"
+        },
+        {
+          "name": "min length filters",
+          "input": "3\n4\nI am a big fan of big data and data science, data!\n",
+          "expected": "data 3\nscience 1\nUnique words: 2"
+        },
+        {
+          "name": "k larger than words",
+          "input": "10\n2\nGo go to to to a\n",
+          "expected": "to 3\ngo 2\nUnique words: 2"
+        },
+        {
+          "name": "k zero",
+          "input": "0\n1\none two two\n",
+          "expected": "Unique words: 2"
+        },
+        {
+          "name": "filter removes everything",
+          "input": "5\n10\nshort words only\n",
+          "expected": "Unique words: 0"
+        },
+        {
+          "name": "unique counts all, not only shown",
+          "input": "1\n1\na b c d a\n",
+          "expected": "a 2\nUnique words: 4"
+        }
+      ],
+      "reference_solution": "#include <algorithm>\n#include <cctype>\n#include <iostream>\n#include <map>\n#include <string>\n#include <utility>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int k, minLen;\n    cin >> k >> minLen;\n    map<string, int> freq;\n    string word;\n    char c;\n    auto flush = [&]() {\n        if (!word.empty() && static_cast<int>(word.size()) >= minLen) freq[word]++;\n        word.clear();\n    };\n    while (cin.get(c)) {\n        if (isalpha(static_cast<unsigned char>(c)))\n            word += static_cast<char>(tolower(static_cast<unsigned char>(c)));\n        else\n            flush();\n    }\n    flush();\n\n    vector<pair<string, int>> items(freq.begin(), freq.end());\n    sort(items.begin(), items.end(), [](const pair<string, int>& a, const pair<string, int>& b) {\n        if (a.second != b.second) return a.second > b.second;\n        return a.first < b.first;\n    });\n    for (size_t i = 0; i < items.size() && static_cast<int>(i) < k; i++)\n        cout << items[i].first << \" \" << items[i].second << \"\\n\";\n    cout << \"Unique words: \" << items.size() << \"\\n\";\n    return 0;\n}\n"
+    }
+  ]
+}

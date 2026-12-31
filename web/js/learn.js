@@ -53,7 +53,7 @@ function showTopic(id) {
   const exs = (topic.exercise_ids || []).filter((e) => bank[e]);
 
   const parts = [`<p class="muted"><a href="index.html">Home</a> › <a href="learn.html?day=${topic.day}">← Day ${topic.day}</a> · ${pg.topicDone(state, topic) ? 'completed ✅' : 'in progress'}</p>
-    <h1>${esc(topic.title)}</h1>`];
+    <h1>${esc(topic.title)}</h1>${topic.project ? '<p class="warn">🛠 Project day: you build something real today. Take your time, run it often, and be proud when it works.</p>' : ''}`];
   if (!L) {
     parts.push(`<div class="card"><ul>${(topic.objectives || []).map((o) => `<li>${esc(o)}</li>`).join('')}</ul>
       <p class="muted">The detailed lesson for this topic is not written yet.</p></div>`);

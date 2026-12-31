@@ -1,0 +1,187 @@
+{
+  "id": "proj-bank",
+  "hook": "Ever wondered what happens inside your payments app when you hit Send? Today you build a mini bank: savings accounts that earn interest, current accounts that charge fees, and transfers between them. Ship it and you have a real portfolio project.",
+  "lesson": [
+    {
+      "heading": "Plan it like a real fintech app",
+      "text": "Today you build the engine behind a tiny bank - the same idea as the apps you use to send money. Design first, code second! Every account has an id, owner and balance, but a savings account earns interest while a current account pays a fee. Perfect for inheritance: one abstract `Account` base, two children. The bank is a `vector<unique_ptr<Account>>`, so one list holds both kinds. Money is whole-rupee integers, never floats, so no surprise rounding bugs.",
+      "code": "// Commands (one per line, read until end of input)\n// open savings|current <id> <owner> <initial>\n// deposit <id> <amt>     withdraw <id> <amt>\n// show <id>              month        total"
+    },
+    {
+      "heading": "Build the core, step by step",
+      "text": "Step 1: the abstract base. `monthly_update()` is `= 0`, so you can never create a plain Account - only real kinds. Step 2: the children override it. Savings adds `balance * 4 / 100` (integer division rounds down). Current charges 10 when balance is under 1000. Step 3: put them in the vector with `make_unique` and call `monthly_update()` on each - the right version runs automatically. That is polymorphism, the star of this project. Then wrap it in a `while (cin >> cmd)` loop that handles each command.",
+      "code": "#include <iostream>\n#include <memory>\n#include <string>\n#include <vector>\nusing namespace std;\n\nclass Account {\nprotected:\n    string id, owner;\n    long long balance;\npublic:\n    Account(string i, string o, long long b) : id(i), owner(o), balance(b) {}\n    virtual ~Account() {}\n    virtual void monthly_update() = 0;\n    virtual string type() const = 0;\n    const string& get_id() const { return id; }\n    const string& get_owner() const { return owner; }\n    long long get_balance() const { return balance; }\n    void deposit(long long amt) { balance += amt; }\n    bool withdraw(long long amt) {\n        if (amt > balance) return false;\n        balance -= amt;\n        return true;\n    }\n};\n\nclass SavingsAccount : public Account {\npublic:\n    using Account::Account;\n    void monthly_update() override { balance += balance * 4 / 100; }\n    string type() const override { return \"savings\"; }\n};\n\nclass CurrentAccount : public Account {\npublic:\n    using Account::Account;\n    void monthly_update() override {\n        if (balance < 1000) balance -= (balance < 10 ? balance : 10);\n    }\n    string type() const override { return \"current\"; }\n};\n\nint main() {\n    vector<unique_ptr<Account>> accounts;\n    accounts.push_back(make_unique<SavingsAccount>(\"s1\", \"Asha\", 5000));\n    accounts.push_back(make_unique<CurrentAccount>(\"c1\", \"Ravi\", 500));\n    for (auto& a : accounts) a->monthly_update();\n    for (auto& a : accounts)\n        cout << a->get_id() << \" \" << a->type() << \" \" << a->get_balance() << endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "Extend it: transfer and richest",
+      "text": "Real banks move money, so add `transfer <from> <to> <amt>`. Trick: reuse what you wrote. A transfer is `withdraw` on one account (which already refuses overdrafts) then `deposit` on the other. Check both ids exist first, so you never take money and lose it! For `richest`, loop once and replace the best only when the balance is strictly greater - ties then automatically keep the earliest opened account.",
+      "code": "Account* best = accounts[0].get();\nfor (auto& a : accounts)\n    if (a->get_balance() > best->get_balance()) best = a.get();"
+    },
+    {
+      "heading": "Show it off",
+      "text": "Time to wow your friends. Feed your program a script of commands and watch a whole month of banking happen: a failed withdrawal, interest arriving, fees biting, then `total` and `richest`. Screenshot that output for your portfolio or README. Then dare yourself: add a fixed-deposit account type. You write one new class and nothing else changes - that is why this design is good.",
+      "code": "open savings s1 Asha 5000\nopen current c1 Ravi 500\nwithdraw c1 600\nmonth\ntotal\nrichest"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why is `monthly_update()` declared `= 0` in Account?",
+      "options": [
+        "So it runs faster",
+        "It makes Account abstract: each child must provide its own version",
+        "So it returns zero",
+        "So it cannot be called"
+      ],
+      "answer": 1,
+      "why": "A pure virtual function makes the class abstract. You cannot create a plain Account, and every concrete account type must define its own monthly_update."
+    },
+    {
+      "q": "What does `balance * 4 / 100` give for balance 99 (integers)?",
+      "options": [
+        "3.96",
+        "4",
+        "3",
+        "0"
+      ],
+      "answer": 2,
+      "why": "99 * 4 = 396, and integer division 396 / 100 drops the fraction, giving 3."
+    },
+    {
+      "q": "Why store accounts as `vector<unique_ptr<Account>>` rather than `vector<Account>`?",
+      "options": [
+        "vector cannot hold classes",
+        "An abstract Account cannot be stored by value, and pointers keep the child type so virtual calls work",
+        "unique_ptr is faster to print",
+        "It is shorter to type"
+      ],
+      "answer": 1,
+      "why": "Storing by value would slice children into the base (and an abstract class cannot be created at all). Pointers to the base keep the real object alive and dispatch to the right override."
+    },
+    {
+      "q": "For `richest`, how do you keep ties going to the earliest opened account?",
+      "options": [
+        "Use >= when comparing",
+        "Replace best only when the balance is strictly greater (>)",
+        "Sort by id",
+        "Loop backwards"
+      ],
+      "answer": 1,
+      "why": "Starting with the first account and replacing only on strictly greater means an equal balance never replaces an earlier one."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <memory>\n#include <string>\n#include <vector>\nusing namespace std;\n\nclass Account {\nprotected:\n    string id, owner;\n    long long balance;\npublic:\n    Account(string i, string o, long long b) : id(i), owner(o), balance(b) {}\n    virtual ~Account() {}\n    virtual void monthly_update() = 0;\n    virtual string type() const = 0;\n    const string& get_id() const { return id; }\n    const string& get_owner() const { return owner; }\n    long long get_balance() const { return balance; }\n    void deposit(long long amt) { balance += amt; }\n    bool withdraw(long long amt) {\n        if (amt > balance) return false;\n        balance -= amt;\n        return true;\n    }\n};\n\nclass SavingsAccount : public Account {\npublic:\n    using Account::Account;\n    void monthly_update() override { balance += balance * 4 / 100; }\n    string type() const override { return \"savings\"; }\n};\n\nclass CurrentAccount : public Account {\npublic:\n    using Account::Account;\n    void monthly_update() override {\n        if (balance < 1000) balance -= (balance < 10 ? balance : 10);\n    }\n    string type() const override { return \"current\"; }\n};\n\nint main() {\n    vector<unique_ptr<Account>> v;\n    v.push_back(make_unique<SavingsAccount>(\"s\", \"A\", 1000));\n    v.push_back(make_unique<CurrentAccount>(\"c\", \"B\", 999));\n    v.push_back(make_unique<CurrentAccount>(\"d\", \"C\", 1000));\n    for (auto& a : v) a->monthly_update();\n    for (auto& a : v) cout << a->get_balance() << \" \";\n    cout << endl;\n    return 0;\n}",
+      "output": "1040 989 1000",
+      "why": "Savings: 1000 + 40 = 1040. Current with 999 is under 1000 so it pays 10 and becomes 989. Current with exactly 1000 is not under 1000, so no fee."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <memory>\n#include <string>\n#include <vector>\nusing namespace std;\n\nclass Account {\nprotected:\n    string id, owner;\n    long long balance;\npublic:\n    Account(string i, string o, long long b) : id(i), owner(o), balance(b) {}\n    virtual ~Account() {}\n    virtual void monthly_update() = 0;\n    virtual string type() const = 0;\n    const string& get_id() const { return id; }\n    const string& get_owner() const { return owner; }\n    long long get_balance() const { return balance; }\n    void deposit(long long amt) { balance += amt; }\n    bool withdraw(long long amt) {\n        if (amt > balance) return false;\n        balance -= amt;\n        return true;\n    }\n};\n\nclass SavingsAccount : public Account {\npublic:\n    using Account::Account;\n    void monthly_update() override { balance += balance * 4 / 100; }\n    string type() const override { return \"savings\"; }\n};\n\nclass CurrentAccount : public Account {\npublic:\n    using Account::Account;\n    void monthly_update() override {\n        if (balance < 1000) balance -= (balance < 10 ? balance : 10);\n    }\n    string type() const override { return \"current\"; }\n};\n\nint main() {\n    SavingsAccount s(\"s\", \"A\", 50);\n    bool a = s.withdraw(60);\n    bool b = s.withdraw(50);\n    cout << a << \" \" << b << \" \" << s.get_balance() << endl;\n    return 0;\n}",
+      "output": "0 1 0",
+      "why": "Withdrawing 60 from 50 is refused (false, balance unchanged). Withdrawing exactly 50 is allowed and leaves 0."
+    }
+  ],
+  "bug": {
+    "title": "The bank that prints money",
+    "language": "cpp",
+    "symptom": "Withdrawing 500 from an account holding 100 should be refused, but the balance shows -400.",
+    "code": "#include <iostream>\nusing namespace std;\n\nstruct Account {\n    long long balance;\n    bool withdraw(long long amt) {\n        if (amt < 0) return false;\n        balance -= amt;\n        return true;\n    }\n};\n\nint main() {\n    Account a{100};\n    if (!a.withdraw(500)) cout << \"Insufficient funds\" << endl;\n    cout << a.balance << endl;\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\nusing namespace std;\n\nstruct Account {\n    long long balance;\n    bool withdraw(long long amt) {\n        if (amt > balance) return false;\n        balance -= amt;\n        return true;\n    }\n};\n\nint main() {\n    Account a{100};\n    if (!a.withdraw(500)) cout << \"Insufficient funds\" << endl;\n    cout << a.balance << endl;\n    return 0;\n}",
+    "expected_output": "Insufficient funds\n100",
+    "explanation": "The guard checked the wrong thing (`amt < 0`), so every normal withdrawal went through. The rule is: refuse when `amt > balance`, and only then touch the balance."
+  },
+  "exercises": [
+    {
+      "id": "proj-bank-1",
+      "title": "Mini bank: core",
+      "language": "cpp",
+      "prompt": "Read commands until end of input, one per line. Money is a whole number, ids are unique, accounts are kept in the order opened.\n`open savings|current <id> <owner> <initial>` prints `Opened <id>`; `deposit <id> <amt>` prints `Deposited <amt>`; `withdraw <id> <amt>` prints `Withdrew <amt>`, or `Insufficient funds` if amt is more than the balance (nothing changes; withdrawing the exact balance is allowed); `show <id>` prints `<id> <owner> <type> <balance>` with type `savings` or `current`; `month` calls monthly_update() on every account in the order opened and prints `Month done` (savings adds balance*4/100 with integer division; current loses 10 if balance < 1000 but never goes below 0, so a balance of 4 becomes 0); `total` prints `Total: <sum of all balances>`. Any command with an id that does not exist prints `No such account`.\nExample: `open savings s1 Asha 100`, `month`, `show s1` prints\nOpened s1\nMonth done\ns1 Asha savings 104\nUse an abstract base class `Account` with a virtual `monthly_update()`, two derived classes, and `vector<unique_ptr<Account>>`.",
+      "starter": "#include <iostream>\n#include <memory>\n#include <string>\n#include <vector>\nusing namespace std;\n\nclass Account {\nprotected:\n    string id, owner;\n    long long balance;\npublic:\n    Account(string i, string o, long long b) : id(i), owner(o), balance(b) {}\n    virtual ~Account() {}\n    virtual void monthly_update() = 0;\n    virtual string type() const = 0;\n    // add getters, deposit and withdraw here\n};\n\n// SavingsAccount and CurrentAccount go here\n\nint main() {\n    vector<unique_ptr<Account>> accounts;\n    string cmd;\n    while (cin >> cmd) {\n        // open, deposit, withdraw, show, month, total\n    }\n    return 0;\n}\n",
+      "hints": [
+        "Make `Account` abstract (`virtual void monthly_update() = 0;`) with protected id, owner, balance, and read commands with `while (cin >> cmd)`.",
+        "Write a helper that loops over the vector and returns an `Account*` (or nullptr) for an id; every command starts with it and prints `No such account` on nullptr.",
+        "Savings: `balance += balance * 4 / 100;`. Current: `if (balance < 1000) balance -= min(10LL, balance);`. `withdraw` returns false when `amt > balance`."
+      ],
+      "tests": [
+        {
+          "name": "open and show",
+          "input": "open savings s1 Asha 5000\nopen current c1 Ravi 300\nshow s1\nshow c1\n",
+          "expected": "Opened s1\nOpened c1\ns1 Asha savings 5000\nc1 Ravi current 300"
+        },
+        {
+          "name": "deposit and withdraw",
+          "input": "open savings s1 Asha 100\ndeposit s1 50\nwithdraw s1 160\nshow s1\nwithdraw s1 31\nwithdraw s1 119\nshow s1\n",
+          "expected": "Opened s1\nDeposited 50\nInsufficient funds\ns1 Asha savings 150\nWithdrew 31\nWithdrew 119\ns1 Asha savings 0"
+        },
+        {
+          "name": "month in opening order",
+          "input": "open savings s1 Asha 1000\nopen current c1 Ravi 999\nopen current c2 Meera 1000\nmonth\nshow s1\nshow c1\nshow c2\ntotal\nmonth\ntotal\n",
+          "expected": "Opened s1\nOpened c1\nOpened c2\nMonth done\ns1 Asha savings 1040\nc1 Ravi current 989\nc2 Meera current 1000\nTotal: 3029\nMonth done\nTotal: 3060"
+        },
+        {
+          "name": "unknown ids",
+          "input": "deposit x 5\nwithdraw x 5\nshow x\ntotal\n",
+          "expected": "No such account\nNo such account\nNo such account\nTotal: 0"
+        },
+        {
+          "name": "fee never goes below zero",
+          "input": "open current c1 Zoya 4\nmonth\nshow c1\nmonth\nshow c1\n",
+          "expected": "Opened c1\nMonth done\nc1 Zoya current 0\nMonth done\nc1 Zoya current 0"
+        },
+        {
+          "name": "savings interest rounds down",
+          "input": "open savings s1 Kabir 99\nmonth\nshow s1\nopen savings s2 Lia 25\nmonth\nshow s2\n",
+          "expected": "Opened s1\nMonth done\ns1 Kabir savings 102\nOpened s2\nMonth done\ns2 Lia savings 26"
+        }
+      ],
+      "reference_solution": "#include <iostream>\n#include <memory>\n#include <string>\n#include <vector>\nusing namespace std;\n\nclass Account {\nprotected:\n    string id, owner;\n    long long balance;\npublic:\n    Account(string i, string o, long long b) : id(i), owner(o), balance(b) {}\n    virtual ~Account() {}\n    virtual void monthly_update() = 0;\n    virtual string type() const = 0;\n    const string& get_id() const { return id; }\n    const string& get_owner() const { return owner; }\n    long long get_balance() const { return balance; }\n    void deposit(long long amt) { balance += amt; }\n    bool withdraw(long long amt) {\n        if (amt > balance) return false;\n        balance -= amt;\n        return true;\n    }\n};\n\nclass SavingsAccount : public Account {\npublic:\n    using Account::Account;\n    void monthly_update() override { balance += balance * 4 / 100; }\n    string type() const override { return \"savings\"; }\n};\n\nclass CurrentAccount : public Account {\npublic:\n    using Account::Account;\n    void monthly_update() override {\n        if (balance < 1000) balance -= (balance < 10 ? balance : 10);\n    }\n    string type() const override { return \"current\"; }\n};\n\nint main() {\n    vector<unique_ptr<Account>> accounts;\n    auto find = [&](const string& id) -> Account* {\n        for (auto& a : accounts)\n            if (a->get_id() == id) return a.get();\n        return nullptr;\n    };\n    string cmd;\n    while (cin >> cmd) {\n        if (cmd == \"open\") {\n            string kind, id, owner;\n            long long initial;\n            cin >> kind >> id >> owner >> initial;\n            if (kind == \"savings\")\n                accounts.push_back(make_unique<SavingsAccount>(id, owner, initial));\n            else\n                accounts.push_back(make_unique<CurrentAccount>(id, owner, initial));\n            cout << \"Opened \" << id << endl;\n        } else if (cmd == \"deposit\") {\n            string id;\n            long long amt;\n            cin >> id >> amt;\n            Account* a = find(id);\n            if (!a) { cout << \"No such account\" << endl; continue; }\n            a->deposit(amt);\n            cout << \"Deposited \" << amt << endl;\n        } else if (cmd == \"withdraw\") {\n            string id;\n            long long amt;\n            cin >> id >> amt;\n            Account* a = find(id);\n            if (!a) { cout << \"No such account\" << endl; continue; }\n            if (a->withdraw(amt)) cout << \"Withdrew \" << amt << endl;\n            else cout << \"Insufficient funds\" << endl;\n        } else if (cmd == \"show\") {\n            string id;\n            cin >> id;\n            Account* a = find(id);\n            if (!a) { cout << \"No such account\" << endl; continue; }\n            cout << a->get_id() << \" \" << a->get_owner() << \" \" << a->type() << \" \" << a->get_balance() << endl;\n        } else if (cmd == \"month\") {\n            for (auto& a : accounts) a->monthly_update();\n            cout << \"Month done\" << endl;\n        } else if (cmd == \"total\") {\n            long long sum = 0;\n            for (auto& a : accounts) sum += a->get_balance();\n            cout << \"Total: \" << sum << endl;\n        }\n    }\n    return 0;\n}\n"
+    },
+    {
+      "id": "proj-bank-2",
+      "title": "Mini bank: transfers and richest",
+      "language": "cpp",
+      "prompt": "Build the full bank. Read commands until end of input, one per line. Money is a whole number, ids are unique, accounts are kept in the order opened.\nCore commands: `open savings|current <id> <owner> <initial>` prints `Opened <id>`; `deposit <id> <amt>` prints `Deposited <amt>`; `withdraw <id> <amt>` prints `Withdrew <amt>`, or `Insufficient funds` if amt is more than the balance (nothing changes; withdrawing the exact balance is allowed); `show <id>` prints `<id> <owner> <type> <balance>` with type `savings` or `current`; `month` calls monthly_update() on every account in the order opened and prints `Month done` (savings adds balance*4/100 with integer division; current loses 10 if balance < 1000 but never goes below 0, so a balance of 4 becomes 0); `total` prints `Total: <sum of all balances>`. Any command with an id that does not exist prints `No such account`.\nNew commands:\n- `transfer <from> <to> <amt>`: if either id does not exist print `No such account`; else if `from` has less than `amt` print `Insufficient funds`; else move the money and print `Transferred <amt>`. Nothing changes on failure.\n- `richest`: print `<id> <owner> <balance>` of the account with the highest balance (ties go to the earliest opened). If there are no accounts print `No accounts`.\nExample: `open savings a Asha 500`, `open current b Ravi 900`, `richest` prints\nOpened a\nOpened b\nb Ravi 900",
+      "starter": "#include <iostream>\n#include <memory>\n#include <string>\n#include <vector>\nusing namespace std;\n\nclass Account {\nprotected:\n    string id, owner;\n    long long balance;\npublic:\n    Account(string i, string o, long long b) : id(i), owner(o), balance(b) {}\n    virtual ~Account() {}\n    virtual void monthly_update() = 0;\n    virtual string type() const = 0;\n    // add getters, deposit and withdraw here\n};\n\n// SavingsAccount and CurrentAccount go here\n\nint main() {\n    vector<unique_ptr<Account>> accounts;\n    string cmd;\n    while (cin >> cmd) {\n        // open, deposit, withdraw, show, month, total, transfer, richest\n    }\n    return 0;\n}\n",
+      "hints": [
+        "Add two more `else if` branches: `transfer` and `richest`.",
+        "For transfer find both accounts first; only then `withdraw` from the source, and `deposit` into the target if that succeeded.",
+        "For richest start with `best = accounts[0].get()` and replace it only when `a->get_balance() > best->get_balance()`; check `accounts.empty()` first."
+      ],
+      "tests": [
+        {
+          "name": "transfer ok",
+          "input": "open savings a Asha 500\nopen current b Ravi 100\ntransfer a b 200\nshow a\nshow b\n",
+          "expected": "Opened a\nOpened b\nTransferred 200\na Asha savings 300\nb Ravi current 300"
+        },
+        {
+          "name": "transfer insufficient",
+          "input": "open savings a Asha 50\nopen current b Ravi 100\ntransfer a b 51\nshow a\nshow b\ntransfer a b 50\nshow a\n",
+          "expected": "Opened a\nOpened b\nInsufficient funds\na Asha savings 50\nb Ravi current 100\nTransferred 50\na Asha savings 0"
+        },
+        {
+          "name": "transfer unknown",
+          "input": "open savings a Asha 50\ntransfer a zz 10\ntransfer zz a 10\nshow a\n",
+          "expected": "Opened a\nNo such account\nNo such account\na Asha savings 50"
+        },
+        {
+          "name": "richest picks highest",
+          "input": "open savings a Asha 500\nopen current b Ravi 900\nopen savings c Meera 700\nrichest\n",
+          "expected": "Opened a\nOpened b\nOpened c\nb Ravi 900"
+        },
+        {
+          "name": "richest tie goes to earliest",
+          "input": "open savings a Asha 500\nopen current b Ravi 500\nrichest\ntransfer a b 1\nrichest\n",
+          "expected": "Opened a\nOpened b\na Asha 500\nTransferred 1\nb Ravi 501"
+        },
+        {
+          "name": "richest with no accounts",
+          "input": "richest\ntotal\n",
+          "expected": "No accounts\nTotal: 0"
+        }
+      ],
+      "reference_solution": "#include <iostream>\n#include <memory>\n#include <string>\n#include <vector>\nusing namespace std;\n\nclass Account {\nprotected:\n    string id, owner;\n    long long balance;\npublic:\n    Account(string i, string o, long long b) : id(i), owner(o), balance(b) {}\n    virtual ~Account() {}\n    virtual void monthly_update() = 0;\n    virtual string type() const = 0;\n    const string& get_id() const { return id; }\n    const string& get_owner() const { return owner; }\n    long long get_balance() const { return balance; }\n    void deposit(long long amt) { balance += amt; }\n    bool withdraw(long long amt) {\n        if (amt > balance) return false;\n        balance -= amt;\n        return true;\n    }\n};\n\nclass SavingsAccount : public Account {\npublic:\n    using Account::Account;\n    void monthly_update() override { balance += balance * 4 / 100; }\n    string type() const override { return \"savings\"; }\n};\n\nclass CurrentAccount : public Account {\npublic:\n    using Account::Account;\n    void monthly_update() override {\n        if (balance < 1000) balance -= (balance < 10 ? balance : 10);\n    }\n    string type() const override { return \"current\"; }\n};\n\nint main() {\n    vector<unique_ptr<Account>> accounts;\n    auto find = [&](const string& id) -> Account* {\n        for (auto& a : accounts)\n            if (a->get_id() == id) return a.get();\n        return nullptr;\n    };\n    string cmd;\n    while (cin >> cmd) {\n        if (cmd == \"open\") {\n            string kind, id, owner;\n            long long initial;\n            cin >> kind >> id >> owner >> initial;\n            if (kind == \"savings\")\n                accounts.push_back(make_unique<SavingsAccount>(id, owner, initial));\n            else\n                accounts.push_back(make_unique<CurrentAccount>(id, owner, initial));\n            cout << \"Opened \" << id << endl;\n        } else if (cmd == \"deposit\") {\n            string id;\n            long long amt;\n            cin >> id >> amt;\n            Account* a = find(id);\n            if (!a) { cout << \"No such account\" << endl; continue; }\n            a->deposit(amt);\n            cout << \"Deposited \" << amt << endl;\n        } else if (cmd == \"withdraw\") {\n            string id;\n            long long amt;\n            cin >> id >> amt;\n            Account* a = find(id);\n            if (!a) { cout << \"No such account\" << endl; continue; }\n            if (a->withdraw(amt)) cout << \"Withdrew \" << amt << endl;\n            else cout << \"Insufficient funds\" << endl;\n        } else if (cmd == \"show\") {\n            string id;\n            cin >> id;\n            Account* a = find(id);\n            if (!a) { cout << \"No such account\" << endl; continue; }\n            cout << a->get_id() << \" \" << a->get_owner() << \" \" << a->type() << \" \" << a->get_balance() << endl;\n        } else if (cmd == \"month\") {\n            for (auto& a : accounts) a->monthly_update();\n            cout << \"Month done\" << endl;\n        } else if (cmd == \"total\") {\n            long long sum = 0;\n            for (auto& a : accounts) sum += a->get_balance();\n            cout << \"Total: \" << sum << endl;\n        } else if (cmd == \"transfer\") {\n            string from, to;\n            long long amt;\n            cin >> from >> to >> amt;\n            Account* a = find(from);\n            Account* b = find(to);\n            if (!a || !b) { cout << \"No such account\" << endl; continue; }\n            if (!a->withdraw(amt)) { cout << \"Insufficient funds\" << endl; continue; }\n            b->deposit(amt);\n            cout << \"Transferred \" << amt << endl;\n        } else if (cmd == \"richest\") {\n            if (accounts.empty()) { cout << \"No accounts\" << endl; continue; }\n            Account* best = accounts[0].get();\n            for (auto& a : accounts)\n                if (a->get_balance() > best->get_balance()) best = a.get();\n            cout << best->get_id() << \" \" << best->get_owner() << \" \" << best->get_balance() << endl;\n        }\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,190 @@
+{
+  "id": "proj-lru-cache",
+  "hook": "Every time your browser re-opens a page instantly, your phone shows recent photos without lag, or a game streams the next map chunk - a cache is working. Today you build one: an LRU cache, the same trick behind browser caches, CPU caches and Redis. Fast, tiny, and a favourite interview question.",
+  "lesson": [
+    {
+      "heading": "1. Plan: what is an LRU cache?",
+      "text": "A cache is a small fast shelf that holds only the last few things you used. When the shelf is full and something new arrives, throw away the Least Recently Used item. Our tool reads capacity C, then commands: `put k v`, `get k` (prints value or -1, and counts as 'using' it), and `show` (keys from most to least recent). The design problem: we need 'find by key' to be instant AND 'who is oldest?' to be instant. One container can't do both - so combine two: a `list` keeps the usage order (front = freshest, back = oldest), and an `unordered_map` maps key -> position in that list."
+    },
+    {
+      "heading": "2. Build the core, step by step",
+      "text": "Step 1: the magic move. `list::splice` relocates one node to the front without copying or searching - O(1) - and iterators to other nodes stay valid. That is the whole 'mark as recently used' operation. Try it:",
+      "code": "#include <iostream>\n#include <list>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    list<int> order = {3, 2, 1};          // front = most recent\n    unordered_map<int, list<int>::iterator> where;\n    for (auto it = order.begin(); it != order.end(); ++it) where[*it] = it;\n\n    order.splice(order.begin(), order, where[1]);  // \"touch\" key 1 in O(1)\n    for (int k : order) cout << k << \" \";\n    cout << endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "Step 2: put and get",
+      "text": "`get`: look up the key in the map; if missing print -1; else splice that node to the front and return its value. `put`: if the key exists, update the value and touch it. Otherwise, if full, evict `order.back()` (erase it from the map too!), then push the new pair at the front and record its iterator in the map. Store `pair<key,value>` in the list so the back node can tell you which key to remove from the map.",
+      "code": "void put(int k, int v) {\n    auto it = where.find(k);\n    if (it != where.end()) {                 // key exists: update + touch\n        it->second->second = v;\n        order.splice(order.begin(), order, it->second);\n        return;\n    }\n    if ((int)order.size() == capacity) {     // full: evict the oldest\n        where.erase(order.back().first);\n        order.pop_back();\n    }\n    order.push_front({k, v});\n    where[k] = order.begin();\n}\n\nint get(int k) {\n    auto it = where.find(k);\n    if (it == where.end()) return -1;\n    order.splice(order.begin(), order, it->second);  // now most recent\n    return it->second->second;\n}"
+    },
+    {
+      "heading": "3. Extend it: size, del, stats",
+      "text": "Real caches report health. Add `size`, `del k` (remove from both structures, print `deleted` or `missing`) and `stats` (count `hits` when a get finds the key, `misses` when it prints -1). Hit rate is exactly what engineers at CDNs and browsers stare at all day. Watch out: erase from the list using the iterator BEFORE you erase the map entry that holds it.",
+      "code": "if (cmd == \"del\") {\n    int k; cin >> k;\n    auto it = where.find(k);\n    if (it == where.end()) { cout << \"missing\" << endl; }\n    else {\n        order.erase(it->second);   // list first...\n        where.erase(it);           // ...then the map entry\n        cout << \"deleted\" << endl;\n    }\n}"
+    },
+    {
+      "heading": "4. Show it off",
+      "text": "Feed it a story: capacity 2, put 1, put 2, get 1, put 3 - key 2 disappears because 1 was touched! Explain that in an interview and you've shown you understand O(1) design, not just syntax. Next upgrades: make it a template class, add a TTL, or put it in front of a slow function (like a recursive fib) and watch it fly."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why do we use BOTH a list and an unordered_map?",
+      "options": [
+        "The list gives instant lookup by key, the map keeps order",
+        "The map gives instant lookup by key, the list gives instant reorder and eviction",
+        "Using two containers is required by C++",
+        "It saves memory compared to one container"
+      ],
+      "answer": 1,
+      "why": "The map finds a key in O(1); the list moves a node to the front and drops the back in O(1). Each covers the other's weakness."
+    },
+    {
+      "q": "What does `order.splice(order.begin(), order, it->second)` do?",
+      "options": [
+        "Copies the node to the front, leaving the original",
+        "Moves that existing node to the front without invalidating its iterator",
+        "Deletes the node",
+        "Sorts the list"
+      ],
+      "answer": 1,
+      "why": "splice relinks the node in place. Nothing is copied, and the iterator stored in the map still points to it."
+    },
+    {
+      "q": "When evicting the oldest entry, what must you do besides `order.pop_back()`?",
+      "options": [
+        "Nothing, the map updates itself",
+        "Erase its key from the map too",
+        "Clear the whole map",
+        "Sort the list"
+      ],
+      "answer": 1,
+      "why": "Otherwise the map keeps a dangling iterator to a deleted node, and a later get would read garbage."
+    },
+    {
+      "q": "Capacity 2: put 1, put 2, get 1, put 3. Which key is evicted?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "None"
+      ],
+      "answer": 1,
+      "why": "get 1 made 1 the freshest, so 2 became the least recently used and was removed."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <list>\nusing namespace std;\n\nint main() {\n    list<int> a = {1, 2, 3, 4};\n    auto it = a.begin();\n    ++it; ++it;               // points at 3\n    a.splice(a.begin(), a, it);\n    for (int x : a) cout << x << \" \";\n    cout << endl;\n    return 0;\n}",
+      "output": "3 1 2 4",
+      "why": "splice moves the node holding 3 to the front; the rest keep their relative order."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    unordered_map<int, int> m;\n    m[7] = 70;\n    cout << m.count(8) << \" \" << m.size() << \" \";\n    cout << m[8] << \" \" << m.size() << endl;\n    return 0;\n}",
+      "output": "0 1 0 2",
+      "why": "count does not insert, but m[8] does - it creates a default 0 and the size grows to 2. Use find in a cache!"
+    }
+  ],
+  "bug": {
+    "title": "The ghost entry",
+    "language": "cpp",
+    "symptom": "After evicting the oldest key 1, asking for it again should say 'miss' but the cache still believes it has key 1 (and the program may crash).",
+    "code": "#include <iostream>\n#include <list>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    int capacity = 2;\n    list<pair<int, int>> order;\n    unordered_map<int, list<pair<int, int>>::iterator> where;\n    for (int k = 1; k <= 3; k++) {\n        if ((int)order.size() == capacity) {\n            order.pop_back();\n        }\n        order.push_front({k, k * 10});\n        where[k] = order.begin();\n    }\n    cout << where.count(1) << \" \" << order.size() << endl;\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n#include <list>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    int capacity = 2;\n    list<pair<int, int>> order;\n    unordered_map<int, list<pair<int, int>>::iterator> where;\n    for (int k = 1; k <= 3; k++) {\n        if ((int)order.size() == capacity) {\n            where.erase(order.back().first);\n            order.pop_back();\n        }\n        order.push_front({k, k * 10});\n        where[k] = order.begin();\n    }\n    cout << where.count(1) << \" \" << order.size() << endl;\n    return 0;\n}",
+    "expected_output": "0 2",
+    "explanation": "Eviction removed the node from the list but left key 1 in the map, pointing at a deleted node. Always erase the key from the map (using the back node's key) before popping the list."
+  },
+  "exercises": [
+    {
+      "id": "proj-lru-cache-1",
+      "title": "Build the LRU cache",
+      "language": "cpp",
+      "prompt": "Build an LRU cache. The first line is the capacity `C` (an integer, `C >= 0`). Then read commands until end of input:\n- `put <key> <value>`: store the pair and mark the key most recently used. If the key already exists, update its value. If the cache is full and the key is new, first evict the least recently used key. Prints nothing. (With `C = 0` nothing is ever stored.)\n- `get <key>`: print the value, or `-1` if the key is absent. A successful get marks the key most recently used.\n- `show`: print all keys from most recently used to least recently used, separated by single spaces, or `empty` if the cache holds nothing.\n\nAll keys and values are integers. Aim for O(1) per command with `std::list` + `std::unordered_map<int, list::iterator>`.\n\nExample input:\n```\n2\nput 1 10\nput 2 20\nget 1\nput 3 30\nshow\nget 2\n```\nExample output:\n```\n10\n3 1\n-1\n```",
+      "starter": "#include <iostream>\n#include <list>\n#include <unordered_map>\n#include <string>\nusing namespace std;\n\nint main() {\n    int capacity;\n    cin >> capacity;\n    list<pair<int, int>> order;  // front = most recently used\n    unordered_map<int, list<pair<int, int>>::iterator> where;\n    string cmd;\n    while (cin >> cmd) {\n        // handle put, get, show\n    }\n    return 0;\n}\n",
+      "hints": [
+        "Keep `list<pair<int,int>> order` (front = freshest) and `unordered_map<int, list<pair<int,int>>::iterator> where`. Read commands with `while (cin >> cmd)`.",
+        "For get: `auto it = where.find(k);` if `end()` print -1, else `order.splice(order.begin(), order, it->second);` and print `it->second->second`. For put of an existing key do the same splice after updating the value.",
+        "For a new key when `order.size() == capacity`: `where.erase(order.back().first); order.pop_back();` then `order.push_front({k, v}); where[k] = order.begin();`. Handle capacity 0 by skipping the insert. For show, print with a `first` flag to avoid a trailing space."
+      ],
+      "tests": [
+        {
+          "name": "example",
+          "input": "2\nput 1 10\nput 2 20\nget 1\nput 3 30\nshow\nget 2\n",
+          "expected": "10\n3 1\n-1"
+        },
+        {
+          "name": "empty then one",
+          "input": "3\nshow\nget 5\nput 5 50\nshow\n",
+          "expected": "empty\n-1\n5"
+        },
+        {
+          "name": "update refreshes recency",
+          "input": "2\nput 1 1\nput 2 2\nput 1 100\nput 3 3\nshow\nget 1\nget 2\n",
+          "expected": "3 1\n100\n-1"
+        },
+        {
+          "name": "capacity zero",
+          "input": "0\nput 1 1\nget 1\nshow\n",
+          "expected": "-1\nempty"
+        },
+        {
+          "name": "capacity one",
+          "input": "1\nput 1 1\nput 2 2\nget 1\nget 2\nshow\nput 2 9\nget 2\n",
+          "expected": "-1\n2\n2\n9"
+        },
+        {
+          "name": "eviction order",
+          "input": "3\nput 1 1\nput 2 2\nput 3 3\nget 1\nget 2\nshow\nput 4 4\nshow\nget 3\n",
+          "expected": "1\n2\n2 1 3\n4 2 1\n-1"
+        }
+      ],
+      "reference_solution": "#include <iostream>\n#include <list>\n#include <unordered_map>\n#include <string>\nusing namespace std;\n\nint main() {\n    int capacity;\n    cin >> capacity;\n    list<pair<int, int>> order;\n    unordered_map<int, list<pair<int, int>>::iterator> where;\n    string cmd;\n    while (cin >> cmd) {\n        if (cmd == \"put\") {\n            int k, v;\n            cin >> k >> v;\n            auto it = where.find(k);\n            if (it != where.end()) {\n                it->second->second = v;\n                order.splice(order.begin(), order, it->second);\n            } else if (capacity > 0) {\n                if ((int)order.size() == capacity) {\n                    where.erase(order.back().first);\n                    order.pop_back();\n                }\n                order.push_front({k, v});\n                where[k] = order.begin();\n            }\n        } else if (cmd == \"get\") {\n            int k;\n            cin >> k;\n            auto it = where.find(k);\n            if (it == where.end()) {\n                cout << -1 << endl;\n            } else {\n                order.splice(order.begin(), order, it->second);\n                cout << it->second->second << endl;\n            }\n        } else if (cmd == \"show\") {\n            if (order.empty()) {\n                cout << \"empty\" << endl;\n            } else {\n                bool first = true;\n                for (const auto& p : order) {\n                    if (!first) cout << \" \";\n                    cout << p.first;\n                    first = false;\n                }\n                cout << endl;\n            }\n        }\n    }\n    return 0;\n}\n"
+    },
+    {
+      "id": "proj-lru-cache-2",
+      "title": "LRU cache with stats",
+      "language": "cpp",
+      "prompt": "Extend your LRU cache. Same input format (capacity `C >= 0` first, then commands until end of input) with all of these commands:\n- `put <key> <value>`: as before (update existing, evict least recently used when full, prints nothing, nothing stored when `C = 0`).\n- `get <key>`: prints the value or `-1`; a successful get marks the key most recently used.\n- `show`: keys from most to least recently used separated by single spaces, or `empty`.\n- `size`: print the number of keys currently stored.\n- `del <key>`: remove the key and print `deleted`, or print `missing` if it is absent.\n- `stats`: print `hits=<h> misses=<m>` where `h` counts `get` commands that found the key and `m` counts `get` commands that printed `-1` (so far; `put`, `del` do not count).\n\nExample input:\n```\n2\nput 1 10\nget 1\nget 9\ndel 1\ndel 1\nsize\nstats\n```\nExample output:\n```\n10\n-1\ndeleted\nmissing\n0\nhits=1 misses=1\n```",
+      "starter": "#include <iostream>\n#include <list>\n#include <unordered_map>\n#include <string>\nusing namespace std;\n\nint main() {\n    int capacity;\n    cin >> capacity;\n    list<pair<int, int>> order;  // front = most recently used\n    unordered_map<int, list<pair<int, int>>::iterator> where;\n    string cmd;\n    while (cin >> cmd) {\n        // handle put, get, show, size, del, stats (count hits and misses)\n    }\n    return 0;\n}\n",
+      "hints": [
+        "Add two counters `hits` and `misses`; bump them inside get. Everything from the core version stays the same.",
+        "`size` is just `order.size()`. `stats` prints `\"hits=\" << hits << \" misses=\" << misses`.",
+        "For del: `auto it = where.find(k);` if `end()` print `missing`; else `order.erase(it->second); where.erase(it);` (list first, then map) and print `deleted`."
+      ],
+      "tests": [
+        {
+          "name": "example",
+          "input": "2\nput 1 10\nget 1\nget 9\ndel 1\ndel 1\nsize\nstats\n",
+          "expected": "10\n-1\ndeleted\nmissing\n0\nhits=1 misses=1"
+        },
+        {
+          "name": "fresh cache",
+          "input": "3\nstats\nsize\nshow\n",
+          "expected": "hits=0 misses=0\n0\nempty"
+        },
+        {
+          "name": "delete frees a slot",
+          "input": "2\nput 1 1\nput 2 2\ndel 1\nput 3 3\nput 4 4\nshow\nsize\n",
+          "expected": "deleted\n4 3\n2"
+        },
+        {
+          "name": "hits and misses",
+          "input": "2\nput 1 1\nput 2 2\nget 1\nget 2\nget 3\nget 1\nstats\n",
+          "expected": "1\n2\n-1\n1\nhits=3 misses=1"
+        },
+        {
+          "name": "capacity zero",
+          "input": "0\nput 1 1\nget 1\nsize\ndel 1\nstats\n",
+          "expected": "-1\n0\nmissing\nhits=0 misses=1"
+        },
+        {
+          "name": "mixed",
+          "input": "3\nput 1 1\nput 2 2\nput 3 3\nget 1\ndel 3\nput 4 4\nshow\nput 5 5\nshow\nget 2\nstats\n",
+          "expected": "1\ndeleted\n4 1 2\n5 4 1\n-1\nhits=1 misses=1"
+        }
+      ],
+      "reference_solution": "#include <iostream>\n#include <list>\n#include <unordered_map>\n#include <string>\nusing namespace std;\n\nint main() {\n    int capacity;\n    cin >> capacity;\n    list<pair<int, int>> order;\n    unordered_map<int, list<pair<int, int>>::iterator> where;\n    int hits = 0, misses = 0;\n    string cmd;\n    while (cin >> cmd) {\n        if (cmd == \"put\") {\n            int k, v;\n            cin >> k >> v;\n            auto it = where.find(k);\n            if (it != where.end()) {\n                it->second->second = v;\n                order.splice(order.begin(), order, it->second);\n            } else if (capacity > 0) {\n                if ((int)order.size() == capacity) {\n                    where.erase(order.back().first);\n                    order.pop_back();\n                }\n                order.push_front({k, v});\n                where[k] = order.begin();\n            }\n        } else if (cmd == \"get\") {\n            int k;\n            cin >> k;\n            auto it = where.find(k);\n            if (it == where.end()) {\n                misses++;\n                cout << -1 << endl;\n            } else {\n                hits++;\n                order.splice(order.begin(), order, it->second);\n                cout << it->second->second << endl;\n            }\n        } else if (cmd == \"show\") {\n            if (order.empty()) {\n                cout << \"empty\" << endl;\n            } else {\n                bool first = true;\n                for (const auto& p : order) {\n                    if (!first) cout << \" \";\n                    cout << p.first;\n                    first = false;\n                }\n                cout << endl;\n            }\n        } else if (cmd == \"size\") {\n            cout << order.size() << endl;\n        } else if (cmd == \"del\") {\n            int k;\n            cin >> k;\n            auto it = where.find(k);\n            if (it == where.end()) {\n                cout << \"missing\" << endl;\n            } else {\n                order.erase(it->second);\n                where.erase(it);\n                cout << \"deleted\" << endl;\n            }\n        } else if (cmd == \"stats\") {\n            cout << \"hits=\" << hits << \" misses=\" << misses << endl;\n        }\n    }\n    return 0;\n}\n"
+    }
+  ]
+}
