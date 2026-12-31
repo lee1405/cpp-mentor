@@ -36,7 +36,7 @@ else showDay(Number(params.get('day')) || pg.currentDay(state, curriculum));
 
 function showDay(n) {
   const d = pg.getDay(curriculum, n) || pg.getDay(curriculum, 1);
-  app.innerHTML = `<h1>Day ${d.day} · ${esc(d.phase)}</h1>` + d.topics.map((t) => `
+  app.innerHTML = `<p class="muted"><a href="index.html">← Home</a></p><h1>Day ${d.day} · ${esc(d.phase)}</h1>` + d.topics.map((t) => `
     <div class="card">
       <h2>${pg.topicDone(state, t) ? '✅' : '⬜'} ${esc(t.title)}</h2>
       <ul>${(t.objectives || []).map((o) => `<li>${esc(o)}</li>`).join('')}</ul>
@@ -52,7 +52,7 @@ function showTopic(id) {
   const L = lessons[id];
   const exs = (topic.exercise_ids || []).filter((e) => bank[e]);
 
-  const parts = [`<p class="muted"><a href="learn.html?day=${topic.day}">Day ${topic.day}</a> · ${pg.topicDone(state, topic) ? 'completed ✅' : 'in progress'}</p>
+  const parts = [`<p class="muted"><a href="index.html">Home</a> › <a href="learn.html?day=${topic.day}">← Day ${topic.day}</a> · ${pg.topicDone(state, topic) ? 'completed ✅' : 'in progress'}</p>
     <h1>${esc(topic.title)}</h1>`];
   if (!L) {
     parts.push(`<div class="card"><ul>${(topic.objectives || []).map((o) => `<li>${esc(o)}</li>`).join('')}</ul>
@@ -181,7 +181,7 @@ function showExercise(ex) {
   state.drafts = state.drafts || {};
 
   app.innerHTML = `
-    <p class="muted">${topic ? `<a href="learn.html?topic=${topic.id}">← ${esc(topic.title)}</a>` : ''}</p>
+    <p class="muted"><a href="index.html">Home</a> › ${topic ? `<a href="learn.html?day=${topic.day}">Day ${topic.day}</a> › <a href="learn.html?topic=${topic.id}">← ${esc(topic.title)}</a>` : '<a href="learn.html">← Practice</a>'}</p>
     <div class="card">
       <h1>${esc(ex.title)}</h1>
       <p class="muted">${ex.language === 'c' ? 'C' : 'C++'} · attempts used: <span id="att">${attempts}</span>/${pg.MAX_ATTEMPTS}</p>
