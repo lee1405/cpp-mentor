@@ -8,7 +8,9 @@ const g = gm.game(state);
 const lv = gm.levelInfo(g.xp);
 const day = pg.currentDay(state, curriculum);
 const today = pg.getDay(curriculum, day);
-const next = pg.nextExercise(state, curriculum, bank);
+const nextTopic = today.topics.find((t) => !pg.topicDone(state, t));
+const allT = Object.fromEntries(pg.allTopics(curriculum).map((t) => [t.id, t]));
+const due = gm.dueReviews(state).map((id) => allT[id]).filter(Boolean).slice(0, 5);
 const done = curriculum.days.filter((d) => pg.dayStatus(state, curriculum, d.day) === 'done').length;
 
 const days = curriculum.days.map((d) => {
@@ -37,10 +39,11 @@ $('app').innerHTML = `
   </div>
   <div class="card">
     <h2>Today: Day ${day} · ${esc(today.phase)}</h2>
-    <ul>${today.topics.map((t) => `<li>${pg.topicDone(state, t) ? '✅' : '⬜'} ${esc(t.title)}</li>`).join('')}</ul>
-    ${next ? `<a class="btn" href="learn.html?ex=${next.exercise.id}">Start: ${esc(next.exercise.title)}</a>`
-           : '<p class="muted">No exercise left for today - mark topics done on the Practice page.</p>'}
+    <ul>${today.topics.map((t) => `<li>${pg.topicDone(state, t) ? '✅' : '⬜'} <a href="learn.html?topic=${t.id}">${esc(t.title)}</a></li>`).join('')}</ul>
+    ${nextTopic ? `<a class="btn" href="learn.html?topic=${nextTopic.id}">Start: ${esc(nextTopic.title)}</a>` : '<p>Day complete. Great work! 🎉</p>'}
   </div>
+  ${due.length ? `<div class="card"><h2>Review time (spaced repetition)</h2><p class="muted">Quick revisits keep old topics from fading.</p>
+    <ul>${due.map((t) => `<li><a href="learn.html?topic=${t.id}">${esc(t.title)}</a></li>`).join('')}</ul></div>` : ''}
   <div class="card"><h2>Daily quests</h2><ul>${quests}</ul></div>
   <div class="card"><h2>Badges</h2><div class="badges">${badges}</div></div>
   <div class="card"><h2>90-day map</h2><div class="map">${days}</div></div>

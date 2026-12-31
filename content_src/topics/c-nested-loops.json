@@ -1,0 +1,114 @@
+{
+  "id": "c-nested-loops",
+  "hook": "A cricket scorecard is rows of overs, each over made of 6 balls. Seating charts, pixel screens, and every star pattern asked in campus interviews are the same idea: a loop inside a loop.",
+  "lesson": [
+    {
+      "heading": "A loop inside a loop",
+      "text": "Think of a clock: the minute hand does a full circle for every single step of the hour hand. In nested loops, the inner loop runs completely for EACH iteration of the outer one. 3 outer rounds times 4 inner rounds means the inner body runs 12 times.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    for (int over = 1; over <= 2; over++) {\n        for (int ball = 1; ball <= 3; ball++) {\n            printf(\"%d.%d \", over, ball);\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}"
+    },
+    {
+      "heading": "Printing patterns: rows and columns",
+      "text": "For any pattern, ask two questions: how many rows (outer loop), and for each row, how many things to print (inner loop)? Print a newline after each row finishes. For a triangle, the inner count depends on the outer variable: row `i` has `i` stars.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    for (int i = 1; i <= 4; i++) {\n        for (int j = 1; j <= i; j++) {\n            printf(\"*\");\n        }\n        printf(\"\\n\");\n    }\n    return 0;\n}"
+    },
+    {
+      "heading": "break vs continue",
+      "text": "`break` ends the loop completely, like leaving the cinema. `continue` skips only the rest of this round and goes on to the next, like skipping a song. Careful: inside nested loops, `break` leaves only the INNERMOST loop, and the outer one carries on.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    for (int i = 1; i <= 5; i++) {\n        if (i == 3) continue;\n        if (i == 5) break;\n        printf(\"%d \", i);\n    }\n    printf(\"\\n\");\n    return 0;\n}"
+    },
+    {
+      "heading": "Common mistake: where does the newline go?",
+      "text": "The `printf(\"\\n\")` for a row belongs to the OUTER loop body, after the inner loop finishes. Put it inside the inner loop and you get one item per line; put it after both loops and everything squashes onto one line. Also use different variable names (`i`, `j`) for the two loops."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "How many times does `printf` run? `for (i=0;i<3;i++) for (j=0;j<4;j++) printf(\"x\");`",
+      "options": ["7", "12", "3", "4"],
+      "answer": 1,
+      "why": "The inner loop runs 4 times for each of the 3 outer rounds: 3 x 4 = 12. Adding (7) is the tempting mistake, but nesting multiplies."
+    },
+    {
+      "q": "In nested loops, what does `break` in the inner loop do?",
+      "options": ["Exits both loops", "Exits only the inner loop", "Skips one iteration", "Ends the program"],
+      "answer": 1,
+      "why": "break always affects just the innermost loop it sits in. The outer loop continues with its next iteration."
+    },
+    {
+      "q": "What is the difference between `continue` and `break`?",
+      "options": ["They are the same", "continue skips to the next iteration; break leaves the loop", "break skips to the next iteration; continue leaves the loop", "continue restarts the loop from the beginning"],
+      "answer": 1,
+      "why": "continue only abandons the current round, while break abandons the whole loop. The reverse and 'restart' options mix up their roles."
+    },
+    {
+      "q": "To print a left-aligned triangle with row i having i stars, the inner loop condition should be:",
+      "options": ["j <= 4", "j <= i", "j < 1", "i <= j"],
+      "answer": 1,
+      "why": "The number of stars must grow with the row number, so the inner limit depends on the outer variable i. A fixed limit like 4 would print a rectangle."
+    }
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    for (int i = 1; i <= 3; i++) {\n        for (int j = 1; j <= 3; j++) {\n            if (j == 2) break;\n            printf(\"%d%d \", i, j);\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}",
+      "output": "11 21 31",
+      "why": "break only stops the inner loop when j reaches 2, so each outer round prints just the j = 1 pair. The outer loop continues for i = 2 and 3."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int count = 0;\n    for (int i = 1; i <= 4; i++) {\n        for (int j = i; j <= 4; j++) {\n            if ((i + j) % 2 == 0) continue;\n            count++;\n        }\n    }\n    printf(\"%d\\n\", count);\n    return 0;\n}",
+      "output": "4",
+      "why": "Only pairs (i, j) with j >= i and i + j odd are counted: (1,2), (1,4), (2,3), (3,4). continue skips the even-sum pairs."
+    }
+  ],
+  "bug": {
+    "title": "The staircase that became a line",
+    "language": "c",
+    "symptom": "A 3-row star staircase should print on 3 lines, but all the stars appear on one line.",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    for (int i = 1; i <= 3; i++) {\n        for (int j = 1; j <= i; j++) {\n            printf(\"*\");\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nint main(void) {\n    for (int i = 1; i <= 3; i++) {\n        for (int j = 1; j <= i; j++) {\n            printf(\"*\");\n        }\n        printf(\"\\n\");\n    }\n    return 0;\n}",
+    "expected_output": "*\n**\n***",
+    "explanation": "The newline must be printed once per ROW, which means inside the outer loop but after the inner loop. Placed after both loops it only runs once at the very end."
+  },
+  "exercises": [
+    {
+      "id": "c-nested-loops-1",
+      "title": "Number staircase",
+      "language": "c",
+      "prompt": "Read n (1-9). Print n lines; line i contains the digits 1 to i with no spaces. Example: `4` prints\n1\n12\n123\n1234",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    // outer loop for rows, inner loop for digits\n    return 0;\n}\n",
+      "hints": [
+        "You need one loop for rows and another inside it for the digits of that row.",
+        "Row i prints numbers 1..i, then a newline after the inner loop.",
+        "for (int i = 1; i <= n; i++) { for (int j = 1; j <= i; j++) printf(\"%d\", j); printf(\"\\n\"); }"
+      ],
+      "tests": [
+        {"name": "four", "input": "4\n", "expected": "1\n12\n123\n1234"},
+        {"name": "one", "input": "1\n", "expected": "1"},
+        {"name": "nine", "input": "9\n", "expected": "1\n12\n123\n1234\n12345\n123456\n1234567\n12345678\n123456789"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 1; i <= n; i++) {\n        for (int j = 1; j <= i; j++) printf(\"%d\", j);\n        printf(\"\\n\");\n    }\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-nested-loops-2",
+      "title": "Prime hunt",
+      "language": "c",
+      "prompt": "Read n. Print all primes from 2 to n on one line separated by single spaces. If there are none, print `No primes`. Example: `10` prints `2 3 5 7`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    // for each candidate, try divisors; break when one divides it\n    return 0;\n}\n",
+      "hints": [
+        "For each candidate c from 2 to n, check if any d from 2 up to c-1 divides it evenly.",
+        "Use a flag like isPrime = 1; if c % d == 0, set it to 0 and break. Track whether you've printed anything for spacing.",
+        "Loop d while d * d <= c. After the inner loop, if isPrime: print a space first when count > 0, then c; count++. At the end, if count == 0 print No primes."
+      ],
+      "tests": [
+        {"name": "ten", "input": "10\n", "expected": "2 3 5 7"},
+        {"name": "two", "input": "2\n", "expected": "2"},
+        {"name": "none", "input": "1\n", "expected": "No primes"},
+        {"name": "twenty", "input": "20\n", "expected": "2 3 5 7 11 13 17 19"},
+        {"name": "square not prime", "input": "25\n", "expected": "2 3 5 7 11 13 17 19 23"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    int n, count = 0;\n    scanf(\"%d\", &n);\n    for (int c = 2; c <= n; c++) {\n        int isPrime = 1;\n        for (int d = 2; d * d <= c; d++) {\n            if (c % d == 0) {\n                isPrime = 0;\n                break;\n            }\n        }\n        if (isPrime) {\n            if (count > 0) printf(\" \");\n            printf(\"%d\", c);\n            count++;\n        }\n    }\n    if (count == 0) printf(\"No primes\");\n    printf(\"\\n\");\n    return 0;\n}\n"
+    }
+  ]
+}

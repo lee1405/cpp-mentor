@@ -1,0 +1,114 @@
+{
+  "id": "phase3-assessment",
+  "hook": "This is your mock placement round for Data Structures & Algorithms: a short quiz and two timed problems. Nobody is grading you - it's a mirror that shows exactly what to revise next.",
+  "lesson": [
+    {
+      "heading": "What to expect",
+      "text": "Four mixed questions test whether you can pick the right idea for a problem: binary search, heaps, backtracking, DP versus greedy. Then two coding problems that combine several ideas. There are no brand-new tricks - everything comes from this phase. If something feels shaky, that is useful information, not failure."
+    },
+    {
+      "heading": "A strategy for any problem",
+      "text": "1) Restate the problem and check the input format. 2) Work a tiny example by hand. 3) Write the brute force idea in one sentence and its complexity. 4) Ask what is slow: repeated work (DP/hash), searching (sort + binary search), ordering (heap/sort), exploring options (backtracking/BFS). 5) Code the simplest correct version. 6) Test an empty/one-element/all-same case before submitting."
+    },
+    {
+      "heading": "Timing and common slips",
+      "text": "Aim for about 15 minutes per coding problem. If you are stuck after 5 minutes, simplify: solve a smaller version, then generalise. Slips that cost the most points: off-by-one in loops and binary search, wrong DP base case or initial value (0 where infinity was needed), forgetting to un-choose in backtracking, and not handling the impossible case (print -1 as the statement asks). Read the output format twice."
+    },
+    {
+      "heading": "Pattern cheat card",
+      "text": "Fewest steps in a grid or graph with equal costs: BFS. Fewest coins / best value with limited choices and repeated states: DP. 'Minimum x such that it works': binary search on the answer. Top-k or running min/max: heap. All arrangements/subsets: backtracking. Sort then sweep with a provable local rule: greedy."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Minimum number of coins to make 6 with coin values {1, 3, 4}. Which approach is guaranteed correct?",
+      "options": ["Greedy: largest coin first", "DP over amounts 0..6", "Binary search on the number of coins", "Sorting the coins and taking the smallest"],
+      "answer": 1,
+      "why": "Greedy gives 4+1+1 = 3 coins but the best is 3+3 = 2. DP tries every coin for every amount, so it is correct for any coin set."
+    },
+    {
+      "q": "'Find the smallest eating speed so that all piles are finished in H hours.' What technique fits best?",
+      "options": ["Backtracking over all speeds", "A min-heap", "Binary search on the answer", "BFS"],
+      "answer": 2,
+      "why": "If speed s is fast enough, every faster speed is too, and checking one speed is a simple O(n) pass - the classic binary-search-on-answer shape. Trying all speeds one by one would be too slow for large ranges."
+    },
+    {
+      "q": "Generating all permutations of n distinct items takes how many leaf results, and what is the key technique?",
+      "options": ["n^2, loops", "2^n, DP", "n!, backtracking with choose/un-choose", "n log n, sorting"],
+      "answer": 2,
+      "why": "The first position has n choices, the next n-1, ... giving n!. People mix this up with 2^n, which is the count of subsets (each item in or out), not orderings."
+    },
+    {
+      "q": "To keep the k largest numbers seen so far in a stream, which structure is best?",
+      "options": ["A min-heap of size k", "A max-heap of all numbers, popped k times at the end", "A sorted array re-sorted each time", "A stack"],
+      "answer": 0,
+      "why": "The top of a size-k min-heap is the smallest of the current k largest; a new number only matters if it beats it, and the update costs O(log k). A max-heap of everything works but needs O(n) memory, and the stack has no ordering."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <queue>\nusing namespace std;\n\nint main() {\n    priority_queue<int> pq;\n    for (int x : {5, 1, 8, 3}) pq.push(x);\n    int a = pq.top(); pq.pop();\n    int b = pq.top();\n    cout << a << ' ' << b << endl;\n}",
+      "output": "8 5",
+      "why": "The default priority_queue is a MAX-heap, so the largest (8) comes out first, then the next largest (5). It is not insertion order."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<vector<int>> g = {{1, 2}, {0, 3}, {0, 3}, {1, 2}};\n    vector<int> d(4, -1);\n    queue<int> q;\n    d[0] = 0; q.push(0);\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        for (int v : g[u]) if (d[v] < 0) { d[v] = d[u] + 1; q.push(v); }\n    }\n    for (int x : d) cout << x << ' ';\n    cout << endl;\n}",
+      "output": "0 1 1 2",
+      "why": "BFS from node 0 reaches 1 and 2 in one step, and node 3 only through them, in two steps. Marking d[v] when pushing prevents visiting a node twice."
+    }
+  ],
+  "bug": {
+    "title": "Coins that cost nothing",
+    "language": "cpp",
+    "symptom": "Minimum coins for 6 using {1, 3, 4} should be 2, but the program prints 0.",
+    "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    vector<int> coins = {1, 3, 4};\n    int amount = 6;\n    vector<int> dp(amount + 1, 0);\n    for (int i = 1; i <= amount; i++)\n        for (int c : coins)\n            if (i >= c) dp[i] = min(dp[i], dp[i - c] + 1);\n    cout << dp[amount] << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    const int INF = 1000000000;\n    vector<int> coins = {1, 3, 4};\n    int amount = 6;\n    vector<int> dp(amount + 1, INF);\n    dp[0] = 0;\n    for (int i = 1; i <= amount; i++)\n        for (int c : coins)\n            if (i >= c && dp[i - c] < INF) dp[i] = min(dp[i], dp[i - c] + 1);\n    cout << dp[amount] << endl;\n}",
+    "expected_output": "2",
+    "explanation": "For a MINIMUM, the table must start at 'infinity' (not reached yet) with only dp[0] = 0. Starting everything at 0 means min() can never get above 0, so the answer is always 0. The guard `dp[i - c] < INF` also stops INF + 1 from overflowing."
+  },
+  "exercises": [
+    {
+      "id": "phase3-assessment-1",
+      "title": "Coin change (any coins)",
+      "language": "cpp",
+      "prompt": "Read `n amount`, then n distinct positive coin values (unlimited supply of each). Print the minimum number of coins that sum to exactly `amount`, or -1 if impossible. Examples: `3 6` / `1 3 4` prints `2`; `1 3` / `2` prints `-1`; amount 0 needs 0 coins.",
+      "starter": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int n, amount;\n    cin >> n >> amount;\n    vector<int> coins(n);\n    for (int& c : coins) cin >> c;\n    // dynamic programming over amounts 0..amount\n    return 0;\n}\n",
+      "hints": [
+        "Greedy fails for coins like {1, 3, 4}. Think of dp[a] = fewest coins that make amount a. What is dp[0]?",
+        "dp[a] = 1 + min over coins c <= a of dp[a - c]. Initialise every other entry to a big 'unreachable' value so min works.",
+        "INF = 1e9; dp(amount+1, INF); dp[0]=0; for a=1..amount: for c in coins: if (c<=a && dp[a-c]<INF) dp[a]=min(dp[a],dp[a-c]+1); print dp[amount]>=INF ? -1 : dp[amount]."
+      ],
+      "tests": [
+        {"name": "greedy fails", "input": "3 6\n1 3 4\n", "expected": "2"},
+        {"name": "impossible", "input": "1 3\n2\n", "expected": "-1"},
+        {"name": "classic", "input": "3 11\n1 2 5\n", "expected": "3"},
+        {"name": "zero amount", "input": "2 0\n1 2\n", "expected": "0"},
+        {"name": "odd amount even coins", "input": "2 7\n2 4\n", "expected": "-1"},
+        {"name": "larger", "input": "3 10000\n1 5 10\n", "expected": "1000"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int n, amount;\n    cin >> n >> amount;\n    vector<int> coins(n);\n    for (int& c : coins) cin >> c;\n    const int INF = 1000000000;\n    vector<int> dp(amount + 1, INF);\n    dp[0] = 0;\n    for (int a = 1; a <= amount; a++)\n        for (int c : coins)\n            if (c <= a && dp[a - c] < INF) dp[a] = min(dp[a], dp[a - c] + 1);\n    cout << (dp[amount] >= INF ? -1 : dp[amount]) << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "phase3-assessment-2",
+      "title": "Shortest path in a maze",
+      "language": "cpp",
+      "prompt": "First line `R C`, then R lines of C characters: `.` is open, `#` is a wall. Start at the top-left cell and reach the bottom-right cell moving up/down/left/right through open cells. Print the minimum number of moves, or -1 if impossible (also -1 if the start or end is a wall). A 1x1 open grid needs 0 moves. Example: `3 3` / `...` / `.#.` / `...` prints `4`.",
+      "starter": "#include <iostream>\n#include <vector>\n#include <string>\n#include <queue>\nusing namespace std;\n\nint main() {\n    int R, C;\n    cin >> R >> C;\n    vector<string> g(R);\n    for (auto& row : g) cin >> row;\n    // BFS from (0,0); print distance to (R-1,C-1) or -1\n    return 0;\n}\n",
+      "hints": [
+        "Equal cost per move and 'fewest moves' - which graph traversal from this phase gives shortest paths?",
+        "BFS with a queue of (row, col) and a dist grid initialised to -1. For each popped cell, try the 4 neighbours that are inside the grid, open and unvisited.",
+        "Check g[0][0] and g[R-1][C-1] are '.', set dist[0][0]=0, push it; neighbour gets dist+1. Use dr[]={1,-1,0,0}, dc[]={0,0,1,-1}. Print dist[R-1][C-1] (still -1 if unreachable)."
+      ],
+      "tests": [
+        {"name": "open with wall", "input": "3 3\n...\n.#.\n...\n", "expected": "4"},
+        {"name": "blocked", "input": "2 2\n.#\n#.\n", "expected": "-1"},
+        {"name": "single cell", "input": "1 1\n.\n", "expected": "0"},
+        {"name": "detour", "input": "3 4\n.#..\n.#.#\n....\n", "expected": "5"},
+        {"name": "start is wall", "input": "2 2\n#.\n..\n", "expected": "-1"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\n#include <string>\n#include <queue>\nusing namespace std;\n\nint main() {\n    int R, C;\n    cin >> R >> C;\n    vector<string> g(R);\n    for (auto& row : g) cin >> row;\n    if (g[0][0] == '#' || g[R - 1][C - 1] == '#') { cout << -1 << endl; return 0; }\n    vector<vector<int>> dist(R, vector<int>(C, -1));\n    queue<pair<int,int>> q;\n    dist[0][0] = 0;\n    q.push({0, 0});\n    int dr[] = {1, -1, 0, 0}, dc[] = {0, 0, 1, -1};\n    while (!q.empty()) {\n        auto [r, c] = q.front();\n        q.pop();\n        for (int k = 0; k < 4; k++) {\n            int nr = r + dr[k], nc = c + dc[k];\n            if (nr < 0 || nc < 0 || nr >= R || nc >= C) continue;\n            if (g[nr][nc] == '#' || dist[nr][nc] != -1) continue;\n            dist[nr][nc] = dist[r][c] + 1;\n            q.push({nr, nc});\n        }\n    }\n    cout << dist[R - 1][C - 1] << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

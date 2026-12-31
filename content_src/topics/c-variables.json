@@ -1,0 +1,53 @@
+{
+  "id": "c-variables",
+  "hook": "Every app you use - WhatsApp, UPI, games - is just variables holding data and code changing them. Today you learn the boxes that hold everything.",
+  "lesson": [
+    {
+      "heading": "A variable is a labelled box",
+      "text": "A variable has a type (what kind of data), a name, and a value. `int` holds whole numbers, `double` holds decimals, `char` holds one character. The type decides how much memory the box takes.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int runs = 45;\n    double average = 45.5;\n    char grade = 'A';\n    printf(\"%d %.1f %c\\n\", runs, average, grade);\n    return 0;\n}"
+    },
+    {
+      "heading": "Integer division throws away the fraction",
+      "text": "In C, 7 / 2 is 3, not 3.5, because both sides are integers. If you want 3.5, at least one side must be a double: 7 / 2.0.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"%d %.1f\\n\", 7 / 2, 7 / 2.0);\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {"q": "What does `printf(\"%d\", 9 / 4);` print?", "options": ["2.25", "2", "3", "2.0"], "answer": 1, "why": "Both operands are int, so the result is int division: 9 / 4 = 2, remainder dropped."},
+    {"q": "Which type is best for storing a price like 99.95?", "options": ["int", "char", "double", "void"], "answer": 2, "why": "double stores numbers with decimals; int would drop the .95."},
+    {"q": "What is the value of `x` after `int x = 10; x = x + 5;`?", "options": ["10", "5", "15", "It is an error"], "answer": 2, "why": "The right side is evaluated first (10 + 5), then stored back into x."}
+  ],
+  "predict": [
+    {"language": "c", "code": "#include <stdio.h>\n\nint main(void) {\n    int a = 7, b = 2;\n    printf(\"%d %d\\n\", a / b, a % b);\n    return 0;\n}", "output": "3 1", "why": "7 / 2 = 3 and 7 % 2 = 1 (the remainder)."}
+  ],
+  "bug": {
+    "title": "The average that lost its decimals",
+    "language": "c",
+    "symptom": "The program should print 2.5 but prints 2.0",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    int total = 5, count = 2;\n    double avg = total / count;\n    printf(\"%.1f\\n\", avg);\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nint main(void) {\n    int total = 5, count = 2;\n    double avg = (double)total / count;\n    printf(\"%.1f\\n\", avg);\n    return 0;\n}",
+    "expected_output": "2.5",
+    "explanation": "total / count is integer division (2) and only then converted to double. Cast one operand first: (double)total / count."
+  },
+  "exercises": [
+    {
+      "id": "c-avg",
+      "title": "Average of two numbers",
+      "language": "c",
+      "prompt": "Read two integers and print their average with exactly one decimal place. Example: input `5 2` prints `3.5`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    // print the average with one decimal place\n    return 0;\n}\n",
+      "hints": [
+        "What type should the average be, if 3.5 is a valid answer?",
+        "Integer / integer drops the decimals. Make one side a double before dividing.",
+        "Try: printf(\"%.1f\\n\", (a + b) / 2.0);"
+      ],
+      "tests": [
+        {"name": "half", "input": "5 2\n", "expected": "3.5"},
+        {"name": "whole", "input": "4 6\n", "expected": "5.0"},
+        {"name": "negative", "input": "-3 2\n", "expected": "-0.5"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    printf(\"%.1f\\n\", (a + b) / 2.0);\n    return 0;\n}\n"
+    }
+  ]
+}

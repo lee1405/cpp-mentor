@@ -1,0 +1,95 @@
+{
+  "id": "sys-memory-model",
+  "hook": "\"Where does this variable actually live?\" is a favourite placement-interview question, and it's also the key to understanding every crash you'll ever debug at 2 AM.",
+  "lesson": [
+    {
+      "heading": "Your program's four neighbourhoods",
+      "text": "Think of memory as a city with four areas. **Code** holds your compiled instructions. **Static/global** holds things that live the whole program. The **stack** holds local variables, neatly and automatically. The **heap** is a big warehouse where you rent space yourself. Knowing which area a variable lives in tells you how long it lives and who cleans it up."
+    },
+    {
+      "heading": "The stack: a pile of plates",
+      "text": "Each function call puts a new 'plate' (a stack frame) on top holding its locals. When the function returns, that plate is removed and the locals are gone. It's super fast and automatic, but small (usually a few MB) and short-lived. Mistake: returning a pointer to a local - the plate is already gone.",
+      "code": "int square(int x) {\n    int result = x * x;   // lives on square's stack frame\n    return result;        // value is copied out: safe\n}\n// int* bad() { int n = 5; return &n; }  // n dies when bad() returns!"
+    },
+    {
+      "heading": "The heap: you rent it, you return it",
+      "text": "`new` rents memory from the heap and gives you its address; it stays until you call `delete`. Perfect for data whose size is only known at runtime or that must outlive a function. The price: forget `delete` and you leak memory; delete twice and you crash. (Modern C++ uses smart pointers to automate this - coming soon.)",
+      "code": "int n = 4;\nint* scores = new int[n];   // heap array, size chosen at runtime\nfor (int i = 0; i < n; i++) scores[i] = i * 10;\ndelete[] scores;            // give it back, with [] for arrays\nscores = nullptr;           // avoid a dangling pointer",
+      "display_only": false
+    },
+    {
+      "heading": "Static and global memory",
+      "text": "Globals and `static` variables are created before `main` and live until the program ends. They start at zero if you don't initialise them. A `static` local is a global in disguise: only visible inside its function, but it remembers its value between calls - handy for counters, risky for hidden state.",
+      "code": "int total = 0;            // global: static storage, starts at 0\n\nint nextId() {\n    static int id = 0;    // initialised once, survives between calls\n    return ++id;\n}"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Where does the local variable `int x = 5;` inside `main` live?",
+      "options": ["The heap", "The stack", "The code segment", "Static memory"],
+      "answer": 1,
+      "why": "Ordinary locals live in the function's stack frame. It is easy to think 'everything big goes on the heap', but the heap only holds memory you explicitly request with `new`/`malloc`."
+    },
+    {
+      "q": "What happens to a `static int count = 0;` declared inside a function when the function returns?",
+      "options": ["It is destroyed and recreated at the next call", "It keeps its value for the next call", "It moves to the heap", "It becomes uninitialised"],
+      "answer": 1,
+      "why": "Static locals live in static storage for the whole program and are initialised only once. Ordinary locals are the ones destroyed on return; 'static' is exactly what changes that."
+    },
+    {
+      "q": "You wrote `int* p = new int[100];` and never used `delete[]`. What is this?",
+      "options": ["A stack overflow", "A memory leak", "A segmentation fault guaranteed on exit", "Nothing - the stack cleans it up"],
+      "answer": 1,
+      "why": "Heap memory is never freed automatically; the pointer `p` (on the stack) vanishes but the 100 ints stay rented. It won't usually crash, which is why leaks are sneaky."
+    },
+    {
+      "q": "Why is `int* f() { int n = 7; return &n; }` a bug?",
+      "options": ["You can't take the address of a variable", "n's stack frame is gone after f returns, so the pointer dangles", "int* can't be returned", "n is stored on the heap and must be deleted"],
+      "answer": 1,
+      "why": "The address is legal to take, but `n` lives on f's stack frame, which is popped on return. The pointer then points at dead space. It is not on the heap, so no delete is involved."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n\nint nextId() {\n    static int id = 100;\n    id++;\n    return id;\n}\n\nint main() {\n    int a = nextId();\n    int b = nextId();\n    int c = nextId();\n    std::cout << a << \" \" << b << \" \" << c << \"\\n\";\n    return 0;\n}",
+      "output": "101 102 103",
+      "why": "`id = 100` runs only once. The static keeps its value, so each call increments from where the last one stopped."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n\nint main() {\n    int a = 5;\n    int b = a;\n    b = 9;\n\n    int* p = new int(5);\n    int* q = p;\n    *q = 9;\n\n    std::cout << a << \" \" << *p << \"\\n\";\n    delete p;\n    return 0;\n}",
+      "output": "5 9",
+      "why": "`b = a` copies the value, so changing b leaves a alone. `q = p` copies the address, so both point at the same heap int and writing via q changes what p sees."
+    }
+  ],
+  "bug": {
+    "title": "The ticket counter that keeps forgetting",
+    "language": "cpp",
+    "symptom": "Three tickets are issued but every ticket is numbered 1. Expected: 1 2 3.",
+    "code": "#include <iostream>\n\nint nextTicket() {\n    int ticket = 0;\n    ticket++;\n    return ticket;\n}\n\nint main() {\n    for (int i = 0; i < 3; i++) {\n        std::cout << nextTicket() << \" \";\n    }\n    std::cout << \"\\n\";\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n\nint nextTicket() {\n    static int ticket = 0;\n    ticket++;\n    return ticket;\n}\n\nint main() {\n    for (int i = 0; i < 3; i++) {\n        std::cout << nextTicket() << \" \";\n    }\n    std::cout << \"\\n\";\n    return 0;\n}",
+    "expected_output": "1 2 3",
+    "explanation": "`ticket` is a stack local: it is created as 0 on every call and destroyed on return. Making it `static` moves it to static storage so it persists between calls."
+  },
+  "exercises": [
+    {
+      "id": "sys-memory-model-reverse",
+      "title": "Reverse on the heap",
+      "language": "cpp",
+      "prompt": "Read n, then n integers. Allocate an array of exactly n ints on the heap with `new[]`, store the numbers, and print them in reverse order separated by single spaces. Free the memory with `delete[]`. Example: `3` then `1 2 3` prints `3 2 1`.",
+      "starter": "#include <iostream>\n\nint main() {\n    int n;\n    std::cin >> n;\n    // allocate, read, print reversed, delete\n    return 0;\n}\n",
+      "hints": [
+        "A size known only at runtime means you can't use a plain array in standard C++; ask the heap with new.",
+        "int* a = new int[n]; then read a[i] in a loop, then loop i from n-1 down to 0.",
+        "Print a space before every element except the first, and finish with delete[] a;"
+      ],
+      "tests": [
+        {"name": "three", "input": "3\n1 2 3\n", "expected": "3 2 1"},
+        {"name": "single", "input": "1\n42\n", "expected": "42"},
+        {"name": "five", "input": "5\n10 20 30 40 50\n", "expected": "50 40 30 20 10"}
+      ],
+      "reference_solution": "#include <iostream>\n\nint main() {\n    int n;\n    std::cin >> n;\n    int* a = new int[n];\n    for (int i = 0; i < n; i++) std::cin >> a[i];\n    for (int i = n - 1; i >= 0; i--) {\n        std::cout << a[i];\n        if (i > 0) std::cout << \" \";\n    }\n    std::cout << \"\\n\";\n    delete[] a;\n    return 0;\n}\n"
+    }
+  ]
+}

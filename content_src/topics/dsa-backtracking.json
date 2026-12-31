@@ -1,0 +1,115 @@
+{
+  "id": "dsa-backtracking",
+  "hook": "Sudoku solvers, maze runners and 'generate all valid passwords' are all the same trick: try something, and if it goes wrong, undo it and try the next thing. It is a favourite of Amazon and Microsoft interviews.",
+  "lesson": [
+    {
+      "heading": "Choose, explore, un-choose",
+      "text": "Imagine walking a maze with chalk. At every fork you pick a path and mark it (choose), walk on (explore), and when you hit a dead end or finish, you rub the mark off and come back (un-choose) to try the next path. Backtracking is exactly that, written as recursion. The un-choose line is the one beginners forget."
+    },
+    {
+      "heading": "The template: subsets",
+      "text": "For each item there are two choices: take it or skip it. The recursion index says 'which item am I deciding?'. Base case: all items decided - print the answer. Using a shared `cur` vector, we `push_back`, recurse, then `pop_back` to restore the state for the next branch. With n items there are 2^n subsets, so this is O(2^n) - fine for n up to ~20.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvoid go(int i, const vector<int>& a, vector<int>& cur) {\n    if (i == (int)a.size()) {\n        for (int x : cur) cout << x << ' ';\n        cout << endl;\n        return;\n    }\n    cur.push_back(a[i]);   // choose\n    go(i + 1, a, cur);     // explore\n    cur.pop_back();        // un-choose\n    go(i + 1, a, cur);     // skip it\n}\n\nint main() {\n    vector<int> a = {1, 2}, cur;\n    go(0, a, cur);\n}"
+    },
+    {
+      "heading": "N-Queens: placing with rules",
+      "text": "Place n queens on an n x n board so none attack each other. Go row by row; in each row try every column. A queen is safe if its column and both diagonals are free. Cells on one diagonal share `r + c`; on the other diagonal they share `r - c`. Mark them when you place, unmark when you backtrack. This is much smaller than trying all placements because rows are handled one at a time.",
+      "code": "#include <iostream>\nusing namespace std;\n\nint n, cnt;\nbool col[20], d1[40], d2[40];\n\nvoid place(int r) {\n    if (r == n) { cnt++; return; }\n    for (int c = 0; c < n; c++) {\n        if (col[c] || d1[r + c] || d2[r - c + n]) continue;\n        col[c] = d1[r + c] = d2[r - c + n] = true;\n        place(r + 1);\n        col[c] = d1[r + c] = d2[r - c + n] = false;\n    }\n}\n\nint main() {\n    n = 6;\n    place(0);\n    cout << cnt << endl;\n}"
+    },
+    {
+      "heading": "Pruning: don't walk into dead ends",
+      "text": "Pruning means abandoning a branch the moment it cannot possibly succeed. The `continue` in N-Queens prunes any unsafe square - that is why 8-queens checks a few thousand placements, not 16 million. Other examples: stop when a running sum already exceeds the target (for positive numbers), or when the remaining items cannot reach it. Pruning does not change the worst-case bound, but often makes it fast in practice."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In backtracking, what does the 'un-choose' step do?",
+      "options": ["Deletes the recursion", "Restores shared state so the next branch starts clean", "Returns the final answer", "Sorts the choices"],
+      "answer": 1,
+      "why": "The shared `cur`/`used`/board is reused by every branch. If you do not undo your choice, the next branch inherits stale data. It is not about the answer - the return value is separate."
+    },
+    {
+      "q": "How many subsets does a set of 5 distinct items have (including the empty set)?",
+      "options": ["5", "10", "25", "32"],
+      "answer": 3,
+      "why": "Each item is either in or out: 2 x 2 x 2 x 2 x 2 = 2^5 = 32. People answer 25 by mixing up 2^5 with 5^2."
+    },
+    {
+      "q": "Why does N-Queens work row by row instead of trying any square for each queen?",
+      "options": ["It looks neater", "Two queens can never share a row, so one queen per row is forced - it removes huge amounts of useless search", "C++ requires it", "Queens only attack diagonally"],
+      "answer": 1,
+      "why": "Queens also attack along rows and columns (not only diagonals). Since each row holds exactly one queen, going row by row bakes that rule into the structure and shrinks the search space dramatically."
+    },
+    {
+      "q": "What is pruning?",
+      "options": ["Removing duplicate answers at the end", "Cutting off a branch as soon as it cannot lead to a valid solution", "Making the recursion iterative", "Deleting unused variables"],
+      "answer": 1,
+      "why": "Pruning happens during the search, before exploring deeper. Filtering results at the end saves no time at all - all the useless work has already been done."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvoid go(int i, vector<int>& cur) {\n    if (i == 2) {\n        cout << '{';\n        for (size_t k = 0; k < cur.size(); k++) cout << (k ? \" \" : \"\") << cur[k];\n        cout << '}' << endl;\n        return;\n    }\n    cur.push_back(i + 1);\n    go(i + 1, cur);\n    cur.pop_back();\n    go(i + 1, cur);\n}\n\nint main() {\n    vector<int> cur;\n    go(0, cur);\n}",
+      "output": "{1 2}\n{1}\n{2}\n{}",
+      "why": "Branches are explored 'take' first, then 'skip'. Take 1 -> take 2 gives {1 2}; take 1 -> skip 2 gives {1}; skip 1 -> take 2 gives {2}; skip both gives {}. The pop_back is what makes {2} not contain a leftover 1."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\nusing namespace std;\n\nint n, cnt;\nbool c[20], d1[40], d2[40];\n\nvoid go(int r) {\n    if (r == n) { cnt++; return; }\n    for (int j = 0; j < n; j++) {\n        if (c[j] || d1[r + j] || d2[r - j + n]) continue;\n        c[j] = d1[r + j] = d2[r - j + n] = true;\n        go(r + 1);\n        c[j] = d1[r + j] = d2[r - j + n] = false;\n    }\n}\n\nint main() {\n    for (n = 4; n <= 6; n++) { cnt = 0; go(0); cout << cnt << ' '; }\n    cout << endl;\n}",
+      "output": "2 10 4",
+      "why": "The number of N-Queens solutions is not monotone: 4 -> 2, 5 -> 10, 6 -> 4 (then 7 -> 40, 8 -> 92). Bigger boards are not always easier to satisfy."
+    }
+  ],
+  "bug": {
+    "title": "Permutations that stop after one",
+    "language": "cpp",
+    "symptom": "Printing all permutations of {1, 2, 3} should give 6 lines but prints only `1 2 3`.",
+    "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<int> a = {1, 2, 3}, cur;\nbool used[3];\n\nvoid go() {\n    if (cur.size() == a.size()) {\n        for (int x : cur) cout << x << ' ';\n        cout << endl;\n        return;\n    }\n    for (int i = 0; i < 3; i++) {\n        if (used[i]) continue;\n        used[i] = true;\n        cur.push_back(a[i]);\n        go();\n        cur.pop_back();\n    }\n}\n\nint main() {\n    go();\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<int> a = {1, 2, 3}, cur;\nbool used[3];\n\nvoid go() {\n    if (cur.size() == a.size()) {\n        for (int x : cur) cout << x << ' ';\n        cout << endl;\n        return;\n    }\n    for (int i = 0; i < 3; i++) {\n        if (used[i]) continue;\n        used[i] = true;\n        cur.push_back(a[i]);\n        go();\n        cur.pop_back();\n        used[i] = false;\n    }\n}\n\nint main() {\n    go();\n}",
+    "expected_output": "1 2 3 \n1 3 2 \n2 1 3 \n2 3 1 \n3 1 2 \n3 2 1 ",
+    "explanation": "The code pops the value from `cur` but never clears `used[i]`. After the first full permutation, every item is still marked as used, so no other branch can pick anything. Every choice you make must be undone: `used[i] = false;` goes right after `cur.pop_back();`."
+  },
+  "exercises": [
+    {
+      "id": "dsa-backtracking-1",
+      "title": "Count subsets with a given sum",
+      "language": "cpp",
+      "prompt": "Read `n target` and then n positive integers. Count the subsets (by position - equal values at different positions count separately, and the empty subset counts only if target is 0) whose sum equals target. Print the count. Example: `4 5` / `1 2 3 4` prints `2` (the subsets {1,4} and {2,3}). Use include/exclude recursion and prune when the sum exceeds target.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\n// Write a recursive function here.\n\nint main() {\n    int n, target;\n    cin >> n >> target;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    // print the number of subsets summing to target\n    return 0;\n}\n",
+      "hints": [
+        "For each index you decide: take a[i] or skip it. What are the base case and the thing you need to carry along?",
+        "Carry the index i and the remaining sum. At i == n, return 1 if remaining == 0 else 0. Since all numbers are positive, if remaining < 0 you can stop immediately (pruning).",
+        "int go(int i,int rem){ if(rem<0) return 0; if(i==n) return rem==0; return go(i+1,rem-a[i]) + go(i+1,rem); }"
+      ],
+      "tests": [
+        {"name": "example", "input": "4 5\n1 2 3 4\n", "expected": "2"},
+        {"name": "target zero", "input": "3 0\n1 2 3\n", "expected": "1"},
+        {"name": "impossible", "input": "3 10\n1 2 3\n", "expected": "0"},
+        {"name": "equal values", "input": "3 5\n5 5 5\n", "expected": "3"},
+        {"name": "everything", "input": "4 10\n1 2 3 4\n", "expected": "1"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint n;\nvector<int> a;\n\nint go(int i, int rem) {\n    if (rem < 0) return 0;\n    if (i == n) return rem == 0;\n    return go(i + 1, rem - a[i]) + go(i + 1, rem);\n}\n\nint main() {\n    int target;\n    cin >> n >> target;\n    a.resize(n);\n    for (int& x : a) cin >> x;\n    cout << go(0, target) << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "dsa-backtracking-2",
+      "title": "N-Queens solution counter",
+      "language": "cpp",
+      "prompt": "Read n (1 <= n <= 9) and print how many different ways n queens can be placed on an n x n board so that no two attack each other. Examples: `4` prints `2`, `8` prints `92`.",
+      "starter": "#include <iostream>\nusing namespace std;\n\n// Write the recursive row-by-row search here.\n\nint main() {\n    int n;\n    cin >> n;\n    // print the number of solutions\n    return 0;\n}\n",
+      "hints": [
+        "Place one queen per row. For row r, try every column c and ask: is this square attacked?",
+        "Track used columns plus two diagonal arrays: index r + c for one diagonal and r - c + n for the other. Mark when placing, unmark after the recursive call.",
+        "void place(int r){ if(r==n){cnt++;return;} for(c...){ if(col[c]||d1[r+c]||d2[r-c+n]) continue; mark; place(r+1); unmark; } }"
+      ],
+      "tests": [
+        {"name": "one", "input": "1\n", "expected": "1"},
+        {"name": "no solution", "input": "3\n", "expected": "0"},
+        {"name": "four", "input": "4\n", "expected": "2"},
+        {"name": "six", "input": "6\n", "expected": "4"},
+        {"name": "eight", "input": "8\n", "expected": "92"}
+      ],
+      "reference_solution": "#include <iostream>\nusing namespace std;\n\nint n, cnt;\nbool col[20], d1[40], d2[40];\n\nvoid place(int r) {\n    if (r == n) { cnt++; return; }\n    for (int c = 0; c < n; c++) {\n        if (col[c] || d1[r + c] || d2[r - c + n]) continue;\n        col[c] = d1[r + c] = d2[r - c + n] = true;\n        place(r + 1);\n        col[c] = d1[r + c] = d2[r - c + n] = false;\n    }\n}\n\nint main() {\n    cin >> n;\n    place(0);\n    cout << cnt << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

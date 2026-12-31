@@ -1,0 +1,94 @@
+{
+  "id": "c-setup",
+  "hook": "Every placement-season coder starts with the same ritual: type a tiny program, hit run, and watch the screen say hello. Let's get you there, and peek at what the machine actually does in between.",
+  "lesson": [
+    {
+      "heading": "What you need: a compiler and an editor",
+      "text": "Your computer can't read C. A compiler (like `gcc`) translates your text into machine code. An editor (VS Code, Notepad++) is just where you type. On Windows install MSYS2/MinGW, on Linux `sudo apt install gcc`, on macOS run `xcode-select --install`. Then `gcc --version` in a terminal should answer. This site also runs code in your browser, so you can start right now."
+    },
+    {
+      "heading": "Your first program, line by line",
+      "text": "`#include <stdio.h>` borrows the toolbox that contains `printf`. `main` is where every C program starts. `printf` prints text; `\\n` means 'new line'. `return 0;` tells the OS 'all went fine'. Every statement ends with a semicolon.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"Hello, World!\\n\");\n    return 0;\n}"
+    },
+    {
+      "heading": "Compile, link, run",
+      "text": "Think of cooking: your `.c` file is the recipe, the compiler turns it into an object file (checking grammar as it goes), and the linker attaches ready-made parts like `printf` to produce one executable. Then you run it. In a terminal: `gcc hello.c -o hello` then `./hello`. Edit the code? Compile again - the old executable doesn't change by itself."
+    },
+    {
+      "heading": "Reading error messages without panic",
+      "text": "A compile error is the compiler being helpful, not rude. Read the first error only; it often causes the rest. It tells you the file and line number. The classic beginner slip is a missing `;`, and the error often points at the line AFTER the real problem. Fix one error, recompile, repeat.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"Fix me one error at a time\\n\");\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which step checks your C syntax and turns it into machine code?",
+      "options": ["Linking", "Compiling", "Running", "Editing"],
+      "answer": 1,
+      "why": "The compiler does the translation and syntax checking. Linking comes after and only joins the pieces (like printf's code) together, so it isn't where grammar errors are found."
+    },
+    {
+      "q": "You change a line in hello.c but forget to recompile, then run ./hello. What happens?",
+      "options": ["The new behaviour appears automatically", "The old behaviour runs", "A compile error", "The program is deleted"],
+      "answer": 1,
+      "why": "The executable is a separate file built from your source at compile time. Saving the .c file doesn't rebuild it, so you still get the old program."
+    },
+    {
+      "q": "What does `#include <stdio.h>` do?",
+      "options": ["Runs the program", "Makes the program faster", "Brings in declarations for printf and scanf", "Saves the file"],
+      "answer": 2,
+      "why": "It pastes in the declarations of standard input/output functions so the compiler knows what printf is. It has nothing to do with speed or running."
+    },
+    {
+      "q": "In `printf(\"Hi\\n\");` what does `\\n` do?",
+      "options": ["Prints the letters \\n", "Ends the program", "Moves to a new line", "Prints a number"],
+      "answer": 2,
+      "why": "Backslash-n is an escape sequence meaning newline. It looks like two characters but is one special character, so it isn't printed literally."
+    }
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"Hi\");\n    printf(\" there\");\n    printf(\"!\\n\");\n    return 0;\n}",
+      "output": "Hi there!",
+      "why": "printf doesn't add a newline by itself, so the three pieces join on one line."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"%d\\n\", 2 + 3);\n    printf(\"2 + 3\\n\");\n    return 0;\n}",
+      "output": "5\n2 + 3",
+      "why": "Without quotes, 2 + 3 is evaluated and %d prints 5. Inside the quoted text it's just characters, printed as-is."
+    }
+  ],
+  "bug": {
+    "title": "The silent semicolon",
+    "language": "c",
+    "symptom": "The compiler refuses to build my hello world and complains about line 5.",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"Hello, World!\\n\")\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"Hello, World!\\n\");\n    return 0;\n}",
+    "expected_output": "Hello, World!",
+    "compile_error": true,
+    "explanation": "Every C statement must end with a semicolon. The compiler only notices when it reaches `return` on the next line, which is why the error points there instead of at the printf line."
+  },
+  "exercises": [
+    {
+      "id": "c-setup-1",
+      "title": "Welcome banner",
+      "language": "c",
+      "prompt": "Read one word (a first name) and print exactly: `Welcome to C, <name>!` Example: input `Riya` prints `Welcome to C, Riya!`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    char name[50];\n    scanf(\"%49s\", name);\n    // print the welcome line\n    return 0;\n}\n",
+      "hints": [
+        "A word stored in a char array is printed with the %s format.",
+        "Put %s inside the quoted text where the name should appear.",
+        "Try: printf(\"Welcome to C, %s!\\n\", name);"
+      ],
+      "tests": [
+        {"name": "riya", "input": "Riya\n", "expected": "Welcome to C, Riya!"},
+        {"name": "single letter", "input": "K\n", "expected": "Welcome to C, K!"},
+        {"name": "long name", "input": "Venkatasubramanian\n", "expected": "Welcome to C, Venkatasubramanian!"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    char name[50];\n    scanf(\"%49s\", name);\n    printf(\"Welcome to C, %s!\\n\", name);\n    return 0;\n}\n"
+    }
+  ]
+}

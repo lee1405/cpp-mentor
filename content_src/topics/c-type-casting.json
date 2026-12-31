@@ -1,0 +1,115 @@
+{
+  "id": "c-type-casting",
+  "hook": "A batsman scores 45 off 30 and the scoreboard says strike rate 100? Somewhere a type conversion ate the decimals. Learn when C converts types behind your back, and how to take control.",
+  "lesson": [
+    {
+      "heading": "Implicit conversion: C quietly upgrades",
+      "text": "When you mix types in one expression, C promotes the smaller one to match the bigger: `int` + `double` becomes `double`. A `char` is really a small integer, so `'A' + 1` is 66. Assigning a double to an int goes the other way and silently chops the decimals: `int x = 3.99;` stores 3 (truncation, not rounding).",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int x = 3.99;\n    double d = 7 + 0.5;\n    printf(\"%d %.1f\\n\", x, d);\n    return 0;\n}"
+    },
+    {
+      "heading": "Explicit cast: you decide",
+      "text": "Write the target type in brackets to force a conversion: `(double)total`. The cast applies to the value right next to it, so do it BEFORE the division. `(double)(a / b)` is too late: integer division already happened. `(double)a / b` is correct.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int runs = 45, balls = 30;\n    printf(\"%.1f\\n\", (double)runs / balls * 100);\n    return 0;\n}"
+    },
+    {
+      "heading": "sizeof: how big is the box?",
+      "text": "`sizeof` tells you how many bytes a type or variable occupies. `char` is always 1. On common systems `int` is 4 and `double` is 8, but C only guarantees minimums, so use `sizeof` rather than guessing. Print it with `%zu`.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"%zu %zu %zu\\n\", sizeof(char), sizeof(int), sizeof(double));\n    return 0;\n}"
+    },
+    {
+      "heading": "Overflow and precision loss",
+      "text": "Boxes are finite. An `unsigned char` holds 0 to 255; add one to 255 and it wraps to 0, like a car odometer rolling over. (Signed integer overflow is worse: it's undefined behaviour, so never rely on it.) Decimals also lose precision: `float` keeps about 7 digits, `double` about 15, and 0.1 can't be stored exactly in either.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    unsigned char c = 255;\n    c = c + 1;\n    printf(\"%d\\n\", c);\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What does `printf(\"%d\", (int)3.99);` print?",
+      "options": ["4", "3", "3.99", "3.0"],
+      "answer": 1,
+      "why": "Casting to int truncates toward zero, it doesn't round. 4 is the tempting answer from school-style rounding, but C simply drops the fractional part."
+    },
+    {
+      "q": "With `int a = 9, b = 2;` which expression gives 4.5?",
+      "options": ["(double)(a / b)", "a / b", "(double)a / b", "(int)a / b"],
+      "answer": 2,
+      "why": "The cast happens to a first, making the division a double division. In (double)(a / b) the integer division 9/2 = 4 is done first and 4 is then converted to 4.0 - too late."
+    },
+    {
+      "q": "What is the best way to find how many bytes an `int` uses on your machine?",
+      "options": ["Assume it is always 2", "sizeof(int)", "Count the digits", "(double)int"],
+      "answer": 1,
+      "why": "sizeof asks the compiler directly. The size of int varies between platforms, so hard-coding a number is a classic source of bugs."
+    },
+    {
+      "q": "An `unsigned char` holds 255 and you add 1. What does it hold now?",
+      "options": ["256", "255", "0", "-1"],
+      "answer": 2,
+      "why": "Unsigned types wrap around modulo 256 here, so 255 + 1 becomes 0. It can't store 256 because the box only has 8 bits."
+    }
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"%d %d\\n\", (int)2.9, (int)-2.9);\n    printf(\"%d %c\\n\", 'A' + 1, 'A' + 1);\n    return 0;\n}",
+      "output": "2 -2\n66 B",
+      "why": "Casting truncates toward zero, so -2.9 becomes -2 (not -3). 'A' is 65, so 'A' + 1 is the number 66; %c shows the same value as a character, B."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    unsigned char c = 250;\n    c += 10;\n    int a = 1, b = 3;\n    double r = a / b * 3.0;\n    printf(\"%d %.1f\\n\", c, r);\n    return 0;\n}",
+      "output": "4 0.0",
+      "why": "250 + 10 = 260, which wraps modulo 256 to 4. In a / b * 3.0, a / b is evaluated first as integer division (0), and only then multiplied by 3.0, giving 0.0."
+    }
+  ],
+  "bug": {
+    "title": "A cast in the wrong place",
+    "language": "c",
+    "symptom": "Marks 450 out of 500 should print 90.0 percent, but the program prints 0.0.",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    int marks = 450, total = 500;\n    double pct = (double)(marks / total * 100);\n    printf(\"%.1f\\n\", pct);\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nint main(void) {\n    int marks = 450, total = 500;\n    double pct = (double)marks / total * 100;\n    printf(\"%.1f\\n\", pct);\n    return 0;\n}",
+    "expected_output": "90.0",
+    "explanation": "Inside the brackets, 450 / 500 is integer division = 0, and the cast only converts that 0 to 0.0. Cast the operand, (double)marks, so the division itself happens in doubles."
+  },
+  "exercises": [
+    {
+      "id": "c-type-casting-1",
+      "title": "Strike rate",
+      "language": "c",
+      "prompt": "Read the runs scored and balls faced (two positive-or-zero integers, balls > 0). Print the strike rate, runs * 100 / balls, with exactly 2 decimals. Example: `45 30` prints `150.00`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    int runs, balls;\n    scanf(\"%d %d\", &runs, &balls);\n    // print the strike rate with 2 decimals\n    return 0;\n}\n",
+      "hints": [
+        "Strike rate is a decimal like 33.33, so the division must not be integer division.",
+        "Cast one operand to double BEFORE dividing, e.g. (double)runs.",
+        "Try: printf(\"%.2f\\n\", (double)runs * 100 / balls);"
+      ],
+      "tests": [
+        {"name": "fifty", "input": "45 30\n", "expected": "150.00"},
+        {"name": "repeating", "input": "1 3\n", "expected": "33.33"},
+        {"name": "duck", "input": "0 10\n", "expected": "0.00"},
+        {"name": "one ball", "input": "6 1\n", "expected": "600.00"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    int runs, balls;\n    scanf(\"%d %d\", &runs, &balls);\n    printf(\"%.2f\\n\", (double)runs * 100 / balls);\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-type-casting-2",
+      "title": "Secret letter shift",
+      "language": "c",
+      "prompt": "Read one letter. Print its ASCII code, a space, then the next character in ASCII order. Format: `<code> <next>`. Example: input `A` prints `65 B`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    char ch;\n    scanf(\" %c\", &ch);\n    // print code and the next character\n    return 0;\n}\n",
+      "hints": [
+        "A char is a small integer. Printing it with %d shows its code, with %c shows the letter.",
+        "ch + 1 is the next code; print it with %c to see the letter.",
+        "Try: printf(\"%d %c\\n\", ch, ch + 1);"
+      ],
+      "tests": [
+        {"name": "upper", "input": "A\n", "expected": "65 B"},
+        {"name": "lower", "input": "a\n", "expected": "97 b"},
+        {"name": "digit", "input": "0\n", "expected": "48 1"},
+        {"name": "near end", "input": "y\n", "expected": "121 z"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    char ch;\n    scanf(\" %c\", &ch);\n    printf(\"%d %c\\n\", ch, ch + 1);\n    return 0;\n}\n"
+    }
+  ]
+}

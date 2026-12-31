@@ -5,12 +5,13 @@ import * as gm from './gamify.js';
 export const MAX_ATTEMPTS = 3;
 
 export async function loadContent(base = './content/') {
-  const [curriculum, exercises] = await Promise.all([
+  const [curriculum, exercises, lessons] = await Promise.all([
     fetch(base + 'curriculum.json').then((r) => r.json()),
     fetch(base + 'exercises.json').then((r) => r.json()),
+    fetch(base + 'lessons.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
   ]);
   const bank = Object.fromEntries(exercises.exercises.map((e) => [e.id, e]));
-  return { curriculum, bank };
+  return { curriculum, bank, lessons };
 }
 
 export const allTopics = (curriculum) => curriculum.days.flatMap((d) => d.topics.map((t) => ({ ...t, day: d.day })));
@@ -89,4 +90,18 @@ export function recordAttempt(state, exercise, result, topic = null) {
   const messages = gm.onExerciseResult(state, status, prior + 1);
   if (topic) gm.scheduleReview(state, topic.id, status === 'passed');
   return { status, attemptNo: prior + 1, attemptsLeft: Math.max(0, MAX_ATTEMPTS - prior - 1), messages };
+}
+
+const PHASE_BADGES = { 'C Fundamentals': 'phase_1', 'C++ Core': 'phase_2' };
+
+export function awardPhaseBadges(state, curriculum) {
+  const msgs = [];
+  for (const [phase, key] of Object.entries(PHASE_BADGES)) {
+    const days = curriculum.days.filter((d) => d.phase === phase);
+    if (days.length && days.every((d) => d.topics.every((t) => topicDone(state, t)))) {
+      const m = gm.awardBadge(state, key);
+      if (m) msgs.push(m);
+    }
+  }
+  return msgs;
 }

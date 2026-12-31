@@ -1,0 +1,93 @@
+{
+  "id": "c-structs-functions",
+  "hook": "A fantasy-cricket app holds 11 players, each with a name and points, and has to find the captain pick in a flash. That's an array of structs plus a function or two - the backbone of almost every real program.",
+  "lesson": [
+    {
+      "heading": "Arrays of structs: a table",
+      "text": "An array of structs is a table: each element is one row, each member is a column. `team[2].runs` means 'row 2, column runs'. Loop over it just like any array. You can initialise the whole table in one go with nested braces.",
+      "code": "#include <stdio.h>\n\ntypedef struct {\n    char name[16];\n    int runs;\n} Player;\n\nint main(void) {\n    Player team[3] = {{\"Rohit\", 64}, {\"Gill\", 31}, {\"Iyer\", 88}};\n    int total = 0;\n    for (int i = 0; i < 3; i++) total += team[i].runs;\n    printf(\"%s scored %d, team total %d\\n\", team[2].name, team[2].runs, total);\n    return 0;\n}"
+    },
+    {
+      "heading": "Passing a struct: by value is a photocopy",
+      "text": "Like `int`, a struct passed to a function is COPIED. The function edits its private photocopy and your original stays unchanged. Copying is also wasteful for big structs. To let a function change the original (or avoid the copy), pass its address: a pointer to the struct.",
+      "code": "#include <stdio.h>\n\ntypedef struct { int runs; } Score;\n\nvoid bump_copy(Score s)  { s.runs += 10; }\nvoid bump_real(Score *s) { s->runs += 10; }\n\nint main(void) {\n    Score a = {50};\n    bump_copy(a);\n    printf(\"%d\\n\", a.runs);\n    bump_real(&a);\n    printf(\"%d\\n\", a.runs);\n    return 0;\n}"
+    },
+    {
+      "heading": "Structs and pointers: the arrow",
+      "text": "With a pointer `p` to a struct, `(*p).runs` works but is ugly, so C gives you `p->runs`. Rule: variable uses `.`, pointer uses `->`. Functions can also return a pointer into your array - handy for 'find the best one'. Use `const` on a pointer parameter to promise 'I only read this'.",
+      "code": "#include <stdio.h>\n\ntypedef struct { char name[16]; int runs; } Player;\n\nconst Player *best(const Player *t, int n) {\n    const Player *top = &t[0];\n    for (int i = 1; i < n; i++)\n        if (t[i].runs > top->runs) top = &t[i];\n    return top;\n}\n\nint main(void) {\n    Player t[3] = {{\"A\", 10}, {\"B\", 70}, {\"C\", 30}};\n    const Player *b = best(t, 3);\n    printf(\"%s %d\\n\", b->name, b->runs);\n    return 0;\n}"
+    },
+    {
+      "heading": "Common mistake",
+      "text": "Writing a function that 'updates' a struct but takes it by value. It compiles, runs, and silently changes nothing. Whenever a function must modify the caller's data, the parameter should be a pointer, and the call should use `&`. Also: never return a pointer to a function's local variable - it dies when the function ends."
+    }
+  ],
+  "quiz": [
+    {"q": "A function `void f(Player p)` does `p.runs = 0;`. What happens to the caller's struct?", "options": ["runs becomes 0", "Nothing - p is a copy", "Compile error", "It becomes NULL"], "answer": 1, "why": "Structs are passed by value, so f edits its own copy. People expect it to behave like arrays (which decay to pointers), but structs don't."},
+    {"q": "`Player *p = &team[1];` Which expression reads the runs?", "options": ["p.runs", "p->runs", "&p.runs", "p[runs]"], "answer": 1, "why": "p is a pointer, so use ->. The dot operator needs an actual struct, not a pointer to one."},
+    {"q": "What does `team[2].runs` mean?", "options": ["Third element's runs member", "Second element's runs member", "The runs of every element", "Index 2 of the string runs"], "answer": 0, "why": "Indexing starts at 0, so team[2] is the third row. Then `.runs` picks that row's member."},
+    {"q": "Why might you pass `const Player *` instead of `Player` to a read-only function?", "options": ["It avoids copying the whole struct and promises not to modify it", "const makes it run on the GPU", "Struct values cannot be passed at all", "It lets the function change the original"], "answer": 0, "why": "A pointer is tiny compared to a big struct, and const guarantees read-only access. The last option is exactly what const prevents."}
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\ntypedef struct { int x, y; } Point;\n\nint main(void) {\n    Point pts[3] = {{1, 2}, {3, 4}, {5, 6}};\n    Point *p = pts;\n    p++;\n    p->x *= 10;\n    (p + 1)->y += 1;\n    printf(\"%d %d %d\\n\", pts[1].x, pts[2].y, (int)(p - pts));\n    return 0;\n}",
+      "output": "30 7 1",
+      "why": "p++ moves to the next struct (pts[1]). p->x *= 10 makes 3 become 30. (p+1) is pts[2], so y goes 6 -> 7. p - pts counts elements between them: 1."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\ntypedef struct { int v; } Box;\n\nvoid set(Box b, Box *c) {\n    b.v = 100;\n    c->v = 200;\n}\n\nint main(void) {\n    Box a = {1}, b = {2};\n    set(a, &b);\n    printf(\"%d %d\\n\", a.v, b.v);\n    return 0;\n}",
+      "output": "1 200",
+      "why": "`a` went in by value (a photocopy changed), so a.v stays 1. `b` went in by address, so c->v = 200 changed the real b."
+    }
+  ],
+  "bug": {
+    "title": "The bonus that never arrived",
+    "language": "c",
+    "symptom": "Dhoni should get a 50-run bonus (expected 80) but the program prints 30.",
+    "code": "#include <stdio.h>\n\ntypedef struct {\n    char name[20];\n    int runs;\n} Player;\n\nvoid add_bonus(Player p) {\n    p.runs += 50;\n}\n\nint main(void) {\n    Player p = {\"Dhoni\", 30};\n    add_bonus(p);\n    printf(\"%s %d\\n\", p.name, p.runs);\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\ntypedef struct {\n    char name[20];\n    int runs;\n} Player;\n\nvoid add_bonus(Player *p) {\n    p->runs += 50;\n}\n\nint main(void) {\n    Player p = {\"Dhoni\", 30};\n    add_bonus(&p);\n    printf(\"%s %d\\n\", p.name, p.runs);\n    return 0;\n}",
+    "expected_output": "Dhoni 80",
+    "explanation": "add_bonus received a copy of the struct, added 50 to the copy, and threw it away. Take a `Player *`, call with `&p`, and use `->` so the change lands on the original."
+  },
+  "exercises": [
+    {
+      "id": "c-structs-functions-1",
+      "title": "Class topper finder",
+      "language": "c",
+      "prompt": "Read `n` (1 <= n <= 50), then `n` lines of `name marks`. Store them in an array of structs. Write a function that takes the array and n and returns a pointer to the student with the highest marks (the FIRST one if tied). Print `Topper: <name> (<marks>)` then `Above average: <k>` where k is how many students scored strictly more than the class average. Example: `Asha 80`, `Ravi 60`, `Meena 90` -> `Topper: Meena (90)` and `Above average: 2`.",
+      "starter": "#include <stdio.h>\n\ntypedef struct {\n    char name[20];\n    int marks;\n} Student;\n\n// write: const Student *find_topper(const Student *s, int n)\n\nint main(void) {\n    Student s[50];\n    int n;\n    scanf(\"%d\", &n);\n    // read the students, call find_topper, print the two lines\n    return 0;\n}\n",
+      "hints": [
+        "Read each student with scanf(\"%19s %d\", s[i].name, &s[i].marks). The name array needs no &.",
+        "find_topper: start with top = &s[0]; for i from 1, if s[i].marks > top->marks then top = &s[i]. Return top.",
+        "Above-average without floats: count students where s[i].marks * n > sum. Then printf(\"Topper: %s (%d)\\n\", t->name, t->marks);"
+      ],
+      "tests": [
+        {"name": "basic", "input": "3\nAsha 80\nRavi 60\nMeena 90\n", "expected": "Topper: Meena (90)\nAbove average: 2"},
+        {"name": "tie first wins", "input": "3\nKabir 70\nZoya 70\nIsha 50\n", "expected": "Topper: Kabir (70)\nAbove average: 2"},
+        {"name": "single student", "input": "1\nNeha 99\n", "expected": "Topper: Neha (99)\nAbove average: 0"},
+        {"name": "everyone equal", "input": "2\nA 10\nB 10\n", "expected": "Topper: A (10)\nAbove average: 0"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\ntypedef struct {\n    char name[20];\n    int marks;\n} Student;\n\nconst Student *find_topper(const Student *s, int n) {\n    const Student *top = &s[0];\n    for (int i = 1; i < n; i++)\n        if (s[i].marks > top->marks) top = &s[i];\n    return top;\n}\n\nint main(void) {\n    Student s[50];\n    int n, sum = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%19s %d\", s[i].name, &s[i].marks);\n        sum += s[i].marks;\n    }\n    const Student *t = find_topper(s, n);\n    int above = 0;\n    for (int i = 0; i < n; i++)\n        if (s[i].marks * n > sum) above++;\n    printf(\"Topper: %s (%d)\\n\", t->name, t->marks);\n    printf(\"Above average: %d\\n\", above);\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-structs-functions-2",
+      "title": "UPI wallet updater",
+      "language": "c",
+      "prompt": "Define `Wallet` with `name` and `balance` (int, rupees). Write `int pay(Wallet *w, int amount)` that deducts the amount and returns 1 if balance was enough, otherwise leaves the balance alone and returns 0. Read the name and starting balance on the first line, then an integer `k`, then `k` payment amounts. For each print `Paid <amount>` or `Declined <amount>`. Finally print `<name> has <balance> left`. Example: `Aman 100`, k=3, `30 80 50` prints Paid 30, Declined 80, Paid 50, then `Aman has 20 left`.",
+      "starter": "#include <stdio.h>\n\ntypedef struct {\n    char name[20];\n    int balance;\n} Wallet;\n\n// write int pay(Wallet *w, int amount)\n\nint main(void) {\n    Wallet w;\n    int k;\n    scanf(\"%19s %d %d\", w.name, &w.balance, &k);\n    // read k amounts, call pay, print results\n    return 0;\n}\n",
+      "hints": [
+        "pay takes a pointer so the real wallet changes. Inside, use w->balance.",
+        "if (w->balance >= amount) { w->balance -= amount; return 1; } return 0;",
+        "In main: if (pay(&w, amt)) printf(\"Paid %d\\n\", amt); else printf(\"Declined %d\\n\", amt);"
+      ],
+      "tests": [
+        {"name": "mixed", "input": "Aman 100 3\n30 80 50\n", "expected": "Paid 30\nDeclined 80\nPaid 50\nAman has 20 left"},
+        {"name": "exact balance", "input": "Zoya 50 1\n50\n", "expected": "Paid 50\nZoya has 0 left"},
+        {"name": "no payments", "input": "Ravi 10 0\n", "expected": "Ravi has 10 left"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\ntypedef struct {\n    char name[20];\n    int balance;\n} Wallet;\n\nint pay(Wallet *w, int amount) {\n    if (w->balance >= amount) {\n        w->balance -= amount;\n        return 1;\n    }\n    return 0;\n}\n\nint main(void) {\n    Wallet w;\n    int k;\n    scanf(\"%19s %d %d\", w.name, &w.balance, &k);\n    for (int i = 0; i < k; i++) {\n        int amt;\n        scanf(\"%d\", &amt);\n        if (pay(&w, amt)) printf(\"Paid %d\\n\", amt);\n        else printf(\"Declined %d\\n\", amt);\n    }\n    printf(\"%s has %d left\\n\", w.name, w.balance);\n    return 0;\n}\n"
+    }
+  ]
+}

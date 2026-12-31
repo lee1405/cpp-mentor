@@ -1,0 +1,64 @@
+{
+  "id": "cpp-mini-project-build",
+  "hook": "Today the blueprint becomes a working app. By the end you will have the core of something that looks like a real college-library system - and you built it with the same map and vector that interviewers ask about.",
+  "lesson": [
+    {
+      "heading": "Add and list with a map",
+      "text": "Think of `map<int, Book>` as a locker room: the id is the locker number, the Book is what's inside. `books[id] = Book{...}` puts something in a locker. Iterating the map visits lockers in sorted number order, so `list` needs no sorting code at all.",
+      "code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nstruct Book { int id; string title; bool available = true; };\n\nint main() {\n    map<int, Book> books;\n    books[3] = Book{3, \"C\"};\n    books[1] = Book{1, \"A\"};\n    for (const auto& [id, b] : books)\n        cout << id << \":\" << b.title << \" \";\n    cout << endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "Borrow and return: find, then check",
+      "text": "To act on a book, first ask `books.find(id)`. If the result equals `books.end()`, there is no such book. Otherwise `it->second` is the Book. Then check the rule: you can only borrow an available book, and only return a borrowed one. Return `true`/`false` from the method so main decides what to print.",
+      "code": "bool borrow(map<int, Book>& books, int id) {\n    auto it = books.find(id);\n    if (it == books.end() || !it->second.available) return false;\n    it->second.available = false;\n    return true;\n}"
+    },
+    {
+      "heading": "The classic trap: operator[] inserts",
+      "text": "`books[99]` on a missing key does not complain - it silently creates a default Book under key 99! That ghost book then shows up in your list. For lookups use `find` (or `count`); use `[]` only when you really mean 'create or overwrite'.",
+      "code": "map<int, int> m;\nif (m[5] == 0) { }\ncout << m.size() << endl;  // prints 1, not 0"
+    },
+    {
+      "heading": "Wiring it in a Library class",
+      "text": "Put the map inside `class Library` and move add/borrow/giveBack there. `main` just reads a command word, reads its arguments, calls the method, and prints a message. This is the same loop as in design day, only now each command does real work."
+    }
+  ],
+  "quiz": [
+    {"q": "`map<int,string> m; string s = m[4];` - what is `m.size()` afterwards?", "options": ["0, because we only read", "1, because [] inserted key 4 with an empty string", "It crashes", "It does not compile"], "answer": 1, "why": "operator[] always guarantees the key exists, creating a default value if needed. Reading through it is still an insertion. Use find() to look without changing."},
+    {"q": "How do you know `find(id)` did not locate the key?", "options": ["It returns nullptr", "It returns 0", "It returns `end()`", "It throws an exception"], "answer": 2, "why": "find returns an iterator, and `end()` is the 'not found' marker. Iterators are not pointers, so comparing with nullptr is wrong."},
+    {"q": "In what order does a `for` loop over `map<int, Book>` visit the books?", "options": ["Insertion order", "Random order", "Sorted by key (id)", "Reverse insertion order"], "answer": 2, "why": "std::map keeps keys sorted. If you want insertion order, you would use a vector (or unordered structure plus extra tracking)."},
+    {"q": "Why should borrow() return a bool rather than print messages itself?", "options": ["Printing is not allowed in methods", "It lets main decide what to show, keeping rules and UI separate", "bool functions run faster", "Methods must return something"], "answer": 1, "why": "Printing is allowed anywhere, but mixing it into the rules makes the class hard to reuse. Returning success/failure keeps Library about logic and main about talking to the user."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\n#include <map>\nusing namespace std;\n\nint main() {\n    map<int, int> stock;\n    stock[3] = 30;\n    stock[1] = 10;\n    stock[2] = 20;\n    for (auto& [k, v] : stock) cout << k << \" \";\n    cout << endl;\n    return 0;\n}", "output": "1 2 3", "why": "Keys were inserted as 3, 1, 2 but a map iterates in sorted key order."},
+    {"language": "cpp", "code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<int, string> m;\n    m[1] = \"Dune\";\n    if (m[2] == \"Emma\") cout << \"found\" << endl;\n    cout << m.size() << \" \" << m.count(3) << \" \" << m.size() << endl;\n    return 0;\n}", "output": "2 0 2", "why": "The check `m[2] == \"Emma\"` is false but it already inserted key 2. `count(3)` just asks and does not insert."}
+  ],
+  "bug": {
+    "title": "The phantom book",
+    "language": "cpp",
+    "symptom": "Only 1 book was added, but after trying to borrow a book that doesn't exist the library reports 2 books.",
+    "code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nstruct Book { int id; string title; bool available = true; };\n\nint main() {\n    map<int, Book> books;\n    books[1] = Book{1, \"Dune\"};\n    int wanted = 5;\n    if (books[wanted].available) {\n        books[wanted].available = false;\n    }\n    cout << books.size() << endl;\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nstruct Book { int id; string title; bool available = true; };\n\nint main() {\n    map<int, Book> books;\n    books[1] = Book{1, \"Dune\"};\n    int wanted = 5;\n    auto it = books.find(wanted);\n    if (it != books.end() && it->second.available) {\n        it->second.available = false;\n    }\n    cout << books.size() << endl;\n    return 0;\n}",
+    "expected_output": "1",
+    "explanation": "`books[wanted]` created a default Book for the missing key 5. Use `find` and compare with `end()`, so a lookup never changes the container."
+  },
+  "exercises": [
+    {
+      "id": "cpp-mini-project-build-1",
+      "title": "Library commands",
+      "language": "cpp",
+      "prompt": "Read commands until `END`:\n- `ADD <id> <title>`: add a book (title is one word) and print `Added <title>`.\n- `BORROW <id>`: if no such book print `No such book`; if already borrowed print `Already borrowed`; else mark it borrowed and print `Borrowed <title>`.\n- `RETURN <id>`: if no such book print `No such book`; if it is not borrowed print `Not borrowed`; else mark available and print `Returned <title>`.\n- `LIST`: print books in increasing id order as `<id> <title> available` or `<id> <title> borrowed`.",
+      "starter": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nstruct Book {\n    int id;\n    string title;\n    bool available = true;\n};\n\nint main() {\n    map<int, Book> books;\n    string cmd;\n    // handle ADD, BORROW, RETURN, LIST until END (use find, not operator[] for lookups)\n    return 0;\n}\n",
+      "hints": [
+        "Read the command with `while (cin >> cmd && cmd != \"END\")`. For BORROW and RETURN read an `int id` and call `books.find(id)`.",
+        "`auto it = books.find(id); if (it == books.end()) { cout << \"No such book\" << endl; }` - then check `it->second.available` for the other cases.",
+        "For LIST: `for (const auto& [id, b] : books) cout << id << \" \" << b.title << \" \" << (b.available ? \"available\" : \"borrowed\") << endl;`"
+      ],
+      "tests": [
+        {"name": "full flow", "input": "ADD 2 Emma\nADD 1 Dune\nBORROW 1\nLIST\nRETURN 1\nLIST\nEND\n", "expected": "Added Emma\nAdded Dune\nBorrowed Dune\n1 Dune borrowed\n2 Emma available\nReturned Dune\n1 Dune available\n2 Emma available"},
+        {"name": "double borrow", "input": "ADD 5 Ikigai\nBORROW 5\nBORROW 5\nRETURN 5\nRETURN 5\nEND\n", "expected": "Added Ikigai\nBorrowed Ikigai\nAlready borrowed\nReturned Ikigai\nNot borrowed"},
+        {"name": "missing book", "input": "BORROW 9\nRETURN 9\nLIST\nEND\n", "expected": "No such book\nNo such book"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nstruct Book {\n    int id;\n    string title;\n    bool available = true;\n};\n\nint main() {\n    map<int, Book> books;\n    string cmd;\n    while (cin >> cmd && cmd != \"END\") {\n        if (cmd == \"ADD\") {\n            int id;\n            string title;\n            cin >> id >> title;\n            books[id] = Book{id, title};\n            cout << \"Added \" << title << endl;\n        } else if (cmd == \"BORROW\") {\n            int id;\n            cin >> id;\n            auto it = books.find(id);\n            if (it == books.end()) cout << \"No such book\" << endl;\n            else if (!it->second.available) cout << \"Already borrowed\" << endl;\n            else { it->second.available = false; cout << \"Borrowed \" << it->second.title << endl; }\n        } else if (cmd == \"RETURN\") {\n            int id;\n            cin >> id;\n            auto it = books.find(id);\n            if (it == books.end()) cout << \"No such book\" << endl;\n            else if (it->second.available) cout << \"Not borrowed\" << endl;\n            else { it->second.available = true; cout << \"Returned \" << it->second.title << endl; }\n        } else if (cmd == \"LIST\") {\n            for (const auto& [id, b] : books)\n                cout << id << \" \" << b.title << \" \" << (b.available ? \"available\" : \"borrowed\") << endl;\n        }\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

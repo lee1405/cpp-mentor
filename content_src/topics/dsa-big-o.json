@@ -1,0 +1,64 @@
+{
+  "id": "dsa-big-o",
+  "hook": "Two solutions give the right answer on LeetCode, but one passes and one says 'Time Limit Exceeded'. Big-O is the language that explains why - and it is the first thing any placement interviewer asks after your code.",
+  "lesson": [
+    {
+      "heading": "Big-O = how work grows with input",
+      "text": "Forget seconds - your laptop and a phone differ. Big-O counts how the number of steps grows as the input size `n` grows. Finding a name in an unsorted list of n names takes up to n looks: O(n). Looking at the first name only: O(1), no matter how many names. We keep the biggest-growing term and drop constants: `3n + 5` is just O(n)."
+    },
+    {
+      "heading": "The common complexities",
+      "text": "From fast to slow: O(1) constant (array index), O(log n) halves the problem each step (binary search: 1 billion items in ~30 steps), O(n) one pass, O(n log n) good sorting, O(n²) loop inside a loop, O(2ⁿ) trying all subsets. Rule of thumb: about 10⁸ simple steps per second, so n = 10⁵ allows O(n log n) but not O(n²).",
+      "code": "n = 1,000,000\nO(log n)   ~ 20 steps\nO(n)       ~ 1,000,000\nO(n log n) ~ 20,000,000\nO(n^2)     ~ 1,000,000,000,000  (way too slow)",
+      "display_only": true
+    },
+    {
+      "heading": "Analyzing a loop",
+      "text": "Count how many times the innermost statement runs. A single loop to n: n times. A loop inside a loop, both to n: n·n. If the inner loop starts at `i+1`, the total is about n²/2 - still O(n²). If the variable doubles (`i *= 2`) the loop runs log n times, because you reach n in few jumps.",
+      "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n = 8, steps = 0;\n    for (int i = 1; i < n; i *= 2) steps++;\n    cout << steps << endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "Mistakes to avoid",
+      "text": "Two loops one after another are O(n) + O(n) = O(n), not O(n²) - only nested loops multiply. And Big-O ignores constants, but constants still matter for small n; it describes growth, not exact speed. Also say which input: 'O(n) where n is the length of the array'. Space complexity counts extra memory the same way."
+    }
+  ],
+  "quiz": [
+    {"q": "What is the complexity of two separate (not nested) loops, each running n times?", "options": ["O(n²)", "O(n)", "O(2ⁿ)", "O(log n)"], "answer": 1, "why": "n + n = 2n steps, and constants are dropped, so O(n). Multiplication happens only when one loop is inside the other."},
+    {"q": "`for (int i = 1; i < n; i *= 2)` runs about how many times?", "options": ["n", "n/2", "log₂ n", "√n"], "answer": 2, "why": "i doubles each time (1,2,4,8...), so it reaches n after about log₂ n steps. n/2 would be the count if i went up by 2."},
+    {"q": "Your algorithm is O(n²) and n = 100,000. Roughly how many steps?", "options": ["About 10⁵", "About 10⁷", "About 10¹⁰", "About 10²"], "answer": 2, "why": "(10⁵)² = 10¹⁰, around 100 seconds at 10⁸ steps/s - too slow. That's why interviewers push you toward O(n log n) or O(n)."},
+    {"q": "Which describes `3n² + 100n + 7`?", "options": ["O(n)", "O(n²)", "O(100n)", "O(3n²+100n)"], "answer": 1, "why": "Only the fastest-growing term matters and constants are dropped, leaving n². For huge n the 100n part becomes negligible next to n²."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n = 5, count = 0;\n    for (int i = 0; i < n; i++)\n        for (int j = 0; j < i; j++)\n            count++;\n    cout << count << endl;\n    return 0;\n}", "output": "10", "why": "The inner loop runs 0+1+2+3+4 = 10 times: n(n-1)/2, which is O(n²)."},
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int steps = 0;\n    for (int i = 1; i < 100; i *= 2) steps++;\n    cout << steps << endl;\n    return 0;\n}", "output": "7", "why": "i takes 1, 2, 4, 8, 16, 32, 64 (7 values) and then 128 stops the loop. About log₂(100) steps, not 50."}
+  ],
+  "bug": {
+    "title": "Counting pairs the wrong way",
+    "language": "cpp",
+    "symptom": "For n = 4 the number of distinct pairs should be 6 but the program prints 10.",
+    "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n = 4, pairs = 0;\n    for (int i = 0; i < n; i++)\n        for (int j = i; j < n; j++)\n            pairs++;\n    cout << pairs << endl;\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n = 4, pairs = 0;\n    for (int i = 0; i < n; i++)\n        for (int j = i + 1; j < n; j++)\n            pairs++;\n    cout << pairs << endl;\n    return 0;\n}",
+    "expected_output": "6",
+    "explanation": "Starting the inner loop at `i` pairs every element with itself (4 extra pairs). Distinct pairs start at `j = i + 1`, giving n(n-1)/2 = 6. Both versions are O(n²), but the count differs."
+  },
+  "exercises": [
+    {
+      "id": "dsa-big-o-1",
+      "title": "Count the steps",
+      "language": "cpp",
+      "prompt": "Read an integer n (n >= 1). Simulate three loops and print how many times each body runs, in one line separated by spaces:\n1) `for i in 0..n-1` (single loop)\n2) `for i in 0..n-1, for j in 0..n-1` (nested)\n3) `for (i = 1; i < n; i *= 2)` (doubling)\n\nExample: n = 4 prints `4 16 2`.",
+      "starter": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    long long a = 0, b = 0, c = 0;\n    // run the three loops and count the iterations\n    cout << a << \" \" << b << \" \" << c << endl;\n    return 0;\n}\n",
+      "hints": [
+        "Write the three loops exactly as described and put a counter increment (`a++`, `b++`, `c++`) in each body.",
+        "Use `long long` for the counters - n can reach 3000 so n*n is fine in int, but good habit.",
+        "Loop three: `for (long long i = 1; i < n; i *= 2) c++;` and loop two is two nested loops from 0 to n-1."
+      ],
+      "tests": [
+        {"name": "n=4", "input": "4\n", "expected": "4 16 2"},
+        {"name": "n=1", "input": "1\n", "expected": "1 1 0"},
+        {"name": "n=1000", "input": "1000\n", "expected": "1000 1000000 10"}
+      ],
+      "reference_solution": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    long long a = 0, b = 0, c = 0;\n    for (int i = 0; i < n; i++) a++;\n    for (int i = 0; i < n; i++)\n        for (int j = 0; j < n; j++) b++;\n    for (long long i = 1; i < n; i *= 2) c++;\n    cout << a << \" \" << b << \" \" << c << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

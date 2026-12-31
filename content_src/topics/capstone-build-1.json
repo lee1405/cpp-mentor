@@ -1,0 +1,68 @@
+{
+  "id": "capstone-build-1",
+  "hook": "Day 2 of your capstone: this is where the project stops being a plan and starts being real code. By tonight you'll have a working core you can proudly show on a resume.",
+  "lesson": [
+    {
+      "heading": "Today's slice: the Inventory class",
+      "text": "Yesterday you routed commands. Today those commands do something. We build `Inventory` with `add`, `remove` and `show`. Data lives in a `std::map<std::string, Item>`. The class prints nothing about syntax - it only knows items. Today we assume the input is valid; tomorrow-ish (polish day) we'll defend against bad input.",
+      "code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nstruct Item {\n    int qty = 0;\n    int price = 0;\n};\n\nclass Inventory {\n    map<string, Item> items_;\npublic:\n    void add(const string& name, int qty, int price) {\n        Item& it = items_[name];\n        it.qty += qty;\n        it.price = price;\n    }\n    int count() const { return (int)items_.size(); }\n};\n\nint main() {\n    Inventory inv;\n    inv.add(\"pen\", 10, 5);\n    inv.add(\"pen\", 5, 6);\n    cout << inv.count() << \"\\n\";\n}"
+    },
+    {
+      "heading": "operator[] creates; find() only looks",
+      "text": "`items_[name]` inserts a default `Item` if the key is missing. Great for `add`. Terrible for `show`, because merely asking about a missing item would create it! For read-only lookups use `find` and compare with `end()`. This one trick prevents a whole family of 'ghost item' bugs.",
+      "code": "auto it = items_.find(name);\nif (it == items_.end()) {\n    cout << \"Not found: \" << name << \"\\n\";\n} else {\n    cout << name << \": qty=\" << it->second.qty << \"\\n\";\n}"
+    },
+    {
+      "heading": "const methods promise not to change things",
+      "text": "`show` and `count` only read, so mark them `const`. The compiler then stops you from accidentally modifying the inventory inside them, and they can be called on a `const Inventory&`. Also pass strings as `const std::string&` so you don't copy them every call."
+    },
+    {
+      "heading": "Test as you go",
+      "text": "Don't write all commands then test. Add one, run it. Use the exact example commands from your design as test input. In the exercise below the output format is fixed, so your program is a tiny 'spec' you can compare against line by line."
+    }
+  ],
+  "quiz": [
+    {"q": "What does `items_[\"kiwi\"]` do when \"kiwi\" is not in the map?", "options": ["Throws an exception", "Returns a null pointer", "Inserts a default-constructed Item and returns a reference to it", "Does nothing"], "answer": 2, "why": "operator[] on std::map inserts a value-initialised element for a missing key. That's why it is wrong for read-only lookups."},
+    {"q": "Which is the right way to check if an item exists without creating it?", "options": ["`items_[name].qty == 0`", "`items_.find(name) != items_.end()`", "`items_.at(name)` inside nothing", "`items_.size() > 0`"], "answer": 1, "why": "find returns end() when the key is absent and never inserts. (items_[name] inserts; size() says nothing about one key.)"},
+    {"q": "Why mark `show()` as `const`?", "options": ["It makes it run faster", "It promises not to modify the Inventory and lets the compiler enforce it", "It is required for every method", "It hides the method from other classes"], "answer": 1, "why": "A const member function cannot change the object's members, so accidental modification becomes a compile error."},
+    {"q": "Why pass `const string& name` instead of `string name`?", "options": ["References are required for strings", "It avoids copying the string on every call", "It lets the function change the caller's string", "It makes the string uppercase"], "answer": 1, "why": "Pass-by-const-reference reads the caller's string directly with no copy, and const stops accidental changes."}
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<string, int> m;\n    m[\"a\"] += 2;\n    m[\"b\"];\n    m[\"a\"] += 3;\n    cout << m.size() << \" \" << m[\"a\"] << \" \" << m[\"b\"] << \"\\n\";\n}",
+      "output": "2 5 0",
+      "why": "`m[\"a\"] += 2` creates a at 0 then adds. `m[\"b\"];` alone still inserts b with 0. a ends at 5. Size is 2."
+    }
+  ],
+  "bug": {
+    "title": "The ghost item",
+    "language": "cpp",
+    "symptom": "After asking whether 'kiwi' is in stock, the inventory claims to hold 2 kinds of items, but only 'apple' was ever added. Expected 1.",
+    "code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<string, int> stock;\n    stock[\"apple\"] = 3;\n    if (stock[\"kiwi\"] > 0) {\n        cout << \"kiwi available\\n\";\n    }\n    cout << stock.size() << \"\\n\";\n}",
+    "fixed_code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<string, int> stock;\n    stock[\"apple\"] = 3;\n    auto it = stock.find(\"kiwi\");\n    if (it != stock.end() && it->second > 0) {\n        cout << \"kiwi available\\n\";\n    }\n    cout << stock.size() << \"\\n\";\n}",
+    "expected_output": "1",
+    "explanation": "`stock[\"kiwi\"]` silently inserted kiwi with quantity 0. Use `find` for lookups that must not modify the map."
+  },
+  "exercises": [
+    {
+      "id": "capstone-build-1-a",
+      "title": "Inventory core: ADD, REMOVE, SHOW",
+      "language": "cpp",
+      "prompt": "Build the core `Inventory` class and drive it from stdin. Read lines until EOF; skip blank lines. Input is always valid in this slice.\n- `ADD <name> <qty> <price>`: add qty to the item's quantity (creating it if new) and set its price to the given price. Print `Added <qty> <name>`.\n- `REMOVE <name> <qty>`: subtract qty (the item exists and has enough). Print `Removed <qty> <name>`. The item stays even at quantity 0.\n- `SHOW <name>`: print `<name>: qty=<q> price=<p>`, or `Not found: <name>` if it has never been added.\nExample: `ADD pen 10 5` then `SHOW pen` prints `Added 10 pen` and `pen: qty=10 price=5`.",
+      "starter": "#include <iostream>\n#include <map>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nstruct Item {\n    int qty = 0;\n    int price = 0;\n};\n\nclass Inventory {\n    map<string, Item> items_;\npublic:\n    // add, remove, show\n};\n\nint main() {\n    Inventory inv;\n    string line;\n    while (getline(cin, line)) {\n        istringstream ss(line);\n        string cmd;\n        if (!(ss >> cmd)) continue;\n        // parse arguments and call inv\n    }\n    return 0;\n}\n",
+      "hints": [
+        "Give Inventory three methods: add(name, qty, price), remove(name, qty), show(name) const. Parse arguments in main with `ss >> name >> qty >> price`.",
+        "In add, `Item& it = items_[name]; it.qty += qty; it.price = price;`. In show, use `find` so a missing name doesn't get created.",
+        "main: if cmd == \"ADD\" { string n; int q, p; ss >> n >> q >> p; inv.add(n, q, p); } and similarly for REMOVE and SHOW. Each method prints its own message."
+      ],
+      "tests": [
+        {"name": "add and show", "input": "ADD pen 10 5\nSHOW pen\n", "expected": "Added 10 pen\npen: qty=10 price=5"},
+        {"name": "re-add accumulates, price updates", "input": "ADD pen 10 5\nADD pen 5 6\nSHOW pen\n", "expected": "Added 10 pen\nAdded 5 pen\npen: qty=15 price=6"},
+        {"name": "remove then show", "input": "ADD ink 4 20\nREMOVE ink 4\nSHOW ink\n", "expected": "Added 4 ink\nRemoved 4 ink\nink: qty=0 price=20"},
+        {"name": "not found", "input": "SHOW ghost\nADD a 1 1\nSHOW ghost\n", "expected": "Not found: ghost\nAdded 1 a\nNot found: ghost"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <map>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nstruct Item {\n    int qty = 0;\n    int price = 0;\n};\n\nclass Inventory {\n    map<string, Item> items_;\npublic:\n    void add(const string& name, int qty, int price) {\n        Item& it = items_[name];\n        it.qty += qty;\n        it.price = price;\n        cout << \"Added \" << qty << \" \" << name << \"\\n\";\n    }\n    void remove(const string& name, int qty) {\n        items_[name].qty -= qty;\n        cout << \"Removed \" << qty << \" \" << name << \"\\n\";\n    }\n    void show(const string& name) const {\n        auto it = items_.find(name);\n        if (it == items_.end())\n            cout << \"Not found: \" << name << \"\\n\";\n        else\n            cout << name << \": qty=\" << it->second.qty << \" price=\" << it->second.price << \"\\n\";\n    }\n};\n\nint main() {\n    Inventory inv;\n    string line;\n    while (getline(cin, line)) {\n        istringstream ss(line);\n        string cmd;\n        if (!(ss >> cmd)) continue;\n        string name;\n        int q = 0, p = 0;\n        if (cmd == \"ADD\") {\n            ss >> name >> q >> p;\n            inv.add(name, q, p);\n        } else if (cmd == \"REMOVE\") {\n            ss >> name >> q;\n            inv.remove(name, q);\n        } else if (cmd == \"SHOW\") {\n            ss >> name;\n            inv.show(name);\n        }\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

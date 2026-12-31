@@ -1,0 +1,89 @@
+{
+  "id": "modern-references",
+  "hook": "Ever sent a friend a Google Doc link instead of a photocopy? Then edits show up for everyone. A C++ reference is that link, and it's why your functions can change data without copying a million-row array.",
+  "lesson": [
+    {
+      "heading": "A reference is another name",
+      "text": "`int& r = x;` makes `r` a second name for the same box as `x`. Changing r changes x. Unlike a pointer, a reference must be set when created, can't be re-pointed, and needs no `*`. It's the 'shared link' to the data.",
+      "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int x = 10;\n    int& r = x;\n    r += 5;\n    cout << x << \"\\n\";\n}"
+    },
+    {
+      "heading": "Pass by reference",
+      "text": "By default a function gets a photocopy, so `void f(int x)` can't change the caller's value. Write `void f(int& x)` and it receives the original. For big objects like vectors, `const vector<int>&` avoids the copy and promises not to modify it. Same trick in range-for: `for (auto& x : v)` edits in place.",
+      "code": "#include <iostream>\nusing namespace std;\n\nvoid addBonus(int& marks) { marks += 5; }\n\nint main() {\n    int m = 70;\n    addBonus(m);\n    cout << m << \"\\n\";\n}"
+    },
+    {
+      "heading": "auto: let the compiler fill in the type",
+      "text": "`auto x = 3.5;` makes x a double; the compiler deduces the type from the right side. Careful: plain `auto` makes a copy and drops `&` and `const`. Write `auto&` or `const auto&` when you want a reference. Use auto when the type is obvious or long (iterators), not to hide it everywhere.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> v = {1, 2, 3};\n    for (auto& x : v) x *= 10;\n    for (const auto& x : v) cout << x << \" \";\n    cout << \"\\n\";\n}"
+    },
+    {
+      "heading": "const correctness",
+      "text": "`const` is a promise: 'I won't change this.' The compiler enforces it, catching accidental edits. Mark parameters you only read as `const T&`. A `const` object can only be passed to functions that also promise not to modify it, so using const consistently makes your code safer and your intent obvious."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "`void f(int x) { x = 99; }` is called as `f(a)`. What happens to `a`?",
+      "options": ["It becomes 99", "It is unchanged, f got a copy", "Compile error", "It becomes 0"],
+      "answer": 1,
+      "why": "Pass-by-value copies the argument, so the function edits its own copy. Only `int& x` would change the caller's variable."
+    },
+    {
+      "q": "In `vector<int> v{1,2}; for (auto x : v) x++;` what is v afterwards?",
+      "options": ["{2, 3}", "{1, 2}", "{0, 1}", "Compile error"],
+      "answer": 1,
+      "why": "`auto x` copies each element, so the increment affects the copy. Use `auto& x` to modify the vector."
+    },
+    {
+      "q": "Why write `const vector<int>& v` as a parameter?",
+      "options": ["To make the vector bigger", "To avoid copying and forbid modification", "To allow a null vector", "To make it run on two threads"],
+      "answer": 1,
+      "why": "The reference avoids a copy; const makes the compiler reject any attempt to change it."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> v = {1, 2, 3};\n    for (auto x : v) x *= 2;\n    for (auto& x : v) x += 1;\n    for (int x : v) cout << x << \" \";\n    cout << endl;\n}",
+      "output": "2 3 4",
+      "why": "The first loop doubles copies and is thrown away. The second modifies the real elements: 1+1, 2+1, 3+1."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int x = 10;\n    auto y = x;\n    auto& z = x;\n    y++;\n    z += 5;\n    cout << x << \" \" << y << \" \" << z << endl;\n}",
+      "output": "15 11 15",
+      "why": "y is an independent copy (11). z is another name for x, so z += 5 makes x 15, and z reads 15 too."
+    }
+  ],
+  "bug": {
+    "title": "The swap that swaps nothing",
+    "language": "cpp",
+    "symptom": "After calling swapValues(a, b) with a=3 and b=7, the program still prints 3 7 instead of 7 3.",
+    "code": "#include <iostream>\nusing namespace std;\n\nvoid swapValues(int a, int b) {\n    int t = a;\n    a = b;\n    b = t;\n}\n\nint main() {\n    int a = 3, b = 7;\n    swapValues(a, b);\n    cout << a << \" \" << b << endl;\n}",
+    "fixed_code": "#include <iostream>\nusing namespace std;\n\nvoid swapValues(int& a, int& b) {\n    int t = a;\n    a = b;\n    b = t;\n}\n\nint main() {\n    int a = 3, b = 7;\n    swapValues(a, b);\n    cout << a << \" \" << b << endl;\n}",
+    "expected_output": "7 3",
+    "explanation": "The function received copies, so it swapped copies and then threw them away. Taking `int&` parameters makes a and b names for main's variables."
+  },
+  "exercises": [
+    {
+      "id": "modern-references-1",
+      "title": "Grace marks",
+      "language": "cpp",
+      "prompt": "Complete `applyGrace(vector<int>& marks, int grace)` so it adds `grace` to every mark but never lets a mark exceed 100. Read n and grace, then n marks; call your function and print the marks separated by single spaces. Example: `3 10` and `50 95 100` prints `60 100 100`.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvoid applyGrace(vector<int>& marks, int grace) {\n    // add grace to each mark, capping at 100 (modify marks in place)\n}\n\nint main() {\n    int n, grace;\n    cin >> n >> grace;\n    vector<int> marks(n);\n    for (int& m : marks) cin >> m;\n    applyGrace(marks, grace);\n    for (int i = 0; i < n; i++) {\n        if (i) cout << \" \";\n        cout << marks[i];\n    }\n    cout << \"\\n\";\n    return 0;\n}\n",
+      "hints": [
+        "Because marks is a reference parameter, changes inside the function are visible in main.",
+        "Loop with `for (int& m : marks)` so you modify the elements rather than copies.",
+        "Inside the loop: `m += grace; if (m > 100) m = 100;`"
+      ],
+      "tests": [
+        {"name": "cap", "input": "3 10\n50 95 100\n", "expected": "60 100 100"},
+        {"name": "zero grace", "input": "2 0\n40 41\n", "expected": "40 41"},
+        {"name": "single", "input": "1 5\n98\n", "expected": "100"},
+        {"name": "exactly 100", "input": "2 20\n80 70\n", "expected": "100 90"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvoid applyGrace(vector<int>& marks, int grace) {\n    for (int& m : marks) {\n        m += grace;\n        if (m > 100) m = 100;\n    }\n}\n\nint main() {\n    int n, grace;\n    cin >> n >> grace;\n    vector<int> marks(n);\n    for (int& m : marks) cin >> m;\n    applyGrace(marks, grace);\n    for (int i = 0; i < n; i++) {\n        if (i) cout << \" \";\n        cout << marks[i];\n    }\n    cout << \"\\n\";\n    return 0;\n}\n"
+    }
+  ]
+}

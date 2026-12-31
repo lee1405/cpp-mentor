@@ -1,0 +1,84 @@
+{
+  "id": "dsa-two-pointers",
+  "hook": "\"Find two numbers that add up to the target\" is the most-asked interview question on the planet. Brute force checks every pair; two pointers solves it in one pass - and the same trick powers half of LeetCode's array problems.",
+  "lesson": [
+    {
+      "heading": "Two pointers: squeeze from both ends",
+      "text": "Imagine two people searching a sorted bookshelf, one from the left end, one from the right. If the two books' combined price is too small, the left person steps right (bigger books). If too big, the right person steps left. Each step discards possibilities for good, so one pass of O(n) replaces the O(n²) pair check. It only works because the array is sorted.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> a = {1, 3, 4, 6, 9};\n    int target = 10, l = 0, r = (int)a.size() - 1;\n    while (l < r) {\n        int s = a[l] + a[r];\n        if (s == target) { cout << l << \" \" << r << endl; break; }\n        if (s < target) l++; else r--;\n    }\n    return 0;\n}"
+    },
+    {
+      "heading": "Sliding window: fixed size",
+      "text": "To find the best sum of any k consecutive elements, do not re-add k numbers each time. Slide the window: add the new element entering on the right, subtract the one leaving on the left. Like a train window moving along the scenery, only the edges change. That makes it O(n) instead of O(n·k).",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> a = {2, 1, 5, 1, 3, 2};\n    int k = 3, sum = 0, best = 0;\n    for (int i = 0; i < (int)a.size(); i++) {\n        sum += a[i];\n        if (i >= k) sum -= a[i - k];\n        if (i >= k - 1 && sum > best) best = sum;\n    }\n    cout << best << endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "Variable window: grow and shrink",
+      "text": "When the window size isn't fixed (longest stretch with sum at most S, all numbers positive), keep two indices `left` and `right`. Move `right` to grow the window and add the element. While the window breaks the rule, move `left` forward and remove its element. Each index only moves forward, so the total work is O(n).",
+      "code": "int left = 0, sum = 0, best = 0;\nfor (int right = 0; right < n; right++) {\n    sum += a[right];\n    while (sum > S) sum -= a[left++];\n    best = max(best, right - left + 1);\n}"
+    },
+    {
+      "heading": "Mistakes to avoid",
+      "text": "Forgetting to subtract the element that left the window; using two pointers on an unsorted array for pair-sum (sort first, or use a hash set); and off-by-one in the window length, which is `right - left + 1`. Always test the smallest case: a window of size 1, or a window bigger than the array."
+    }
+  ],
+  "quiz": [
+    {"q": "Why does the two-pointer pair-sum trick need a sorted array?", "options": ["Sorted arrays are smaller", "Moving a pointer must reliably increase or decrease the sum", "It compiles faster", "It doesn't - it works on any array"], "answer": 1, "why": "Sorting guarantees that moving left rightward increases the sum and moving right leftward decreases it. Without order, discarding elements could throw away the answer."},
+    {"q": "What is the time complexity of the fixed sliding window for window size k?", "options": ["O(n·k)", "O(n)", "O(k)", "O(n²)"], "answer": 1, "why": "Each element is added once and removed once. Re-summing every window from scratch would be O(n·k) - the mistake the technique avoids."},
+    {"q": "In a variable window `[left, right]`, how many elements does it contain?", "options": ["right - left", "right - left + 1", "right + left", "right"], "answer": 1, "why": "Both ends are inclusive, so a window with left == right has 1 element. right - left is the classic off-by-one."},
+    {"q": "In the sliding window, what happens if you forget to subtract the outgoing element?", "options": ["Nothing, the answer is the same", "The sum keeps growing and no longer represents just the window", "Compile error", "The window becomes smaller"], "answer": 1, "why": "The sum would become a running total of everything seen so far, not just the last k elements - so the maximum looks larger than it truly is."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\n#include <vector>\n#include <utility>\nusing namespace std;\n\nint main() {\n    vector<int> a = {1, 2, 3, 4, 5, 6};\n    int l = 0, r = (int)a.size() - 1;\n    while (l < r) swap(a[l++], a[r--]);\n    for (int x : a) cout << x << \" \";\n    cout << endl;\n    return 0;\n}", "output": "6 5 4 3 2 1", "why": "The pointers swap the outer pair and move inward until they meet: (1,6), (2,5), (3,4). The array is reversed in place."},
+    {"language": "cpp", "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> a = {1, 2, 3, 4, 5};\n    int k = 3, sum = 0;\n    for (int i = 0; i < 5; i++) {\n        sum += a[i];\n        if (i >= k) sum -= a[i - k];\n        if (i >= k - 1) cout << sum << \" \";\n    }\n    cout << endl;\n    return 0;\n}", "output": "6 9 12", "why": "Windows are {1,2,3}=6, {2,3,4}=9, {3,4,5}=12. Each step adds the new element and removes the one that fell out of the window."}
+  ],
+  "bug": {
+    "title": "The window that never forgets",
+    "language": "cpp",
+    "symptom": "Maximum sum of 3 consecutive elements in {2,1,5,1,3,2} should be 9 but the program prints 14.",
+    "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> a = {2, 1, 5, 1, 3, 2};\n    int k = 3, sum = 0, best = 0;\n    for (int i = 0; i < (int)a.size(); i++) {\n        sum += a[i];\n        if (i >= k - 1 && sum > best) best = sum;\n    }\n    cout << best << endl;\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> a = {2, 1, 5, 1, 3, 2};\n    int k = 3, sum = 0, best = 0;\n    for (int i = 0; i < (int)a.size(); i++) {\n        sum += a[i];\n        if (i >= k) sum -= a[i - k];\n        if (i >= k - 1 && sum > best) best = sum;\n    }\n    cout << best << endl;\n    return 0;\n}",
+    "expected_output": "9",
+    "explanation": "The code only ever added elements, so `sum` was the total of everything so far (14), not of the last 3. When index i enters, index i - k must leave: `sum -= a[i - k]`."
+  },
+  "exercises": [
+    {
+      "id": "dsa-two-pointers-1",
+      "title": "Pair with target sum",
+      "language": "cpp",
+      "prompt": "Read N, then N integers in non-decreasing order, then a target T. Use two pointers (start `l = 0`, `r = N-1`; if the sum is too small move l right, too large move r left). Print `l r` (0-indexed) for the first pair found, or `NO` if none exists. Never use the same element twice (l < r).",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> a(n);\n    for (auto& x : a) cin >> x;\n    int t;\n    cin >> t;\n    // two pointers from both ends\n    return 0;\n}\n",
+      "hints": [
+        "Set `int l = 0, r = n - 1;` and loop `while (l < r)`.",
+        "Compute `long long s = a[l] + a[r];`. If it equals t print and stop; if it is less than t do `l++`, otherwise `r--`.",
+        "After the loop ends without finding anything, print `NO`. Use a `found` flag or return early from main after printing the pair."
+      ],
+      "tests": [
+        {"name": "found", "input": "5\n1 3 4 6 9\n10\n", "expected": "0 4"},
+        {"name": "middle", "input": "6\n1 2 4 7 11 15\n15\n", "expected": "2 4"},
+        {"name": "none", "input": "3\n1 2 3\n100\n", "expected": "NO"},
+        {"name": "single element", "input": "1\n5\n10\n", "expected": "NO"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> a(n);\n    for (auto& x : a) cin >> x;\n    int t;\n    cin >> t;\n    int l = 0, r = n - 1;\n    while (l < r) {\n        long long s = (long long)a[l] + a[r];\n        if (s == t) {\n            cout << l << \" \" << r << endl;\n            return 0;\n        }\n        if (s < t) l++; else r--;\n    }\n    cout << \"NO\" << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "dsa-two-pointers-2",
+      "title": "Longest stretch within a budget",
+      "language": "cpp",
+      "prompt": "You spend money on N consecutive days (positive integers). Given a budget S, find the length of the longest run of consecutive days whose total spending is at most S. Read N, S, then the N amounts. Print the length (0 if even a single day exceeds S). Use a variable-size sliding window.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    long long s;\n    cin >> n >> s;\n    vector<long long> a(n);\n    for (auto& x : a) cin >> x;\n    // variable sliding window with left and right\n    return 0;\n}\n",
+      "hints": [
+        "Keep `left = 0`, a running `sum`, and loop `right` from 0 to n-1, adding `a[right]` each time.",
+        "While `sum > s`, subtract `a[left]` and do `left++`.",
+        "After shrinking, the window length is `right - left + 1` (it can be 0 if it shrank fully); keep the maximum in `best`."
+      ],
+      "tests": [
+        {"name": "basic", "input": "6 8\n3 1 2 7 1 1\n", "expected": "3"},
+        {"name": "all fit", "input": "3 100\n10 20 30\n", "expected": "3"},
+        {"name": "none fit", "input": "3 4\n5 6 7\n", "expected": "0"},
+        {"name": "exact budget", "input": "5 5\n2 3 2 3 1\n", "expected": "2"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    long long s;\n    cin >> n >> s;\n    vector<long long> a(n);\n    for (auto& x : a) cin >> x;\n    long long sum = 0;\n    int left = 0, best = 0;\n    for (int right = 0; right < n; right++) {\n        sum += a[right];\n        while (sum > s) sum -= a[left++];\n        if (right - left + 1 > best) best = right - left + 1;\n    }\n    cout << best << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "id": "stl-iterators",
+  "hook": "A queue at the canteen, a stack of plates, the Undo button in your editor, the 'next song' playlist: these are all containers with rules. Picking the right one is half of solving a problem.",
+  "lesson": [
+    {
+      "heading": "An iterator is a bookmark",
+      "text": "An iterator points at one element of a container. `*it` reads the element, `++it` moves to the next, `begin()` is the first, and `end()` is one step past the last (a 'stop here' marker, not a real element). Every STL container, even `set` and `map`, can be walked this way.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> v = {10, 20, 30};\n    for (auto it = v.begin(); it != v.end(); ++it)\n        cout << *it << \" \";\n    cout << \"\\n\";\n}"
+    },
+    {
+      "heading": "stack and queue: rules on who leaves first",
+      "text": "A `stack` is a pile of plates: last in, first out. Use `push`, `top`, `pop`. A `queue` is the canteen line: first in, first out, with `push`, `front`, `pop`. Note that `pop()` just removes; it returns nothing, so read `top()` or `front()` first.",
+      "code": "#include <iostream>\n#include <stack>\n#include <queue>\nusing namespace std;\n\nint main() {\n    stack<int> s;\n    queue<int> q;\n    for (int i = 1; i <= 3; i++) { s.push(i); q.push(i); }\n    cout << s.top() << \" \" << q.front() << \"\\n\";\n}"
+    },
+    {
+      "heading": "deque and choosing a container",
+      "text": "A `deque` is a vector that also lets you add or remove at the front: `push_front`, `push_back`, `pop_front`, `pop_back`. Choosing: vector for a plain list (default); deque when both ends matter; stack for undo / bracket matching; queue for fairness (print jobs, BFS); set/map when you need uniqueness or lookup by key.",
+      "code": "#include <iostream>\n#include <deque>\nusing namespace std;\n\nint main() {\n    deque<int> d = {2, 3};\n    d.push_front(1);\n    d.push_back(4);\n    for (int x : d) cout << x << \" \";\n    cout << \"\\n\";\n}"
+    },
+    {
+      "heading": "Common mistake: ignoring the container's rule",
+      "text": "Using a `stack` when the problem says 'first come, first served' flips the order of everything. Before you code, ask: who should leave first, the newest item or the oldest? Newest means stack, oldest means queue. Also, never call `top()` or `front()` on an empty container; check `empty()` first."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "You push 1, 2, 3 into a stack and then pop once. What is top()?",
+      "options": ["1", "2", "3", "The stack is empty"],
+      "answer": 1,
+      "why": "The stack is last-in-first-out: pop removes 3, so 2 is now on top. Answer 1 would be right for a queue."
+    },
+    {
+      "q": "What does `v.end()` point to?",
+      "options": ["The last element", "One position past the last element", "The first element", "Nothing, it is always null"],
+      "answer": 1,
+      "why": "end() is a marker just beyond the last element, which is why loops use `it != v.end()` and you must never dereference it."
+    },
+    {
+      "q": "Which container fits 'serve customers in the order they arrived'?",
+      "options": ["stack", "set", "queue", "map"],
+      "answer": 2,
+      "why": "A queue is first-in-first-out. A stack would serve the latest arrival first, and a set would reorder and deduplicate."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <stack>\n#include <queue>\nusing namespace std;\n\nint main() {\n    stack<int> s;\n    queue<int> q;\n    for (int i = 1; i <= 3; i++) { s.push(i); q.push(i); }\n    s.pop();\n    q.pop();\n    cout << s.top() << \" \" << q.front() << \" \" << s.size() + q.size() << endl;\n}",
+      "output": "2 2 4",
+      "why": "Pop removes 3 from the stack (top becomes 2) and removes 1 from the queue (front becomes 2). Each holds 2 items, so the sizes add up to 4."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> v = {10, 20, 30};\n    auto it = v.begin();\n    it += 2;\n    --it;\n    cout << *it << \" \" << *v.rbegin() << \" \" << (v.end() - v.begin()) << endl;\n}",
+      "output": "20 30 3",
+      "why": "The iterator moves forward 2 (to 30) then back 1 (to 20). rbegin() is a reverse iterator on the last item, and end - begin is the element count."
+    }
+  ],
+  "bug": {
+    "title": "Tickets served in reverse",
+    "language": "cpp",
+    "symptom": "Tickets 101, 102, 103 arrive in that order and must be served in that order, but the program serves 103 first.",
+    "code": "#include <iostream>\n#include <stack>\nusing namespace std;\n\nint main() {\n    stack<int> line;\n    for (int t = 101; t <= 103; t++) line.push(t);\n    while (!line.empty()) {\n        cout << \"Serving: \" << line.top() << \"\\n\";\n        line.pop();\n    }\n}",
+    "fixed_code": "#include <iostream>\n#include <queue>\nusing namespace std;\n\nint main() {\n    queue<int> line;\n    for (int t = 101; t <= 103; t++) line.push(t);\n    while (!line.empty()) {\n        cout << \"Serving: \" << line.front() << \"\\n\";\n        line.pop();\n    }\n}",
+    "expected_output": "Serving: 101\nServing: 102\nServing: 103",
+    "explanation": "A stack is last-in-first-out, so the newest ticket leaves first. First-come-first-served needs a queue, where you read `front()` and then `pop()`."
+  },
+  "exercises": [
+    {
+      "id": "stl-iterators-1",
+      "title": "Bracket checker",
+      "language": "cpp",
+      "prompt": "Read one line containing only the characters `()[]{}` (it may be empty). Print `Balanced` if every bracket is closed by the matching type in the right order, otherwise `Not balanced`. Examples: `([]{})` -> `Balanced`, `([)]` -> `Not balanced`, `((` -> `Not balanced`.",
+      "starter": "#include <iostream>\n#include <string>\n#include <stack>\nusing namespace std;\n\nint main() {\n    string s;\n    getline(cin, s);\n    // use a stack of chars; print Balanced or Not balanced\n    return 0;\n}\n",
+      "hints": [
+        "Push each opening bracket onto a stack. A closing bracket must match the most recent opening one.",
+        "On a closing bracket: if the stack is empty, or its top is not the matching opener, the answer is Not balanced. Otherwise pop.",
+        "At the end, it is balanced only if no error occurred and the stack is empty (leftover openers mean unbalanced)."
+      ],
+      "tests": [
+        {"name": "nested", "input": "([]{})\n", "expected": "Balanced"},
+        {"name": "wrong order", "input": "([)]\n", "expected": "Not balanced"},
+        {"name": "unclosed", "input": "((\n", "expected": "Not balanced"},
+        {"name": "closing first", "input": ")(\n", "expected": "Not balanced"},
+        {"name": "empty line", "input": "\n", "expected": "Balanced"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\n#include <stack>\nusing namespace std;\n\nint main() {\n    string s;\n    getline(cin, s);\n    stack<char> st;\n    bool ok = true;\n    for (char c : s) {\n        if (c == '(' || c == '[' || c == '{') {\n            st.push(c);\n        } else {\n            if (st.empty()) { ok = false; break; }\n            char o = st.top();\n            if ((c == ')' && o == '(') || (c == ']' && o == '[') || (c == '}' && o == '{')) st.pop();\n            else { ok = false; break; }\n        }\n    }\n    if (!st.empty()) ok = false;\n    cout << (ok ? \"Balanced\" : \"Not balanced\") << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "stl-iterators-2",
+      "title": "Hot potato",
+      "language": "cpp",
+      "prompt": "n friends numbered 1..n sit in a circle. Starting from friend 1, count k people; the k-th is out, and counting restarts from the next person. Read n and k and print the elimination order on one line separated by single spaces (the last number is the winner). Example: `5 2` prints `2 4 1 5 3`.",
+      "starter": "#include <iostream>\n#include <queue>\nusing namespace std;\n\nint main() {\n    int n, k;\n    cin >> n >> k;\n    // simulate with a queue: rotate k-1 people to the back, remove the next\n    return 0;\n}\n",
+      "hints": [
+        "Put 1..n in a queue. Moving a person to the back of the line is just `push(front()); pop();`.",
+        "Each round: do that rotation k-1 times, then the person at the front is out. Print them and pop.",
+        "Repeat `while (!q.empty())`. Print a space before every number except the first."
+      ],
+      "tests": [
+        {"name": "classic", "input": "5 2\n", "expected": "2 4 1 5 3"},
+        {"name": "k is 1", "input": "4 1\n", "expected": "1 2 3 4"},
+        {"name": "one person", "input": "1 5\n", "expected": "1"},
+        {"name": "k larger than n", "input": "3 4\n", "expected": "1 3 2"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <queue>\nusing namespace std;\n\nint main() {\n    int n, k;\n    cin >> n >> k;\n    queue<int> q;\n    for (int i = 1; i <= n; i++) q.push(i);\n    bool first = true;\n    while (!q.empty()) {\n        for (int i = 1; i < k; i++) {\n            q.push(q.front());\n            q.pop();\n        }\n        if (!first) cout << \" \";\n        cout << q.front();\n        first = false;\n        q.pop();\n    }\n    cout << \"\\n\";\n    return 0;\n}\n"
+    }
+  ]
+}

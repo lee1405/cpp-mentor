@@ -1,0 +1,97 @@
+{
+  "id": "c-strings",
+  "hook": "Every Instagram username, WhatsApp message and password field is text. C has no 'string' type at all, so learning how it fakes one is a real superpower.",
+  "lesson": [
+    {
+      "heading": "A string is a char array with a full stop",
+      "text": "C has no string type. A string is just an array of `char` that ends with a special character `'\\0'` (the null terminator, value 0). That marker is how functions know where the text ends. So `\"cat\"` takes 4 bytes: 'c', 'a', 't', '\\0'. Always leave room for the terminator: `char name[4] = \"cat\";`",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char s[] = \"cat\";\n    printf(\"%s\\n\", s);\n    printf(\"%d %d\\n\", s[0], s[3]);\n    return 0;\n}"
+    },
+    {
+      "heading": "The string.h toolbox",
+      "text": "Include `<string.h>`. `strlen(s)` counts characters before the '\\0' (not including it). `strcpy(dest, src)` copies text into a char array, because `dest = src` does not work for arrays. `strcmp(a, b)` returns 0 when equal, a negative number if a comes before b alphabetically, a positive number if after.",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[20];\n    strcpy(a, \"virat\");\n    printf(\"%zu\\n\", strlen(a));\n    printf(\"%d\\n\", strcmp(a, \"virat\") == 0);\n    return 0;\n}"
+    },
+    {
+      "heading": "Never compare strings with ==",
+      "text": "`a == b` on two char arrays compares their ADDRESSES, not their letters, so two identical-looking strings are 'not equal'. Always use `strcmp(a, b) == 0`. Likewise, copy with `strcpy`, never `=`. And make sure the destination array is big enough for the text plus the '\\0'.",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char p1[] = \"pass\", p2[] = \"pass\";\n    if (strcmp(p1, p2) == 0) printf(\"match\\n\");\n    return 0;\n}"
+    },
+    {
+      "heading": "Reading text that has spaces",
+      "text": "`scanf(\"%s\", name)` stops at the first space, so \"Virat Kohli\" reads only \"Virat\". For a whole line use `fgets(name, size, stdin)`. It keeps the newline at the end if there was room, so strip it: `name[strcspn(name, \"\\n\")] = '\\0';`. No `&` is needed for arrays in scanf, as the name already is an address.",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char name[50];\n    fgets(name, sizeof(name), stdin);\n    name[strcspn(name, \"\\n\")] = '\\0';\n    printf(\"Hi %s (%zu letters)\\n\", name, strlen(name));\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {"q": "How many bytes does `char s[] = \"hello\";` occupy?", "options": ["5", "6", "4", "It depends on the compiler"], "answer": 1, "why": "5 letters plus the hidden '\\0' terminator makes 6. Forgetting the terminator is the classic reason for answering 5."},
+    {"q": "Two arrays both hold \"yes\". What does `a == b` give?", "options": ["1, because the text is the same", "0, because it compares addresses of different arrays", "A compile error", "It compares the first letters only"], "answer": 1, "why": "== on arrays compares where they live in memory, and two separate arrays never share an address. Use strcmp(a, b) == 0."},
+    {"q": "What does `strcmp(\"apple\", \"apple\")` return?", "options": ["1", "-1", "0", "5"], "answer": 2, "why": "strcmp returns 0 for equal strings. That is counter-intuitive because 0 looks like 'false', which is why you test `strcmp(...) == 0`."},
+    {"q": "With input `Sachin Tendulkar`, what does `scanf(\"%s\", name)` store?", "options": ["Sachin Tendulkar", "Sachin", "Tendulkar", "Nothing"], "answer": 1, "why": "%s stops reading at whitespace, so only 'Sachin' is stored and 'Tendulkar' stays waiting in the input. Use fgets for a whole line."}
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[] = \"hello\";\n    s[2] = '\\0';\n    printf(\"%zu %s\\n\", strlen(s), s);\n    return 0;\n}",
+      "output": "2 he",
+      "why": "Putting '\\0' at index 2 ends the string there. strlen and printf stop at the first terminator, even though 'llo' still sits in memory."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[] = \"hi\", b[] = \"hi\";\n    printf(\"%d %d %d\\n\", a == b, strcmp(a, b), strcmp(\"apple\", \"banana\") < 0);\n    return 0;\n}",
+      "output": "0 0 1",
+      "why": "a == b compares addresses of two different arrays, so 0. strcmp of equal text is 0. 'apple' comes before 'banana', so strcmp is negative and the < 0 test is true (1)."
+    }
+  ],
+  "bug": {
+    "title": "The name that lost its surname",
+    "language": "c",
+    "symptom": "Typing `Virat Kohli` prints `Hello, Virat!` instead of `Hello, Virat Kohli!`",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    char name[50];\n    scanf(\"%s\", name);\n    printf(\"Hello, %s!\\n\", name);\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char name[50];\n    fgets(name, sizeof(name), stdin);\n    name[strcspn(name, \"\\n\")] = '\\0';\n    printf(\"Hello, %s!\\n\", name);\n    return 0;\n}",
+    "expected_output": "Hello, Virat Kohli!",
+    "input": "Virat Kohli\n",
+    "explanation": "`%s` in scanf stops at the first whitespace. Read the entire line with fgets, then strip the trailing newline with strcspn so the '!' lands on the same line."
+  },
+  "exercises": [
+    {
+      "id": "c-strings-1",
+      "title": "Username validator",
+      "language": "c",
+      "prompt": "Read one line (it may contain spaces). Let L be its length, not counting the newline. Print `L OK` if 4 <= L <= 12 and the line has no spaces, otherwise print `L BAD`. Example: `cricket_fan` prints `11 OK`; `hi there` prints `8 BAD`.",
+      "starter": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    // remove the newline, then print \"L OK\" or \"L BAD\"\n    return 0;\n}\n",
+      "hints": [
+        "fgets keeps the '\\n'. Remove it first, otherwise your length is off by one.",
+        "s[strcspn(s, \"\\n\")] = '\\0'; then L = strlen(s). Loop through the characters and set a flag if any is ' '.",
+        "int ok = (L >= 4 && L <= 12); for (int i = 0; i < L; i++) if (s[i] == ' ') ok = 0; printf(\"%d %s\\n\", L, ok ? \"OK\" : \"BAD\");"
+      ],
+      "tests": [
+        {"name": "valid", "input": "cricket_fan\n", "expected": "11 OK"},
+        {"name": "has space", "input": "hi there\n", "expected": "8 BAD"},
+        {"name": "too short", "input": "abc\n", "expected": "3 BAD"},
+        {"name": "exactly 4", "input": "abcd\n", "expected": "4 OK"},
+        {"name": "too long", "input": "abcdefghijklm\n", "expected": "13 BAD"}
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    s[strcspn(s, \"\\n\")] = '\\0';\n    int L = (int)strlen(s);\n    int ok = (L >= 4 && L <= 12);\n    for (int i = 0; i < L; i++) if (s[i] == ' ') ok = 0;\n    printf(\"%d %s\\n\", L, ok ? \"OK\" : \"BAD\");\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-strings-2",
+      "title": "Password confirm box",
+      "language": "c",
+      "prompt": "Read two lines: a password and its confirmation. Print `MATCH` if they are exactly equal (case matters), otherwise `DIFFERENT`. Lines may contain spaces.",
+      "starter": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[100], b[100];\n    fgets(a, sizeof(a), stdin);\n    fgets(b, sizeof(b), stdin);\n    // strip newlines, compare, print MATCH or DIFFERENT\n    return 0;\n}\n",
+      "hints": [
+        "Which function compares the letters of two strings, rather than their addresses?",
+        "strcmp returns 0 when equal. Strip the newline from both lines first, or a missing final newline could cause a false mismatch.",
+        "a[strcspn(a, \"\\n\")] = '\\0'; b[strcspn(b, \"\\n\")] = '\\0'; puts(strcmp(a, b) == 0 ? \"MATCH\" : \"DIFFERENT\");"
+      ],
+      "tests": [
+        {"name": "same", "input": "secret123\nsecret123\n", "expected": "MATCH"},
+        {"name": "case differs", "input": "Secret\nsecret\n", "expected": "DIFFERENT"},
+        {"name": "prefix only", "input": "pass\npassword\n", "expected": "DIFFERENT"},
+        {"name": "with spaces", "input": "my pass word\nmy pass word\n", "expected": "MATCH"}
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[100], b[100];\n    fgets(a, sizeof(a), stdin);\n    fgets(b, sizeof(b), stdin);\n    a[strcspn(a, \"\\n\")] = '\\0';\n    b[strcspn(b, \"\\n\")] = '\\0';\n    puts(strcmp(a, b) == 0 ? \"MATCH\" : \"DIFFERENT\");\n    return 0;\n}\n"
+    }
+  ]
+}

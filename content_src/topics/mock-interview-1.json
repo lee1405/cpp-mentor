@@ -1,0 +1,97 @@
+{
+  "id": "mock-interview-1",
+  "hook": "Most campus placement rounds start with one array or string problem and some rapid-fire C++ questions. Today you practise both - and, more importantly, practise talking, because silent coders rarely get offers.",
+  "lesson": [
+    {
+      "heading": "Think out loud in five steps",
+      "text": "Interviewers can't read your mind. Use this script every time: 1) Clarify - inputs, sizes, duplicates, empty cases? 2) Examples - work one by hand. 3) Brute force - say the simple O(n^2) idea first. 4) Optimise - find the wasted work, name the data structure. 5) Test - walk through an edge case. Even a wrong first idea scores points if you reason well."
+    },
+    {
+      "heading": "Worked example: Two Sum",
+      "text": "Problem: find two indices whose values add up to target. Brute force: try every pair, O(n^2). Wasted work: for each x we search the array again for `target - x`. A `unordered_map` remembers values seen so far, so each lookup is O(1) and the whole thing is O(n) time, O(n) space. Say that trade-off aloud: you spent memory to buy speed.",
+      "code": "#include <iostream>\n#include <unordered_map>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> a = {2, 7, 11, 15};\n    int target = 9;\n    unordered_map<int, int> seen;  // value -> index\n    for (int j = 0; j < (int)a.size(); j++) {\n        auto it = seen.find(target - a[j]);\n        if (it != seen.end()) {\n            cout << it->second << \" \" << j << \"\\n\";\n            break;\n        }\n        seen.emplace(a[j], j);\n    }\n}"
+    },
+    {
+      "heading": "Strings: count, don't compare",
+      "text": "Many string problems (anagrams, first unique character, duplicates) become easy once you count characters. For lowercase letters an `int count[26]` is the lightest tool: `count[c - 'a']++`. One pass to count, one pass to answer. Mention that it's O(n) time and O(1) space because 26 is a constant.",
+      "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s = \"hello\";\n    int count[26] = {};\n    for (char c : s) count[c - 'a']++;\n    cout << count['l' - 'a'] << \"\\n\";\n}"
+    },
+    {
+      "heading": "Rapid-fire rules",
+      "text": "Short, correct answers with one reason win. 'Virtual functions: the call is resolved at run time using the object's real type, via a vtable.' 'RAII: resources are tied to object lifetime, so destructors clean up even on exceptions.' Practise saying each in two sentences. If you don't know, say what you do know and reason forward - never bluff."
+    }
+  ],
+  "quiz": [
+    {"q": "Why should a base class with virtual functions have a virtual destructor?", "options": ["So the destructor runs faster", "So deleting a Derived through a Base* runs the Derived destructor too", "Because constructors must be virtual", "It is only a style choice"], "answer": 1, "why": "Without it, `delete basePtr` on a derived object is undefined behaviour and the derived part may never be cleaned up."},
+    {"q": "What does RAII mean?", "options": ["Resources are acquired in a constructor and released in a destructor", "Run All Instructions Immediately", "Reference And Index Iteration", "Always free memory manually"], "answer": 0, "why": "Resource Acquisition Is Initialization ties a resource's lifetime to an object's, so cleanup is automatic, even when exceptions occur. Smart pointers and lock guards are examples."},
+    {"q": "Which container should be your default and why?", "options": ["std::list - insertion is O(1)", "std::vector - contiguous memory is cache-friendly and fast to traverse", "std::map - it's sorted", "std::deque - it is newer"], "answer": 1, "why": "vector's contiguous layout makes it faster than list in practice for most workloads, even insertions in the middle for typical sizes."},
+    {"q": "`void f(int& x)` vs `void f(int x)`: what is the difference?", "options": ["No difference", "The reference version can change the caller's variable and avoids a copy", "The value version is faster for big objects", "The reference version cannot be called with variables"], "answer": 1, "why": "A reference aliases the caller's object. Pass-by-value copies. For large objects you'd use `const T&` to avoid the copy without allowing changes."},
+    {"q": "What does `const` after a member function (`int size() const`) promise?", "options": ["The return value is constant", "The function won't modify the object's (non-mutable) members", "The function runs at compile time", "The function is inline"], "answer": 1, "why": "It makes `this` a pointer to const, so the function can be called on const objects and can't change members."}
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\nusing namespace std;\n\nvoid f(int a, int& b) {\n    a++;\n    b++;\n}\n\nint main() {\n    int x = 1, y = 1;\n    f(x, y);\n    cout << x << \" \" << y << \"\\n\";\n}",
+      "output": "1 2",
+      "why": "`a` is a copy, so x is untouched. `b` is a reference to y, so y becomes 2."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << 'a' + 1 << \" \" << char('a' + 1) << \"\\n\";\n}",
+      "output": "98 b",
+      "why": "`'a' + 1` is int arithmetic (97 + 1 = 98). Converting back to `char` prints the letter b."
+    }
+  ],
+  "bug": {
+    "title": "Two Sum that uses one number twice",
+    "language": "cpp",
+    "symptom": "For numbers 3 2 4 and target 6 it should print the indices `1 2` (2 + 4) but prints `0 0`.",
+    "input": "3\n3 2 4\n6\n",
+    "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, target;\n    cin >> n;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    cin >> target;\n    for (int i = 0; i < n; i++) {\n        for (int j = i; j < n; j++) {\n            if (a[i] + a[j] == target) {\n                cout << i << \" \" << j << \"\\n\";\n                return 0;\n            }\n        }\n    }\n    cout << \"-1\\n\";\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, target;\n    cin >> n;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    cin >> target;\n    for (int i = 0; i < n; i++) {\n        for (int j = i + 1; j < n; j++) {\n            if (a[i] + a[j] == target) {\n                cout << i << \" \" << j << \"\\n\";\n                return 0;\n            }\n        }\n    }\n    cout << \"-1\\n\";\n}",
+    "expected_output": "1 2",
+    "explanation": "Starting the inner loop at `j = i` lets an element pair with itself: 3 + 3 = 6. The two indices must be different, so start at `i + 1`. Always clarify 'can I reuse the same element?' at the start of the interview."
+  },
+  "exercises": [
+    {
+      "id": "mock-interview-1-a",
+      "title": "Interview: Two Sum",
+      "language": "cpp",
+      "prompt": "Interview question: given an array of integers and a target, find two DIFFERENT indices i < j whose values add up to the target. Input: `n`, then n integers, then the target. Output `i j`. If several pairs exist, print the one with the smallest j, and for that j the smallest i. If none, print `-1`. Aim for O(n) using a hash map - but say your brute force aloud first!\nExample: `4 / 2 7 11 15 / 9` prints `0 1`.",
+      "starter": "#include <iostream>\n#include <unordered_map>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, target;\n    cin >> n;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    cin >> target;\n    // find the pair\n    return 0;\n}\n",
+      "hints": [
+        "Brute force is two nested loops, O(n^2). What are you searching for repeatedly? For each a[j] you want `target - a[j]`.",
+        "Keep an unordered_map from value to the index where you first saw it. Walk j from left to right; look up the complement BEFORE inserting a[j].",
+        "for j: auto it = seen.find(target - a[j]); if found print it->second and j and return; then seen.emplace(a[j], j) (emplace keeps the first index). After the loop print -1."
+      ],
+      "tests": [
+        {"name": "classic", "input": "4\n2 7 11 15\n9\n", "expected": "0 1"},
+        {"name": "not at the start", "input": "3\n3 2 4\n6\n", "expected": "1 2"},
+        {"name": "duplicates", "input": "2\n3 3\n6\n", "expected": "0 1"},
+        {"name": "none", "input": "3\n1 2 3\n10\n", "expected": "-1"},
+        {"name": "negatives", "input": "4\n-1 -2 -3 -4\n-6\n", "expected": "1 3"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <unordered_map>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, target;\n    cin >> n;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    cin >> target;\n    unordered_map<int, int> seen;\n    for (int j = 0; j < n; j++) {\n        auto it = seen.find(target - a[j]);\n        if (it != seen.end()) {\n            cout << it->second << \" \" << j << \"\\n\";\n            return 0;\n        }\n        seen.emplace(a[j], j);\n    }\n    cout << \"-1\\n\";\n    return 0;\n}\n"
+    },
+    {
+      "id": "mock-interview-1-b",
+      "title": "Interview: First unique character",
+      "language": "cpp",
+      "prompt": "Interview question: given a string of lowercase letters (one line), print the 0-based index of the first character that appears exactly once, or `-1` if there is none. Think out loud: brute force is O(n^2); counting makes it O(n).\nExamples: `leetcode` prints `0`; `loveleetcode` prints `2`; `aabb` prints `-1`.",
+      "starter": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s;\n    getline(cin, s);\n    // count letters, then find the first with count 1\n    return 0;\n}\n",
+      "hints": [
+        "What information do you need about each letter? Just how many times it occurs.",
+        "Use `int cnt[26] = {};` and `cnt[c - 'a']++` in a first pass. Then a second pass, left to right, looks for cnt == 1.",
+        "Second loop: for (int i = 0; i < (int)s.size(); i++) if (cnt[s[i] - 'a'] == 1) { cout << i << \"\\n\"; return 0; } then print -1."
+      ],
+      "tests": [
+        {"name": "first char", "input": "leetcode\n", "expected": "0"},
+        {"name": "middle", "input": "loveleetcode\n", "expected": "2"},
+        {"name": "none", "input": "aabb\n", "expected": "-1"},
+        {"name": "single", "input": "z\n", "expected": "0"},
+        {"name": "last", "input": "aabbc\n", "expected": "4"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s;\n    getline(cin, s);\n    int cnt[26] = {};\n    for (char c : s) cnt[c - 'a']++;\n    for (int i = 0; i < (int)s.size(); i++) {\n        if (cnt[s[i] - 'a'] == 1) {\n            cout << i << \"\\n\";\n            return 0;\n        }\n    }\n    cout << \"-1\\n\";\n    return 0;\n}\n"
+    }
+  ]
+}

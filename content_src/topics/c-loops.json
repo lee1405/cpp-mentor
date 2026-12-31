@@ -1,0 +1,116 @@
+{
+  "id": "c-loops",
+  "hook": "Instagram counts your likes, a game redraws 60 frames a second, an IPL scoreboard adds every ball of 120. Computers never get bored of repeating things - loops are how you tell them to.",
+  "lesson": [
+    {
+      "heading": "Anatomy of a loop",
+      "text": "Every loop has three parts: a starting point (init), a question asked before each round (condition), and a change that moves you toward the end (update). Miss any one and you get trouble. In `for (int i = 1; i <= 5; i++)`, init is `i = 1`, condition is `i <= 5`, update is `i++`.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    for (int i = 1; i <= 5; i++) {\n        printf(\"Over %d\\n\", i);\n    }\n    return 0;\n}"
+    },
+    {
+      "heading": "Which loop when?",
+      "text": "Use `for` when you know the count ('do this 10 times'). Use `while` when you repeat until something changes ('keep dividing until n is 0'); it may run zero times. Use `do-while` when the body must run at least once, like a menu or 'enter password' prompt, because the condition is checked AFTER the body.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int n = 1234, sum = 0;\n    while (n > 0) {\n        sum += n % 10;\n        n /= 10;\n    }\n    printf(\"%d\\n\", sum);\n    return 0;\n}"
+    },
+    {
+      "heading": "Infinite loops and how they happen",
+      "text": "A loop that never ends usually forgot its update (`while (i < 5)` with no `i++`), moves the wrong way (`i--` when counting up), or uses a condition that's always true. Sometimes infinite is intended: `while (1)` with a `break` inside. Before running, ask: 'what makes the condition false eventually?'"
+    },
+    {
+      "heading": "Off-by-one and the stray semicolon",
+      "text": "To run N times starting from 0 use `i < N`; starting from 1 use `i <= N`. Mixing these up gives off-by-one errors. And `for (...);` with a semicolon right after the brackets means the loop body is EMPTY - your braces then run just once, after the loop is done.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int total = 0;\n    for (int i = 1; i <= 10; i++) {\n        total += i;\n    }\n    printf(\"%d\\n\", total);\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "How many times does the body run? `for (int i = 0; i < 5; i++)`",
+      "options": ["4", "5", "6", "Infinite"],
+      "answer": 1,
+      "why": "i takes the values 0, 1, 2, 3, 4 - five values. Six is the tempting answer if you count 0 to 5 inclusive, but the condition i < 5 excludes 5."
+    },
+    {
+      "q": "Which loop is guaranteed to run its body at least once?",
+      "options": ["for", "while", "do-while", "None of them"],
+      "answer": 2,
+      "why": "do-while checks its condition after the body. while and for check first, so they can run zero times."
+    },
+    {
+      "q": "What is the problem here? `int i = 0; while (i < 3) { printf(\"%d\", i); }`",
+      "options": ["Prints in wrong order", "Nothing is wrong", "Infinite loop: i never changes", "Compile error"],
+      "answer": 2,
+      "why": "i stays 0 forever so the condition stays true. The loop needs an update such as i++ inside the body."
+    },
+    {
+      "q": "Which is the best fit: keep reading marks until the user types -1?",
+      "options": ["for with a fixed count", "while loop", "No loop needed", "switch"],
+      "answer": 1,
+      "why": "You don't know how many marks are coming, so a count-based for loop doesn't fit; while (condition-on-input) repeats until the sentinel appears."
+    }
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int n = 10;\n    do {\n        printf(\"run \");\n    } while (n < 5);\n    printf(\"%d\\n\", n);\n    return 0;\n}",
+      "output": "run 10",
+      "why": "The body runs once before the condition is ever checked. Then 10 < 5 is false, so the loop ends."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int i;\n    for (i = 0; i < 3; i++);\n    printf(\"%d\\n\", i);\n    return 0;\n}",
+      "output": "3",
+      "why": "The semicolon makes the loop body empty, so it just counts i up to 3. The printf runs once afterwards, and i has already reached 3 (the value that made the condition false)."
+    }
+  ],
+  "bug": {
+    "title": "The missing last ball",
+    "language": "c",
+    "symptom": "The program should print the sum 1 + 2 + ... + n, but with n = 5 it prints 10 instead of 15.",
+    "input": "5\n",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    int n, sum = 0;\n    scanf(\"%d\", &n);\n    for (int i = 1; i < n; i++) {\n        sum += i;\n    }\n    printf(\"%d\\n\", sum);\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nint main(void) {\n    int n, sum = 0;\n    scanf(\"%d\", &n);\n    for (int i = 1; i <= n; i++) {\n        sum += i;\n    }\n    printf(\"%d\\n\", sum);\n    return 0;\n}",
+    "expected_output": "15",
+    "explanation": "With `i < n` the loop stops before n, so the last number is never added. Since we count from 1 to n inclusive, the condition must be `i <= n`. Classic off-by-one."
+  },
+  "exercises": [
+    {
+      "id": "c-loops-1",
+      "title": "Digit sum",
+      "language": "c",
+      "prompt": "Read a non-negative integer and print the sum of its digits. Example: `1234` prints `10`. Use a loop with % and /.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    int n, sum = 0;\n    scanf(\"%d\", &n);\n    // loop and add the last digit each time\n    printf(\"%d\\n\", sum);\n    return 0;\n}\n",
+      "hints": [
+        "n % 10 gives the last digit; n / 10 removes it.",
+        "Repeat while n is greater than 0: add the last digit to sum, then drop it.",
+        "while (n > 0) { sum += n % 10; n /= 10; }"
+      ],
+      "tests": [
+        {"name": "simple", "input": "1234\n", "expected": "10"},
+        {"name": "zero", "input": "0\n", "expected": "0"},
+        {"name": "nines", "input": "9999\n", "expected": "36"},
+        {"name": "single", "input": "7\n", "expected": "7"},
+        {"name": "zeros inside", "input": "100200\n", "expected": "3"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    int n, sum = 0;\n    scanf(\"%d\", &n);\n    while (n > 0) {\n        sum += n % 10;\n        n /= 10;\n    }\n    printf(\"%d\\n\", sum);\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-loops-2",
+      "title": "Player of the tournament",
+      "language": "c",
+      "prompt": "Read scores one by one until you read -1 (don't count the -1). Print two lines: `Matches: <count>` and `Highest: <max>`. If no scores were entered, print `Matches: 0` and `Highest: none`. Example input `45 87 12 -1` prints `Matches: 3` then `Highest: 87`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    int score, count = 0, best = 0;\n    // keep reading scores until -1\n    return 0;\n}\n",
+      "hints": [
+        "Read a score first, then loop while it is not -1; read the next score at the end of each round.",
+        "Inside the loop: count++, and update best if this score is larger.",
+        "while (scanf(\"%d\", &score) == 1 && score != -1) { count++; if (score > best) best = score; }  Then print, handling count == 0."
+      ],
+      "tests": [
+        {"name": "three", "input": "45 87 12 -1\n", "expected": "Matches: 3\nHighest: 87"},
+        {"name": "empty", "input": "-1\n", "expected": "Matches: 0\nHighest: none"},
+        {"name": "all zero", "input": "0 0 -1\n", "expected": "Matches: 2\nHighest: 0"},
+        {"name": "descending", "input": "100 50 25 10 -1\n", "expected": "Matches: 4\nHighest: 100"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    int score, count = 0, best = 0;\n    while (scanf(\"%d\", &score) == 1 && score != -1) {\n        count++;\n        if (score > best) best = score;\n    }\n    printf(\"Matches: %d\\n\", count);\n    if (count == 0) printf(\"Highest: none\\n\");\n    else printf(\"Highest: %d\\n\", best);\n    return 0;\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "id": "c-files-practice",
+  "hook": "Your college result portal reads thousands of lines of marks and somehow never chokes on one typo'd row. Today you learn the reading loop that makes that possible - and what to do with the messy lines.",
+  "lesson": [
+    {
+      "heading": "The read-a-line loop",
+      "text": "The classic pattern: `while (fgets(line, sizeof line, f) != NULL) { ... }`. `fgets` reads one line, including the newline at its end, and returns NULL when there's nothing left. A file and `stdin` are both streams, so the same loop works for both - we'll use stdin so it runs here.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char line[100];\n    int count = 0;\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        count++;\n    }\n    printf(\"%d lines\\n\", count);\n    return 0;\n}"
+    },
+    {
+      "heading": "The sneaky newline",
+      "text": "`fgets` keeps the `\\n`. So a line read as \"quit\" is really \"quit\\n\", and `strcmp(line, \"quit\")` says they differ! Strip it with `line[strcspn(line, \"\\n\")] = '\\0';` - it finds the first newline (or the end) and chops there.",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char line[100];\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        line[strcspn(line, \"\\n\")] = '\\0';\n        if (strcmp(line, \"quit\") == 0) break;\n        printf(\"[%s]\\n\", line);\n    }\n    return 0;\n}"
+    },
+    {
+      "heading": "Write structured data, parse structured data",
+      "text": "Structured text means a fixed shape per line, like `name,marks,grade`. Writing it is `fprintf(f, \"%s,%d\\n\", ...)`; reading it back is `sscanf(line, \"%19[^,],%d\", ...)` and CHECKING the return count. A line that doesn't match is a bad record: report it and carry on, don't crash.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    const char *lines[] = {\"Asha,78\", \"Ravi,??\", \"Meena,91\"};\n    for (int i = 0; i < 3; i++) {\n        char name[20];\n        int marks;\n        if (sscanf(lines[i], \"%19[^,],%d\", name, &marks) == 2)\n            printf(\"ok %s %d\\n\", name, marks);\n        else\n            printf(\"bad line %d\\n\", i + 1);\n    }\n    return 0;\n}"
+    },
+    {
+      "heading": "Error handling on real files",
+      "text": "With real files the checklist is: (1) `fopen` returned non-NULL, (2) every `fscanf`/`sscanf` returned the count you expected, (3) `fclose` is called on every path out, including early returns. Print which thing failed - 'could not open marks.txt' beats a silent crash every time.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    FILE *f = fopen(\"marks.txt\", \"r\");\n    if (f == NULL) {\n        perror(\"marks.txt\");\n        return 1;\n    }\n    char line[100];\n    while (fgets(line, sizeof line, f)) {\n        /* parse and validate here */\n    }\n    fclose(f);\n    return 0;\n}",
+      "display_only": true
+    }
+  ],
+  "quiz": [
+    {"q": "What does `fgets` do with the newline at the end of a line?", "options": ["Removes it automatically", "Keeps it in the buffer", "Replaces it with a space", "Converts it to NULL"], "answer": 1, "why": "fgets stores the '\\n' (if the line fits). That's why strcmp against \"quit\" fails until you strip it. gets() used to differ, but it's been removed from C."},
+    {"q": "How does a `while (fgets(...) != NULL)` loop know the file ended?", "options": ["It reads a special END line", "fgets returns NULL when no more data can be read", "The buffer becomes empty", "It counts lines first"], "answer": 1, "why": "fgets returns NULL at end of input (or on error). There's no magic END line - an empty line is still a real line returning non-NULL."},
+    {"q": "`sscanf(line, \"%d,%d\", &a, &b)` returns 1. What does that tell you?", "options": ["Both numbers were read", "Only the first number was read; the line is malformed", "The line was empty", "a and b were swapped"], "answer": 1, "why": "The return is the count of successful conversions. You expected 2, got 1, so the second field was missing or wrong. 1 does not mean 'success' here - it means success compared to what you expected."},
+    {"q": "Why use `sizeof line` as fgets's size argument?", "options": ["It makes fgets faster", "It prevents reading more characters than the buffer can hold", "It is required to find the newline", "It resizes the array"], "answer": 1, "why": "fgets reads at most size-1 characters and always adds '\\0', so a long line can't overflow the array. It's about safety, not speed."}
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char l[10];\n    fgets(l, sizeof l, stdin);\n    printf(\"[%s]\\n\", l);\n    return 0;\n}",
+      "input": "hi\n",
+      "output": "[hi\n]",
+      "why": "fgets kept the newline, so the buffer is \"hi\\n\". The closing bracket therefore lands on the next line."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char l[20];\n    int all = 0, filled = 0;\n    while (fgets(l, sizeof l, stdin)) {\n        all++;\n        l[strcspn(l, \"\\n\")] = '\\0';\n        if (strlen(l) > 0) filled++;\n    }\n    printf(\"%d %d\\n\", all, filled);\n    return 0;\n}",
+      "input": "a\nb\n\nc\n",
+      "output": "4 3",
+      "why": "The blank third line still counts as a line (it is just \"\\n\"), so there are 4 lines. After stripping the newline its length is 0, so only 3 have content."
+    }
+  ],
+  "bug": {
+    "title": "The quit command that never quits",
+    "language": "c",
+    "symptom": "After the line \"quit\" the program should stop (Processed 1), but it keeps going and prints Processed 3.",
+    "input": "add\nquit\nadd\n",
+    "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char line[50];\n    int done = 0;\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        if (strcmp(line, \"quit\") == 0) break;\n        done++;\n    }\n    printf(\"Processed %d\\n\", done);\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char line[50];\n    int done = 0;\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        line[strcspn(line, \"\\n\")] = '\\0';\n        if (strcmp(line, \"quit\") == 0) break;\n        done++;\n    }\n    printf(\"Processed %d\\n\", done);\n    return 0;\n}",
+    "expected_output": "Processed 1",
+    "explanation": "fgets leaves the newline on the end, so the line is \"quit\\n\" and never equals \"quit\". Strip the newline with strcspn before comparing."
+  },
+  "exercises": [
+    {
+      "id": "c-files-practice-1",
+      "title": "Marks file validator",
+      "language": "c",
+      "prompt": "Each input line should be `name,marks`. Read all lines until end of input with `fgets`. For line number N (starting at 1, counting every line): if `sscanf(line, \"%19[^,],%d\", name, &marks)` gives 2 fields, print `Line N: <name> = <marks>`; otherwise print `Line N: bad record`. At the end print `Valid: <v>, Total: <sum of valid marks>`. Example: `Asha,78`, `oops`, `Ravi,60` prints `Line 1: Asha = 78`, `Line 2: bad record`, `Line 3: Ravi = 60`, `Valid: 2, Total: 138`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    char line[100], name[20];\n    int marks;\n    // loop over lines with fgets; count, validate, print\n    return 0;\n}\n",
+      "hints": [
+        "Keep three counters: line number, valid count, total marks. Loop with while (fgets(line, sizeof line, stdin) != NULL).",
+        "Inside the loop: lineno++; then if (sscanf(line, \"%19[^,],%d\", name, &marks) == 2) {...} else {...}.",
+        "On valid: valid++, total += marks, printf(\"Line %d: %s = %d\\n\", lineno, name, marks). After the loop: printf(\"Valid: %d, Total: %d\\n\", valid, total);"
+      ],
+      "tests": [
+        {"name": "mixed", "input": "Asha,78\noops\nRavi,60\n", "expected": "Line 1: Asha = 78\nLine 2: bad record\nLine 3: Ravi = 60\nValid: 2, Total: 138"},
+        {"name": "no lines", "input": "", "expected": "Valid: 0, Total: 0"},
+        {"name": "bad number", "input": "Meena,abc\n", "expected": "Line 1: bad record\nValid: 0, Total: 0"},
+        {"name": "last line no newline", "input": "A,1\nB,2", "expected": "Line 1: A = 1\nLine 2: B = 2\nValid: 2, Total: 3"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    char line[100], name[20];\n    int marks, lineno = 0, valid = 0, total = 0;\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        lineno++;\n        if (sscanf(line, \"%19[^,],%d\", name, &marks) == 2) {\n            valid++;\n            total += marks;\n            printf(\"Line %d: %s = %d\\n\", lineno, name, marks);\n        } else {\n            printf(\"Line %d: bad record\\n\", lineno);\n        }\n    }\n    printf(\"Valid: %d, Total: %d\\n\", valid, total);\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-files-practice-2",
+      "title": "Report card writer",
+      "language": "c",
+      "prompt": "Read `n`, then `n` lines of `name marks`. For each, write one structured line `name,marks,grade` (as if with fprintf) where grade is `A` for marks >= 75, `B` for >= 60, `C` for >= 40, else `F`. Build each line with `snprintf` into a buffer first, then print it. Example: `Asha 78` prints `Asha,78,A`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    // for each student: pick a grade, snprintf the record, print it\n    return 0;\n}\n",
+      "hints": [
+        "Read name and marks with scanf(\"%19s %d\", name, &marks) inside a loop of n iterations.",
+        "Pick the grade with if / else if from the highest threshold down: >= 75, >= 60, >= 40, else F.",
+        "char rec[64]; snprintf(rec, sizeof rec, \"%s,%d,%c\", name, marks, grade); printf(\"%s\\n\", rec);"
+      ],
+      "tests": [
+        {"name": "all grades", "input": "4\nAsha 78\nRavi 60\nMeena 40\nKabir 39\n", "expected": "Asha,78,A\nRavi,60,B\nMeena,40,C\nKabir,39,F"},
+        {"name": "boundary 75", "input": "1\nZoya 75\n", "expected": "Zoya,75,A"},
+        {"name": "zero", "input": "1\nNeha 0\n", "expected": "Neha,0,F"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        char name[20], rec[64];\n        int marks;\n        scanf(\"%19s %d\", name, &marks);\n        char grade = 'F';\n        if (marks >= 75) grade = 'A';\n        else if (marks >= 60) grade = 'B';\n        else if (marks >= 40) grade = 'C';\n        snprintf(rec, sizeof rec, \"%s,%d,%c\", name, marks, grade);\n        printf(\"%s\\n\", rec);\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "id": "dsa-stack",
+  "hook": "Every time you hit Ctrl+Z, your editor pops the last thing you did off a stack. And 'valid parentheses' is one of the most-asked warm-up questions in placement interviews - after today it's yours.",
+  "lesson": [
+    {
+      "heading": "LIFO: the stack of plates",
+      "text": "Picture a pile of plates. You add on top and take from the top - the last plate in is the first out (LIFO). A stack allows exactly three things: `push` (add on top), `pop` (remove the top) and `top` (peek). No digging into the middle - and that restriction is what makes it useful.",
+      "code": "#include <iostream>\n#include <stack>\nusing namespace std;\n\nint main() {\n    stack<int> s;\n    s.push(1); s.push(2); s.push(3);\n    s.pop();\n    cout << s.top() << ' ' << s.size() << endl;\n}"
+    },
+    {
+      "heading": "Build one yourself with an array",
+      "text": "Keep an array and a counter `top`. Push writes at `a[top++]`; pop does `top--`; peek reads `a[top-1]`. Everything is O(1). Common mistake: calling `top()` or `pop()` on an empty stack - that is undefined behaviour, so always check `empty()` first (or `top == 0` in your own).",
+      "code": "struct Stack {\n    int a[100];\n    int n = 0;\n    void push(int x) { a[n++] = x; }\n    int pop()  { return a[--n]; }\n    bool empty() { return n == 0; }\n};"
+    },
+    {
+      "heading": "Brackets: the classic application",
+      "text": "To check `{[()]}`: push every opener. On a closer, the top of the stack must be its matching opener - pop it. If the stack is empty at that moment, or the top is the wrong type, it's invalid. At the end the stack must be empty, otherwise some opener was never closed. One pass, O(n) time.",
+      "code": "bool valid(const string& s) {\n    stack<char> st;\n    for (char c : s) {\n        if (c == '(') st.push(c);\n        else if (c == ')') {\n            if (st.empty()) return false;\n            st.pop();\n        }\n    }\n    return st.empty();\n}"
+    },
+    {
+      "heading": "Where else stacks hide",
+      "text": "Undo/redo, the browser back button, and your function calls: the program's call stack is literally a stack of frames, which is why too-deep recursion gives 'stack overflow'. Interview favourites: next greater element, evaluating postfix expressions, and DFS. All push/pop operations are O(1), so processing n items costs O(n)."
+    }
+  ],
+  "quiz": [
+    {"q": "You push 5, 8, 2 and then pop once. What does `top()` return?", "options": ["5", "8", "2", "The stack is empty"], "answer": 1, "why": "LIFO: the 2 was last in so it is the first out. After popping it the top is 8. 5 would be the answer for a queue-like (FIFO) front."},
+    {"q": "Is \"([)]\" a valid bracket string?", "options": ["Yes, every opener has a closer", "No, the ')' arrives when the top is '['", "Yes, the counts match", "No, because it has odd length"], "answer": 1, "why": "Counting is not enough. When ')' comes, the top of the stack is '[' - the wrong type - so it is invalid. Brackets must be nested properly, not just balanced in number. The length is 4 (even), so the last option is false."},
+    {"q": "What is the cost of `push` and `pop` on a stack?", "options": ["O(n)", "O(log n)", "O(1)", "O(n log n)"], "answer": 2, "why": "Both only touch the top element, so they take constant time regardless of size. People guess O(n) thinking of shifting elements, but nothing shifts at the top."},
+    {"q": "After processing \"(()\" with the bracket algorithm, what must you check before saying 'valid'?", "options": ["That no closer was unmatched only", "That the stack is empty", "That the stack has exactly one item", "Nothing, it is valid"], "answer": 1, "why": "Here one '(' is never closed so the stack still holds an item: invalid. Only checking mismatches while scanning misses leftover openers."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\n#include <stack>\nusing namespace std;\nint main() {\n    stack<int> s;\n    s.push(1); s.push(2); s.push(3);\n    s.pop();\n    s.push(4);\n    while (!s.empty()) { cout << s.top() << ' '; s.pop(); }\n    cout << endl;\n}", "output": "4 2 1", "why": "After the operations the stack (bottom to top) is 1 2 4. Printing from the top gives 4 2 1."},
+    {"language": "cpp", "code": "#include <iostream>\n#include <stack>\nusing namespace std;\nint main() {\n    stack<char> s;\n    for (char c : string(\"stack\")) s.push(c);\n    s.pop(); s.pop();\n    cout << s.top() << ' ' << s.size() << endl;\n}", "output": "a 3", "why": "Pushed s,t,a,c,k. Two pops remove k and c, leaving s,t,a. The top is 'a' and the size is 3."}
+  ],
+  "bug": {
+    "title": "The bracket checker that forgot the leftovers",
+    "language": "cpp",
+    "symptom": "isValid(\"(()\") should say no (one bracket is never closed) but it says yes.",
+    "code": "#include <iostream>\n#include <stack>\n#include <string>\nusing namespace std;\n\nbool isValid(const string& s) {\n    stack<char> st;\n    for (char c : s) {\n        if (c == '(') st.push(c);\n        else {\n            if (st.empty()) return false;\n            st.pop();\n        }\n    }\n    return true;\n}\n\nint main() {\n    for (string s : {\"()\", \"(()\", \"())\"})\n        cout << (isValid(s) ? \"yes\" : \"no\") << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <stack>\n#include <string>\nusing namespace std;\n\nbool isValid(const string& s) {\n    stack<char> st;\n    for (char c : s) {\n        if (c == '(') st.push(c);\n        else {\n            if (st.empty()) return false;\n            st.pop();\n        }\n    }\n    return st.empty();\n}\n\nint main() {\n    for (string s : {\"()\", \"(()\", \"())\"})\n        cout << (isValid(s) ? \"yes\" : \"no\") << endl;\n}",
+    "expected_output": "yes\nno\nno",
+    "explanation": "The loop handles too many closers (stack empty) but not too many openers. After the loop, any item left on the stack is an unclosed '('. Return st.empty() instead of true."
+  },
+  "exercises": [
+    {
+      "id": "dsa-stack-1",
+      "title": "Valid brackets",
+      "language": "cpp",
+      "prompt": "Read one line containing only the characters `()[]{}` (it may be empty). Print `YES` if the brackets are valid (every opener closed by the same type, in the right order) otherwise print `NO`. An empty line is valid. Example: `{[()]}` prints `YES`, `([)]` prints `NO`.",
+      "starter": "#include <iostream>\n#include <stack>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s;\n    getline(cin, s);\n    // use a stack<char>; print YES or NO\n    return 0;\n}\n",
+      "hints": [
+        "Push each opening bracket. What should you do when you see a closing one?",
+        "On a closer: if the stack is empty, answer NO. Otherwise compare it with the top: they must be a matching pair, then pop.",
+        "Match with: c == ')' needs '(' , c == ']' needs '[' , c == '}' needs '{'. At the very end the stack must be empty."
+      ],
+      "tests": [
+        {"name": "nested", "input": "{[()]}\n", "expected": "YES"},
+        {"name": "crossed", "input": "([)]\n", "expected": "NO"},
+        {"name": "unclosed", "input": "((\n", "expected": "NO"},
+        {"name": "starts with closer", "input": "]\n", "expected": "NO"},
+        {"name": "empty line", "input": "\n", "expected": "YES"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <stack>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s;\n    getline(cin, s);\n    stack<char> st;\n    bool ok = true;\n    for (char c : s) {\n        if (c == '(' || c == '[' || c == '{') st.push(c);\n        else if (c == ')' || c == ']' || c == '}') {\n            char need = c == ')' ? '(' : c == ']' ? '[' : '{';\n            if (st.empty() || st.top() != need) { ok = false; break; }\n            st.pop();\n        }\n    }\n    if (!st.empty()) ok = false;\n    cout << (ok ? \"YES\" : \"NO\") << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "dsa-stack-2",
+      "title": "Next greater element",
+      "language": "cpp",
+      "prompt": "Input: `n` then `n` integers. For each element print the first element to its RIGHT that is strictly greater, or `-1` if none. Print the n answers on one line separated by single spaces. Example: `4` / `4 5 2 25` prints `5 25 25 -1`.",
+      "starter": "#include <iostream>\n#include <stack>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    // write the answers here\n    return 0;\n}\n",
+      "hints": [
+        "A brute force double loop works, but a stack does it in O(n). What could the stack hold?",
+        "Scan right to left. Keep a stack of candidates. Pop everything <= a[i] (they can never be the answer for anyone to the left).",
+        "ans[i] = stack.empty() ? -1 : stack.top(); then push a[i]. Print ans in order."
+      ],
+      "tests": [
+        {"name": "sample", "input": "4\n4 5 2 25\n", "expected": "5 25 25 -1"},
+        {"name": "decreasing", "input": "3\n3 2 1\n", "expected": "-1 -1 -1"},
+        {"name": "single", "input": "1\n7\n", "expected": "-1"},
+        {"name": "increasing", "input": "5\n1 2 3 4 5\n", "expected": "2 3 4 5 -1"},
+        {"name": "equal values", "input": "3\n2 2 3\n", "expected": "3 3 -1"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <stack>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> a(n), ans(n);\n    for (int& x : a) cin >> x;\n    stack<int> st;\n    for (int i = n - 1; i >= 0; i--) {\n        while (!st.empty() && st.top() <= a[i]) st.pop();\n        ans[i] = st.empty() ? -1 : st.top();\n        st.push(a[i]);\n    }\n    for (int i = 0; i < n; i++) cout << ans[i] << (i + 1 < n ? \" \" : \"\\n\");\n    return 0;\n}\n"
+    }
+  ]
+}

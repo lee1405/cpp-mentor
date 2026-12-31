@@ -32,3 +32,12 @@ The binaries must be served over HTTP (not `file://`).
 - Infinite loops are stopped after about 10 seconds.
 - Threads, file I/O beyond memory, and networking are not available.
 - First load downloads about 20-95 MB (then cached by the browser).
+
+## Learning site
+
+- `index.html` home (map, streak, quests, review-due), `learn.html` topics/exercises, `settings.html` and `parent.html` for the parent report, `playground.html` free coding.
+- Content is generated: edit `content_src/topics/*.json`, then `python3 tools/verify_content.py && python3 tools/build_content.py`.
+- "Ask the teacher" uses the student's own free Gemini key, stored only in that browser (`js/teacher.js`).
+- Parent report: see `../worker/README.md`. It stays off until `REPORT_API` in `js/config.js` is set.
+- Tests: `node --test web/tests worker/test`.
+- Limits: no segfaults, threads or real file I/O in the browser compiler. Very long sessions may need a page reload.

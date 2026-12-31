@@ -1,0 +1,66 @@
+{
+  "id": "cpp-this-overload",
+  "hook": "When you tap 'Pay' on UPI, you can pay by phone number, by UPI ID, or by scanning a QR - same action, different inputs. That's overloading. And `this` is how an object says 'me'.",
+  "lesson": [
+    {
+      "heading": "this: an object pointing at itself",
+      "text": "When `a.deposit(5)` runs, the function must know WHICH object's balance to change. C++ secretly passes the object's address as `this`, a pointer to the current object. Normally you don't type it. You need it when a parameter has the same name as a member, or to return the object itself.",
+      "code": "#include <iostream>\nusing namespace std;\n\nclass Box {\n    int size;\npublic:\n    Box(int size) { this->size = size; }\n    int get() { return size; }\n};\n\nint main() {\n    Box b(7);\n    cout << b.get() << \"\\n\";\n    return 0;\n}"
+    },
+    {
+      "heading": "Returning *this for chaining",
+      "text": "`this` is a pointer, so `*this` is the object itself. Return a reference to it (`Counter&`) and calls can chain, like `c.add(1).add(2)`. Each call hands the same object to the next. Forget the `&` and you chain on a copy - a sneaky bug.",
+      "code": "class Counter {\n    int n = 0;\npublic:\n    Counter& add(int x) { n += x; return *this; }\n    int get() { return n; }\n};\n// Counter c; c.add(1).add(2).add(3);  -> n is 6"
+    },
+    {
+      "heading": "Overloading: same name, different parameters",
+      "text": "You may define several functions with the same name if their parameter lists differ in number or types. The compiler picks the best match at compile time. The return type alone is NOT enough to tell them apart.",
+      "code": "#include <iostream>\nusing namespace std;\n\nclass Printer {\npublic:\n    void show(int x) { cout << \"int \" << x << \"\\n\"; }\n    void show(double x) { cout << \"double \" << x << \"\\n\"; }\n    void show(string s) { cout << \"text \" << s << \"\\n\"; }\n};\n\nint main() {\n    Printer p;\n    p.show(3);\n    p.show(3.5);\n    p.show(\"hi\");\n    return 0;\n}"
+    },
+    {
+      "heading": "Default arguments",
+      "text": "A default argument fills in a value when the caller skips it: `void greet(string n, string msg = \"Hello\")`. Defaults must be the LAST parameters. Careful mixing defaults with overloads: `f(int)` and `f(int, int = 0)` make `f(5)` ambiguous - compile error.",
+      "code": "#include <iostream>\nusing namespace std;\n\nvoid greet(string n, string msg = \"Hello\") {\n    cout << msg << \", \" << n << \"!\\n\";\n}\n\nint main() {\n    greet(\"Riya\");\n    greet(\"Riya\", \"Congrats\");\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {"q": "What is `this` inside a member function?", "options": ["A copy of the object", "A pointer to the object the function was called on", "The class name", "A reference to the base class"], "answer": 1, "why": "this is a pointer (hence this->x), holding the address of the current object. It's not a copy - changing through it changes the real object."},
+    {"q": "Which two functions can legally coexist in one class?", "options": ["int f(int); double f(int);", "void f(int); void f(double);", "void f(int); int f(int);", "void f(int a); void f(int b);"], "answer": 1, "why": "Overloads must differ in parameter types or count. Return type alone (options 1 and 3) or just parameter names (option 4) don't make them different."},
+    {"q": "Which declaration is INVALID?", "options": ["void f(int a, int b = 2);", "void f(int a = 1, int b = 2);", "void f(int a = 1, int b);", "void f(int a, int b);"], "answer": 2, "why": "Once a parameter has a default, every parameter after it needs one too. Defaults fill from the right, so the middle option 'a = 1, b' breaks that rule."},
+    {"q": "Why does `Counter add(int x) { n += x; return *this; }` break chaining like `c.add(1).add(2)`?", "options": ["It doesn't, it works fine", "It returns a copy, so the second add changes the copy not c", "*this is a pointer so it won't compile", "add can't be called twice"], "answer": 1, "why": "Returning by value copies the object; the 2nd add modifies that temporary copy. Return `Counter&` to hand back the same object."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nvoid f(int x) { cout << \"int \"; }\nvoid f(double x) { cout << \"double \"; }\nvoid f(char x) { cout << \"char \"; }\n\nint main() {\n    f(1);\n    f(1.0);\n    f('1');\n    f(1.5f);\n    return 0;\n}", "output": "int double char double", "why": "Exact matches win: 1 is int, 1.0 is double, '1' is char. 1.5f is a float; float promotes to double (a promotion, preferred over converting to int), so double."},
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nclass C {\n    int n = 0;\npublic:\n    C add(int x) { n += x; return *this; }\n    C& addRef(int x) { n += x; return *this; }\n    int get() { return n; }\n};\n\nint main() {\n    C a, b;\n    a.add(1).add(2).add(3);\n    b.addRef(1).addRef(2).addRef(3);\n    cout << a.get() << \" \" << b.get() << \"\\n\";\n    return 0;\n}", "output": "1 6", "why": "add returns a copy: only the first call changes a; the rest modify throwaway copies. addRef returns the same object, so all three adds land: 6."}
+  ],
+  "bug": {
+    "title": "Constructor that changed nothing",
+    "language": "cpp",
+    "symptom": "Player p(\"Dhoni\", 7) should print Dhoni 7 but prints an empty name and 0",
+    "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nclass Player {\n    string name = \"\";\n    int jersey = 0;\npublic:\n    Player(string name, int jersey) {\n        name = name;\n        jersey = jersey;\n    }\n    void show() { cout << name << \" \" << jersey << \"\\n\"; }\n};\n\nint main() {\n    Player p(\"Dhoni\", 7);\n    p.show();\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nclass Player {\n    string name = \"\";\n    int jersey = 0;\npublic:\n    Player(string name, int jersey) {\n        this->name = name;\n        this->jersey = jersey;\n    }\n    void show() { cout << name << \" \" << jersey << \"\\n\"; }\n};\n\nint main() {\n    Player p(\"Dhoni\", 7);\n    p.show();\n    return 0;\n}",
+    "expected_output": "Dhoni 7",
+    "explanation": "Inside the constructor the parameters shadow the members, so `name = name` assigns the parameter to itself. Use this->name = name (or rename the parameters / use an initializer list)."
+  },
+  "exercises": [
+    {
+      "id": "cpp-this-overload-1",
+      "title": "Overloaded area calculator",
+      "language": "cpp",
+      "prompt": "Write class `Area` with three overloaded functions named `of`: `of(int side)` returns a square's area, `of(int l, int w)` a rectangle's, and `of(double r)` a circle's using pi = 3.14. Input: a command word then numbers: `S side`, `R l w`, or `C r`. Print the area with exactly 2 decimal places (e.g. `25.00`).",
+      "starter": "#include <iostream>\n#include <iomanip>\nusing namespace std;\n\nclass Area {\npublic:\n    // overload 'of' three ways; return double\n};\n\nint main() {\n    Area a;\n    char kind;\n    cin >> kind;\n    cout << fixed << setprecision(2);\n    if (kind == 'S') {\n        int s; cin >> s;\n        // print a.of(s)\n    } else if (kind == 'R') {\n        int l, w; cin >> l >> w;\n        // print a.of(l, w)\n    } else {\n        double r; cin >> r;\n        // print a.of(r)\n    }\n    return 0;\n}\n",
+      "hints": [
+        "All three functions are named `of`; the compiler picks by parameter types: (int), (int,int), (double).",
+        "double of(int s) { return s * s; }  double of(int l, int w) { return l * w; }  double of(double r) { return 3.14 * r * r; }",
+        "In main, `cout << a.of(s) << \"\\n\";` etc. - make sure r is read as double so the circle overload is chosen."
+      ],
+      "tests": [
+        {"name": "square", "input": "S 5\n", "expected": "25.00"},
+        {"name": "rectangle", "input": "R 4 6\n", "expected": "24.00"},
+        {"name": "circle", "input": "C 2\n", "expected": "12.56"},
+        {"name": "zero", "input": "R 0 9\n", "expected": "0.00"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <iomanip>\nusing namespace std;\n\nclass Area {\npublic:\n    double of(int s) { return s * s; }\n    double of(int l, int w) { return l * w; }\n    double of(double r) { return 3.14 * r * r; }\n};\n\nint main() {\n    Area a;\n    char kind;\n    cin >> kind;\n    cout << fixed << setprecision(2);\n    if (kind == 'S') {\n        int s; cin >> s;\n        cout << a.of(s) << \"\\n\";\n    } else if (kind == 'R') {\n        int l, w; cin >> l >> w;\n        cout << a.of(l, w) << \"\\n\";\n    } else {\n        double r; cin >> r;\n        cout << a.of(r) << \"\\n\";\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

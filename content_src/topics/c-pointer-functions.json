@@ -1,0 +1,95 @@
+{
+  "id": "c-pointer-functions",
+  "hook": "Why does your phone's 'apply filter' change your actual photo instead of a copy? Because the function was handed a pointer to the real thing, not a photocopy. Same idea, in C.",
+  "lesson": [
+    {
+      "heading": "C passes copies (pass by value)",
+      "text": "When you call `f(x)`, C hands the function a photocopy of x's value. The function can scribble on its copy all day; your original stays untouched. That is why a function `void addBonus(int marks)` that does `marks += 5` seems to 'do nothing' from the caller's point of view.",
+      "code": "#include <stdio.h>\n\nvoid addBonus(int marks) {\n    marks += 5;\n}\n\nint main(void) {\n    int m = 70;\n    addBonus(m);\n    printf(\"%d\\n\", m);\n    return 0;\n}"
+    },
+    {
+      "heading": "Pass the address to change the original",
+      "text": "To let a function modify your variable, give it the variable's address: call `f(&x)` and declare the parameter as `int *p`. Inside, `*p` IS your x. The pointer itself is still a copy, but a copy of an address still leads to the same house. This is exactly why `scanf` needs `&`. It writes into your variables.",
+      "code": "#include <stdio.h>\n\nvoid addBonus(int *marks) {\n    *marks += 5;\n}\n\nint main(void) {\n    int m = 70;\n    addBonus(&m);\n    printf(\"%d\\n\", m);\n    return 0;\n}"
+    },
+    {
+      "heading": "Returning pointers: only to things that survive",
+      "text": "A function may return a pointer, for example to an element of an array you passed in. But NEVER return the address of a local variable: it dies when the function ends, so the pointer would dangle. Safe things to point to: the caller's data, `static` variables, or global data.",
+      "code": "#include <stdio.h>\n\nint *biggest(int *a, int n) {\n    int *best = a;\n    for (int i = 1; i < n; i++)\n        if (a[i] > *best) best = &a[i];\n    return best;\n}\n\nint main(void) {\n    int runs[4] = {12, 80, 45, 33};\n    int *top = biggest(runs, 4);\n    *top = 0;\n    printf(\"%d %d\\n\", runs[0], runs[1]);\n    return 0;\n}"
+    },
+    {
+      "heading": "Pointer to pointer",
+      "text": "A pointer is a variable too, so it has an address too. `int **pp` holds the address of an `int *`. One `*` takes you to the pointer, two `**` take you all the way to the int. You need it when a function must change which thing a pointer points to (just as `int *` lets a function change an int).",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int a = 1, b = 2;\n    int *p = &a;\n    int **pp = &p;\n    **pp = 10;\n    *pp = &b;\n    **pp = 20;\n    printf(\"%d %d %d\\n\", a, b, *p);\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {"q": "Why doesn't `void inc(int x) { x++; }` change the caller's variable?", "options": ["x++ is not allowed in functions", "The function got a copy of the value", "Functions can never change anything", "You must use return"], "answer": 1, "why": "C passes arguments by value, so x is a separate copy. Returning is one fix, but passing &x and using a pointer parameter is the other."},
+    {"q": "Which call correctly lets `void inc(int *p)` modify `n`?", "options": ["inc(n)", "inc(*n)", "inc(&n)", "inc(**n)"], "answer": 2, "why": "The parameter wants an address, which &n supplies. inc(n) passes the value (a type mismatch), and *n would try to dereference a non-pointer."},
+    {"q": "What is wrong with `int *f(void) { int x = 5; return &x; }`?", "options": ["Nothing, it works fine", "x is destroyed when f ends, so the pointer dangles", "You can't return pointers", "x must be a double"], "answer": 1, "why": "Local variables live only during the call. The pointer survives, but what it points to does not. It may seem to work, which makes the bug sneaky."},
+    {"q": "Given `int x; int *p = &x; int **pp = &p;`, which expression is x itself?", "options": ["pp", "*pp", "**pp", "&pp"], "answer": 2, "why": "pp holds p's address, *pp is p (an address of x), and **pp follows that to x. *pp is the tempting answer but it is still only the pointer."}
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nvoid byVal(int x) { x++; }\nvoid byPtr(int *x) { (*x)++; }\n\nint main(void) {\n    int n = 5;\n    byVal(n);\n    printf(\"%d \", n);\n    byPtr(&n);\n    printf(\"%d\\n\", n);\n    return 0;\n}",
+      "output": "5 6",
+      "why": "byVal increments its own copy, so n stays 5. byPtr gets n's address and increments the real n to 6."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nvoid retarget(int **pp, int *to) {\n    *pp = to;\n}\n\nint main(void) {\n    int a = 1, b = 2;\n    int *p = &a;\n    retarget(&p, &b);\n    *p = 9;\n    printf(\"%d %d\\n\", a, b);\n    return 0;\n}",
+      "output": "1 9",
+      "why": "Passing &p lets the function change where p points. After the call p points to b, so *p = 9 changes b while a is untouched."
+    }
+  ],
+  "bug": {
+    "title": "The bonus that never arrived",
+    "language": "c",
+    "symptom": "Marks should become 85 after the 15-mark bonus, but 70 is printed.",
+    "code": "#include <stdio.h>\n\nvoid bonus(int marks) {\n    marks = marks + 15;\n}\n\nint main(void) {\n    int m = 70;\n    bonus(m);\n    printf(\"%d\\n\", m);\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nvoid bonus(int *marks) {\n    *marks = *marks + 15;\n}\n\nint main(void) {\n    int m = 70;\n    bonus(&m);\n    printf(\"%d\\n\", m);\n    return 0;\n}",
+    "expected_output": "85",
+    "explanation": "bonus received a copy of m, so the addition was lost when the function returned. Pass the address (`&m`), take an `int *` parameter, and update through `*marks`."
+  },
+  "exercises": [
+    {
+      "id": "c-pointer-functions-1",
+      "title": "Min and max in one call",
+      "language": "c",
+      "prompt": "A function can only return one value, but you want two! Complete `void minmax(int a[], int n, int *mn, int *mx)` so it stores the smallest and largest values through the pointers. Main reads n (1 to 100) and n integers and prints `min=X max=Y`. Example: `4` then `5 -2 9 3` prints `min=-2 max=9`.",
+      "starter": "#include <stdio.h>\n\nvoid minmax(int a[], int n, int *mn, int *mx) {\n    // write the results into *mn and *mx\n}\n\nint main(void) {\n    int n, a[100], lo, hi;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    minmax(a, n, &lo, &hi);\n    printf(\"min=%d max=%d\\n\", lo, hi);\n    return 0;\n}\n",
+      "hints": [
+        "Both outputs should start as a[0], then be improved by a loop.",
+        "Write *mn = a[0]; *mx = a[0]; then loop from 1 and compare each a[i] with *mn and *mx.",
+        "for (int i = 1; i < n; i++) { if (a[i] < *mn) *mn = a[i]; if (a[i] > *mx) *mx = a[i]; }"
+      ],
+      "tests": [
+        {"name": "mixed", "input": "4\n5 -2 9 3\n", "expected": "min=-2 max=9"},
+        {"name": "single", "input": "1\n7\n", "expected": "min=7 max=7"},
+        {"name": "all negative", "input": "3\n-4 -9 -1\n", "expected": "min=-9 max=-1"},
+        {"name": "equal", "input": "3\n2 2 2\n", "expected": "min=2 max=2"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nvoid minmax(int a[], int n, int *mn, int *mx) {\n    *mn = a[0];\n    *mx = a[0];\n    for (int i = 1; i < n; i++) {\n        if (a[i] < *mn) *mn = a[i];\n        if (a[i] > *mx) *mx = a[i];\n    }\n}\n\nint main(void) {\n    int n, a[100], lo, hi;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    minmax(a, n, &lo, &hi);\n    printf(\"min=%d max=%d\\n\", lo, hi);\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-pointer-functions-2",
+      "title": "Drop the top score",
+      "language": "c",
+      "prompt": "Complete `int *find_max(int *a, int n)` so it returns a pointer to the FIRST largest element. Main then sets that element to 0 through the returned pointer and prints the array separated by spaces. Main reads n (1 to 100) and n integers. Example: `4` then `3 9 2 9` prints `3 0 2 9`.",
+      "starter": "#include <stdio.h>\n\nint *find_max(int *a, int n) {\n    // return a pointer to the first largest element\n    return a;\n}\n\nint main(void) {\n    int n, a[100];\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    int *top = find_max(a, n);\n    *top = 0;\n    for (int i = 0; i < n; i++) {\n        if (i) printf(\" \");\n        printf(\"%d\", a[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n",
+      "hints": [
+        "Keep a pointer `best` to the largest element so far, not just its value.",
+        "Start best = a, then for i from 1: if a[i] > *best, set best = &a[i]. Use > (not >=) so the first one wins.",
+        "int *best = a; for (int i = 1; i < n; i++) if (a[i] > *best) best = &a[i]; return best;"
+      ],
+      "tests": [
+        {"name": "tie", "input": "4\n3 9 2 9\n", "expected": "3 0 2 9"},
+        {"name": "single", "input": "1\n5\n", "expected": "0"},
+        {"name": "first is max", "input": "3\n8 1 2\n", "expected": "0 1 2"},
+        {"name": "negatives", "input": "3\n-5 -2 -7\n", "expected": "-5 0 -7"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint *find_max(int *a, int n) {\n    int *best = a;\n    for (int i = 1; i < n; i++)\n        if (a[i] > *best) best = &a[i];\n    return best;\n}\n\nint main(void) {\n    int n, a[100];\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    int *top = find_max(a, n);\n    *top = 0;\n    for (int i = 0; i < n; i++) {\n        if (i) printf(\" \");\n        printf(\"%d\", a[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
+    }
+  ]
+}

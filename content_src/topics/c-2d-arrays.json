@@ -1,0 +1,95 @@
+{
+  "id": "c-2d-arrays",
+  "hook": "A cinema seat map, a chessboard, an Excel sheet, a Ludo board: all are grids. A 2D array is how C stores any table of rows and columns, like marks of 4 students across 3 subjects.",
+  "lesson": [
+    {
+      "heading": "An array of arrays = a table",
+      "text": "`int marks[3][4]` means 3 rows and 4 columns: 3 students, 4 subjects. Think of it as 3 small arrays stacked up. You pick a cell with two indexes: `marks[row][col]`. Both start at 0, so the top-left cell is `marks[0][0]` and the bottom-right is `marks[2][3]`.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int m[2][3] = {{1, 2, 3},\n                   {4, 5, 6}};\n    printf(\"%d %d\\n\", m[0][2], m[1][0]);\n    return 0;\n}"
+    },
+    {
+      "heading": "Two loops, one inside the other",
+      "text": "To visit every cell, nest two loops: the outer one walks the rows, the inner one walks the columns across that row. Row-wise sum means: reset a total to 0 at the start of each row, add across the columns, print it after the inner loop. Column-wise just swaps which loop is on the outside.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int m[2][3] = {{1, 2, 3}, {4, 5, 6}};\n    for (int r = 0; r < 2; r++) {\n        int sum = 0;\n        for (int c = 0; c < 3; c++) {\n            sum += m[r][c];\n        }\n        printf(\"row %d: %d\\n\", r, sum);\n    }\n    return 0;\n}"
+    },
+    {
+      "heading": "Finding the min or max (and where)",
+      "text": "Same trick as a 1D array: assume the first cell, `m[0][0]`, is the best so far, then compare every cell. Do NOT start your max at 0, because a grid of negative numbers would give the wrong answer. To remember where it was, also save `r` and `c` whenever you find a new best.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int m[2][3] = {{4, 9, 2}, {8, 1, 7}};\n    int best = m[0][0], br = 0, bc = 0;\n    for (int r = 0; r < 2; r++)\n        for (int c = 0; c < 3; c++)\n            if (m[r][c] > best) { best = m[r][c]; br = r; bc = c; }\n    printf(\"%d at (%d,%d)\\n\", best, br, bc);\n    return 0;\n}"
+    },
+    {
+      "heading": "Memory and function rules",
+      "text": "In memory a 2D array is laid out row after row in one long line. That is why, when passing it to a function, C must know the column count: write `void show(int m[][3], int rows)`. Only the first dimension may be left blank. Common mistake: swapping row and column limits in your loops when the grid is not square.",
+      "code": "#include <stdio.h>\n\nvoid show(int m[][3], int rows) {\n    for (int r = 0; r < rows; r++)\n        printf(\"%d %d %d\\n\", m[r][0], m[r][1], m[r][2]);\n}\n\nint main(void) {\n    int m[2][3] = {{1, 2, 3}, {4, 5, 6}};\n    show(m, 2);\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {"q": "For `int g[3][5];`, which is the bottom-right cell?", "options": ["g[3][5]", "g[2][4]", "g[5][3]", "g[3][4]"], "answer": 1, "why": "3 rows means rows 0..2 and 5 columns means columns 0..4. g[3][5] feels natural because of the declaration, but both indexes would be out of range."},
+    {"q": "To print the sum of each ROW, where should `sum = 0;` go?", "options": ["Before both loops", "Inside the outer loop, before the inner loop", "Inside the inner loop", "After both loops"], "answer": 1, "why": "Each row needs a fresh total. If you reset it only once before both loops, the totals keep piling up across rows."},
+    {"q": "You want the maximum of a grid that may contain only negative numbers. How should `max` start?", "options": ["0", "m[0][0]", "-1", "The number of rows"], "answer": 1, "why": "Starting at 0 would report 0, a value not even in the grid. Starting from a real cell is always safe."},
+    {"q": "Which parameter declaration is valid for a function taking a 3-column grid?", "options": ["int m[][]", "int m[3][]", "int m[][3]", "int m[]"], "answer": 2, "why": "C needs the column count to compute where each row starts in memory. Only the first (row) size can be omitted."}
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int m[2][3] = {{1, 2, 3}, {4, 5, 6}};\n    for (int c = 0; c < 3; c++) {\n        for (int r = 0; r < 2; r++) printf(\"%d \", m[r][c]);\n    }\n    printf(\"\\n\");\n    return 0;\n}",
+      "output": "1 4 2 5 3 6",
+      "why": "The loops are swapped: the outer loop walks columns, so we read down column 0 (1, 4), then column 1 (2, 5), then column 2 (3, 6)."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int m[3][3] = {{1}, {2, 3}};\n    int total = 0;\n    for (int r = 0; r < 3; r++)\n        total += m[r][0] + m[r][2];\n    printf(\"%d %d\\n\", total, m[2][1]);\n    return 0;\n}",
+      "output": "3 0",
+      "why": "Missing initialisers are 0. Column 0 holds 1, 2, 0 and column 2 holds 0, 0, 0, so the total is 3. The whole last row is 0, so m[2][1] is 0."
+    }
+  ],
+  "bug": {
+    "title": "Row totals that keep snowballing",
+    "language": "c",
+    "symptom": "Row totals should be 6 and 15, but the program prints 6 and 21.",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    int m[2][3] = {{1, 2, 3}, {4, 5, 6}};\n    int sum = 0;\n    for (int r = 0; r < 2; r++) {\n        for (int c = 0; c < 3; c++) {\n            sum += m[r][c];\n        }\n        printf(\"%d\\n\", sum);\n    }\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nint main(void) {\n    int m[2][3] = {{1, 2, 3}, {4, 5, 6}};\n    for (int r = 0; r < 2; r++) {\n        int sum = 0;\n        for (int c = 0; c < 3; c++) {\n            sum += m[r][c];\n        }\n        printf(\"%d\\n\", sum);\n    }\n    return 0;\n}",
+    "expected_output": "6\n15",
+    "explanation": "`sum` was set to 0 only once, so row 2 started from row 1's total (6 + 15 = 21). Declare or reset the sum inside the outer loop so every row starts fresh."
+  },
+  "exercises": [
+    {
+      "id": "c-2d-arrays-1",
+      "title": "Highest marks and where they sit",
+      "language": "c",
+      "prompt": "Read r and c (each 1 to 10), then r*c integers row by row. Print the largest value and the position of its first occurrence in row-major order (rows and columns numbered from 0) in exactly this format: `max=9 at (1,2)`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    int r, c, m[10][10];\n    scanf(\"%d %d\", &r, &c);\n    for (int i = 0; i < r; i++)\n        for (int j = 0; j < c; j++) scanf(\"%d\", &m[i][j]);\n    // find the max and its first position, print: max=V at (row,col)\n    return 0;\n}\n",
+      "hints": [
+        "Keep three variables: the best value, its row and its column. Start them from m[0][0] and (0,0).",
+        "Inside the nested loops, update all three only when you see a value strictly greater than best, so the first occurrence wins.",
+        "if (m[i][j] > best) { best = m[i][j]; br = i; bc = j; } and finally printf(\"max=%d at (%d,%d)\\n\", best, br, bc);"
+      ],
+      "tests": [
+        {"name": "basic", "input": "2 3\n4 9 2\n8 1 9\n", "expected": "max=9 at (0,1)"},
+        {"name": "all negative", "input": "2 2\n-5 -3\n-8 -3\n", "expected": "max=-3 at (0,1)"},
+        {"name": "single cell", "input": "1 1\n7\n", "expected": "max=7 at (0,0)"},
+        {"name": "last cell", "input": "3 2\n1 2\n3 4\n5 6\n", "expected": "max=6 at (2,1)"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    int r, c, m[10][10];\n    scanf(\"%d %d\", &r, &c);\n    for (int i = 0; i < r; i++)\n        for (int j = 0; j < c; j++) scanf(\"%d\", &m[i][j]);\n    int best = m[0][0], br = 0, bc = 0;\n    for (int i = 0; i < r; i++)\n        for (int j = 0; j < c; j++)\n            if (m[i][j] > best) { best = m[i][j]; br = i; bc = j; }\n    printf(\"max=%d at (%d,%d)\\n\", best, br, bc);\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-2d-arrays-2",
+      "title": "Who topped the class?",
+      "language": "c",
+      "prompt": "Read s (students) and k (subjects), each 1 to 10, then the marks of each student, one student per row. Find the student with the highest TOTAL (lowest student number wins ties; students are numbered from 1). Print exactly: `Student 2 topped with 240`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    int s, k, m[10][10];\n    scanf(\"%d %d\", &s, &k);\n    for (int i = 0; i < s; i++)\n        for (int j = 0; j < k; j++) scanf(\"%d\", &m[i][j]);\n    // compute each student's total, track the best, print the result\n    return 0;\n}\n",
+      "hints": [
+        "A student is one row, so you need one total per row.",
+        "Reset the total to 0 at the start of each row. After the inner loop, compare it with the best total so far (start best at -1 so any real total beats it).",
+        "int best = -1, who = 0; for each row i: int t = 0; for j: t += m[i][j]; if (t > best) { best = t; who = i + 1; } Then printf(\"Student %d topped with %d\\n\", who, best);"
+      ],
+      "tests": [
+        {"name": "basic", "input": "3 3\n80 70 60\n90 80 70\n50 50 50\n", "expected": "Student 2 topped with 240"},
+        {"name": "tie goes to first", "input": "2 2\n50 50\n60 40\n", "expected": "Student 1 topped with 100"},
+        {"name": "one student", "input": "1 1\n33\n", "expected": "Student 1 topped with 33"},
+        {"name": "last wins", "input": "3 2\n0 0\n1 1\n9 9\n", "expected": "Student 3 topped with 18"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    int s, k, m[10][10];\n    scanf(\"%d %d\", &s, &k);\n    for (int i = 0; i < s; i++)\n        for (int j = 0; j < k; j++) scanf(\"%d\", &m[i][j]);\n    int best = -1, who = 0;\n    for (int i = 0; i < s; i++) {\n        int t = 0;\n        for (int j = 0; j < k; j++) t += m[i][j];\n        if (t > best) { best = t; who = i + 1; }\n    }\n    printf(\"Student %d topped with %d\\n\", who, best);\n    return 0;\n}\n"
+    }
+  ]
+}

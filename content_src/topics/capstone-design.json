@@ -1,0 +1,70 @@
+{
+  "id": "capstone-design",
+  "hook": "Interviewers love asking 'tell me about a project you built'. For the next five days you will build one worth talking about - and the secret to a good project is deciding what to build before you type a single line.",
+  "lesson": [
+    {
+      "heading": "Start with what the user types",
+      "text": "Before any class, write down the requirements as plain sentences. Our project is an Inventory Tracker for a small shop. The shopkeeper types commands: add stock, remove stock, look at one item, list everything. If you can't say it in one line each, you aren't ready to code it.",
+      "code": "ADD pen 10 5      // 10 pens, Rs 5 each\nREMOVE pen 3      // sold 3\nSHOW pen          // pen: qty=7 price=5\nLIST              // every item, sorted by name"
+    },
+    {
+      "heading": "Nouns become classes, verbs become methods",
+      "text": "Read your requirements and underline the nouns: item, inventory. Those are your data. The verbs - add, remove, show - are the methods. An `Item` holds a quantity and a price. An `Inventory` owns a `std::map<std::string, Item>` and offers `add`, `remove`, `show`. Why a map? Lookup by name is the main operation, and `map` keeps names sorted for free.",
+      "code": "#include <map>\n#include <string>\n\nstruct Item {\n    int qty = 0;\n    int price = 0;\n};\n\nclass Inventory {\n    std::map<std::string, Item> items_;\npublic:\n    void add(const std::string& name, int qty, int price);\n    void remove(const std::string& name, int qty);\n};\n\nint main() {}"
+    },
+    {
+      "heading": "Keep parsing away from logic",
+      "text": "The biggest design mistake beginners make is mixing `cin` reading with business rules. Split it: a loop reads one line, splits it into words, and calls a method. The `Inventory` class never touches `cin` or `cout` decisions about syntax. Then you can test the parser and the inventory separately - and swap in a file or a GUI later.",
+      "code": "#include <iostream>\n#include <sstream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    string line;\n    while (getline(cin, line)) {\n        istringstream ss(line);\n        vector<string> words;\n        string w;\n        while (ss >> w) words.push_back(w);\n        if (words.empty()) continue;\n        cout << \"command=\" << words[0] << \" args=\" << words.size() - 1 << \"\\n\";\n    }\n}"
+    },
+    {
+      "heading": "Your 5-day plan",
+      "text": "Day 1 (today): design and a command parser. Day 2: the core `Inventory` class. Day 3: sorted listing, totals, CSV export/import. Day 4: validation and error messages. Day 5: report, README, and a 2-minute demo. Each day ends with something that runs. Small working steps beat one giant heroic night."
+    }
+  ],
+  "quiz": [
+    {"q": "You are designing the Inventory Tracker. Which is the best candidate for a class?", "options": ["The word 'remove'", "The concept 'Item' (name, quantity, price)", "The `while` loop that reads commands", "The `#include` lines"], "answer": 1, "why": "Classes model the nouns of your problem - things with data. Verbs like 'remove' become methods, and the loop is just plumbing."},
+    {"q": "Why keep command parsing separate from the Inventory class?", "options": ["It makes the program run faster", "C++ forbids cin inside classes", "You can test and change each part independently", "It uses less memory"], "answer": 2, "why": "Separation of concerns: the Inventory enforces rules, the parser handles text. Changing one doesn't break the other, and each is easier to test."},
+    {"q": "Why is `std::map<std::string, Item>` a good fit for the inventory?", "options": ["Lookup by name is the main operation and keys stay sorted", "It stores items in insertion order", "It allows duplicate names", "It is the only container that can hold a struct"], "answer": 0, "why": "map finds an item by name in O(log n) and iterates in sorted order, which is exactly what ADD, SHOW and LIST need."},
+    {"q": "What should you do FIRST when starting a project?", "options": ["Write the main loop", "Choose the fanciest STL container", "Write the requirements in plain sentences and example commands", "Add a GUI"], "answer": 2, "why": "Requirements and example inputs/outputs tell you what to build and give you ready-made tests."}
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nint main() {\n    istringstream ss(\"ADD   pen  10   5\");\n    string w;\n    int n = 0;\n    while (ss >> w) {\n        n++;\n        cout << n << \":\" << w << \" \";\n    }\n    cout << \"\\n\" << n << \"\\n\";\n}",
+      "output": "1:ADD 2:pen 3:10 4:5 \n4",
+      "why": "`>>` skips any amount of whitespace, so extra spaces don't matter. Four words, counted 1 to 4. This is why parsing with a stringstream is so forgiving."
+    }
+  ],
+  "bug": {
+    "title": "The mysteriously empty first name",
+    "language": "cpp",
+    "symptom": "The program reads a count and then that many lines, but the first name comes out blank and the last name is missing.",
+    "input": "2\nAlice Smith\nBob Jones\n",
+    "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    for (int i = 1; i <= n; i++) {\n        string name;\n        getline(cin, name);\n        cout << i << \": \" << name << \"\\n\";\n    }\n}",
+    "fixed_code": "#include <iostream>\n#include <limits>\n#include <string>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    cin.ignore(numeric_limits<streamsize>::max(), '\\n');\n    for (int i = 1; i <= n; i++) {\n        string name;\n        getline(cin, name);\n        cout << i << \": \" << name << \"\\n\";\n    }\n}",
+    "expected_output": "1: Alice Smith\n2: Bob Jones",
+    "explanation": "`cin >> n` reads the 2 but leaves the newline after it in the buffer. The first `getline` swallows that leftover newline and returns an empty string. Discard the rest of the line with `cin.ignore(...)` before switching from `>>` to `getline`."
+  },
+  "exercises": [
+    {
+      "id": "capstone-design-a",
+      "title": "Command router",
+      "language": "cpp",
+      "prompt": "This is the front door of your Inventory Tracker. Read lines from stdin until EOF. Skip blank (or whitespace-only) lines. Split each line into words. The first word is the command and must be exactly one of: `ADD` (3 arguments), `REMOVE` (2), `SHOW` (1), `LIST` (0). For each line print exactly one of:\n- `OK <COMMAND> <argcount>` when the command is known and has the right number of arguments\n- `ERROR: <COMMAND> needs <n> argument(s)` when the command is known but the count is wrong\n- `ERROR: unknown command <word>` otherwise (commands are case-sensitive).\nExample: `ADD pen 10 5` prints `OK ADD 3`.",
+      "starter": "#include <iostream>\n#include <map>\n#include <sstream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    map<string, int> need = {{\"ADD\", 3}, {\"REMOVE\", 2}, {\"SHOW\", 1}, {\"LIST\", 0}};\n    string line;\n    while (getline(cin, line)) {\n        // split line into words, look up words[0] in need, print the right message\n    }\n    return 0;\n}\n",
+      "hints": [
+        "Use an istringstream on each line and `>>` into a vector<string> to split it. If the vector is empty, `continue`.",
+        "`need.find(words[0])` tells you if the command is known. Compare `words.size() - 1` with the stored argument count.",
+        "Three branches: if (it == need.end()) print the unknown error; else if (args != it->second) print the 'needs' error; else print OK with the command and args."
+      ],
+      "tests": [
+        {"name": "happy path", "input": "ADD pen 10 5\nLIST\n", "expected": "OK ADD 3\nOK LIST 0"},
+        {"name": "errors", "input": "SHOW\nREMOVE pen 1\nFLY away\n", "expected": "ERROR: SHOW needs 1 argument(s)\nOK REMOVE 2\nERROR: unknown command FLY"},
+        {"name": "blank lines and case", "input": "\n  LIST   \n\nadd x\n", "expected": "OK LIST 0\nERROR: unknown command add"},
+        {"name": "too many args", "input": "LIST now please\n", "expected": "ERROR: LIST needs 0 argument(s)"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <map>\n#include <sstream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    map<string, int> need = {{\"ADD\", 3}, {\"REMOVE\", 2}, {\"SHOW\", 1}, {\"LIST\", 0}};\n    string line;\n    while (getline(cin, line)) {\n        istringstream ss(line);\n        vector<string> words;\n        string w;\n        while (ss >> w) words.push_back(w);\n        if (words.empty()) continue;\n        auto it = need.find(words[0]);\n        int args = (int)words.size() - 1;\n        if (it == need.end())\n            cout << \"ERROR: unknown command \" << words[0] << \"\\n\";\n        else if (args != it->second)\n            cout << \"ERROR: \" << words[0] << \" needs \" << it->second << \" argument(s)\\n\";\n        else\n            cout << \"OK \" << words[0] << \" \" << args << \"\\n\";\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

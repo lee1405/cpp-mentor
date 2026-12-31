@@ -1,0 +1,135 @@
+{
+  "id": "cpp-oop-review",
+  "hook": "Placement interviews LOVE asking 'explain OOP with an example'. After this, you can answer with real code - classes, inheritance and polymorphism working together.",
+  "lesson": [
+    {
+      "heading": "The big picture in one sentence each",
+      "text": "Class: blueprint bundling data and functions, with `private` guarding the data (encapsulation). Constructor: sets a valid starting state. Inheritance: a derived class reuses a base ('is-a'). Polymorphism: one call through a base pointer runs the right child's code, thanks to `virtual`. Abstract class: a contract with `= 0` functions."
+    },
+    {
+      "heading": "All four ideas in one tiny program",
+      "text": "Notice the constructor chain, the protected data, the virtual call through base pointers, and the pure virtual contract. Try to predict the output before you run it: each object announces itself through the same `describe()` call.",
+      "code": "#include <iostream>\nusing namespace std;\n\nclass Employee {\nprotected:\n    string name;\npublic:\n    Employee(string n) : name(n) {}\n    virtual int pay() = 0;\n    virtual ~Employee() {}\n    void describe() { cout << name << \" earns \" << pay() << \"\\n\"; }\n};\nclass Intern : public Employee {\npublic:\n    Intern(string n) : Employee(n) {}\n    int pay() override { return 20; }\n};\nclass Engineer : public Employee {\n    int level;\npublic:\n    Engineer(string n, int l) : Employee(n), level(l) {}\n    int pay() override { return 50 * level; }\n};\n\nint main() {\n    Intern i(\"Riya\");\n    Engineer e(\"Karan\", 3);\n    Employee* all[] = {&i, &e};\n    for (Employee* p : all) p->describe();\n    return 0;\n}"
+    },
+    {
+      "heading": "Checklist of classic traps",
+      "text": "Forgetting the `;` after a class. Putting `virtual` nowhere and wondering why the base version runs. Non-virtual destructor in a base class. Slicing by copying a derived object into a base variable. Naming a parameter like a member without `this->`. Signature mismatch (`const`!) so the override doesn't override - use `override`."
+    },
+    {
+      "heading": "Choosing the right tool",
+      "text": "Ask 'is-a' or 'has-a'? Is-a: inherit. Has-a: make a member. Need many types behaving alike behind one call? Virtual function. Need to force every child to implement something? Pure virtual. Need to hide data so rules can't be bypassed? Private plus public functions."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which statement about `private` is correct?",
+      "options": [
+        "Only the class's own member functions (and friends) can access it",
+        "Derived classes can access it",
+        "Only main() can access it",
+        "It makes a member constant"
+      ],
+      "answer": 0,
+      "why": "private is class-only (plus friends). Derived classes need protected. Mixing these is the classic exam trap."
+    },
+    {
+      "q": "`Base* p = new Derived;` and the Base function is virtual. `p->f()` runs...",
+      "options": [
+        "Base::f always",
+        "Derived::f if Derived overrides it",
+        "Neither, compile error",
+        "Both"
+      ],
+      "answer": 1,
+      "why": "Virtual functions dispatch on the real object type at runtime. Without virtual it would be Base::f."
+    },
+    {
+      "q": "Output order for `Derived d;` where both have printing constructors and destructors?",
+      "options": [
+        "Base ctor, Derived ctor, Derived dtor, Base dtor",
+        "Derived ctor, Base ctor, Base dtor, Derived dtor",
+        "Base ctor, Derived ctor, Base dtor, Derived dtor",
+        "Derived ctor, Derived dtor, Base ctor, Base dtor"
+      ],
+      "answer": 0,
+      "why": "Build from the foundation up, tear down from the top down: destruction is exactly the reverse of construction."
+    },
+    {
+      "q": "Which of these cannot be created as an object?",
+      "options": [
+        "A class with a constructor",
+        "A class with one `= 0` function",
+        "A derived class",
+        "A class with protected data"
+      ],
+      "answer": 1,
+      "why": "A pure virtual function makes a class abstract. Derived classes and classes with constructors or protected data are fine."
+    },
+    {
+      "q": "`Animal a = dog;` where `dog` is a Dog. What happens to the Dog-specific part?",
+      "options": [
+        "It is kept and virtual calls still work",
+        "It is sliced off",
+        "Compile error",
+        "It becomes protected"
+      ],
+      "answer": 1,
+      "why": "Copying a derived object into a base-type variable keeps only the base part (slicing). Use a base pointer or reference to retain polymorphism."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\nusing namespace std;\n\nstruct A {\n    A() { cout << \"A \"; }\n    virtual void who() { cout << \"a \"; }\n    virtual ~A() { cout << \"~A \"; }\n};\nstruct B : A {\n    B() { cout << \"B \"; }\n    void who() override { cout << \"b \"; }\n    ~B() { cout << \"~B \"; }\n};\n\nint main() {\n    A* p = new B;\n    p->who();\n    delete p;\n    return 0;\n}",
+      "output": "A B b ~B ~A",
+      "why": "new B builds A then B. who() is virtual so B's runs. delete p with a virtual destructor runs ~B then ~A. Without virtual ~A, ~B would be skipped."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\nusing namespace std;\n\nclass Acc {\n    int bal = 100;\npublic:\n    Acc& take(int x) { if (x <= bal) bal -= x; return *this; }\n    int get() const { return bal; }\n};\n\nint main() {\n    Acc a;\n    a.take(60).take(60).take(30);\n    cout << a.get() << \"\\n\";\n    return 0;\n}",
+      "output": "10",
+      "why": "100 - 60 = 40. The second take(60) is refused (60 > 40). Then 40 - 30 = 10. Returning *this by reference lets the calls chain on the same object."
+    }
+  ],
+  "bug": {
+    "title": "The dog that turned into an Animal",
+    "language": "cpp",
+    "symptom": "The zoo should print Woof then Meow, but prints ... twice",
+    "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nclass Animal {\npublic:\n    virtual string sound() { return \"...\"; }\n    virtual ~Animal() {}\n};\nclass Dog : public Animal {\npublic:\n    string sound() override { return \"Woof\"; }\n};\nclass Cat : public Animal {\npublic:\n    string sound() override { return \"Meow\"; }\n};\n\nint main() {\n    vector<Animal> zoo;\n    zoo.push_back(Dog());\n    zoo.push_back(Cat());\n    for (Animal& a : zoo) cout << a.sound() << \"\\n\";\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nclass Animal {\npublic:\n    virtual string sound() { return \"...\"; }\n    virtual ~Animal() {}\n};\nclass Dog : public Animal {\npublic:\n    string sound() override { return \"Woof\"; }\n};\nclass Cat : public Animal {\npublic:\n    string sound() override { return \"Meow\"; }\n};\n\nint main() {\n    Dog d; Cat c;\n    vector<Animal*> zoo;\n    zoo.push_back(&d);\n    zoo.push_back(&c);\n    for (Animal* a : zoo) cout << a->sound() << \"\\n\";\n    return 0;\n}",
+    "expected_output": "Woof\nMeow",
+    "explanation": "A vector<Animal> stores Animal objects by value, so each Dog/Cat is sliced down to a plain Animal when pushed. Store pointers (or smart pointers) so the real objects keep their virtual behaviour."
+  },
+  "exercises": [
+    {
+      "id": "cpp-oop-review-1",
+      "title": "Mini IPL: team scorecard",
+      "language": "cpp",
+      "prompt": "Write abstract `Batter` (name, pure virtual `int bonus()`, and `total(runs)` = runs + bonus()). `Opener` has bonus 10, `Finisher` has bonus 0. Input: n, then n lines `O|F name runs`. Print `<name>: <total>` per line, then `Team: <sum of totals>`. Use `Batter*` pointers.",
+      "starter": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nclass Batter {\nprotected:\n    string name;\npublic:\n    Batter(string n) : name(n) {}\n    virtual int bonus() = 0;\n    int total(int runs) { return runs + bonus(); }\n    string getName() { return name; }\n    virtual ~Batter() {}\n};\n\n// write Opener (bonus 10) and Finisher (bonus 0)\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Batter*> v;\n    vector<int> runs;\n    for (int i = 0; i < n; i++) {\n        char t; string nm; int r;\n        cin >> t >> nm >> r;\n        // create the right batter\n        runs.push_back(r);\n    }\n    int team = 0;\n    // print each line, sum, delete\n    cout << \"Team: \" << team << \"\\n\";\n    return 0;\n}\n",
+      "hints": [
+        "Opener and Finisher both call Batter(n) in their initializer list and override bonus().",
+        "Use new Opener(nm) or new Finisher(nm) depending on t, and store it in v.",
+        "Loop i: int t2 = v[i]->total(runs[i]); cout << v[i]->getName() << \": \" << t2 << \"\\n\"; team += t2; delete v[i];"
+      ],
+      "tests": [
+        {
+          "name": "two",
+          "input": "2\nO Rohit 40\nF Dhoni 20\n",
+          "expected": "Rohit: 50\nDhoni: 20\nTeam: 70"
+        },
+        {
+          "name": "zero runs opener",
+          "input": "1\nO Gill 0\n",
+          "expected": "Gill: 10\nTeam: 10"
+        },
+        {
+          "name": "empty",
+          "input": "0\n",
+          "expected": "Team: 0"
+        }
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nclass Batter {\nprotected:\n    string name;\npublic:\n    Batter(string n) : name(n) {}\n    virtual int bonus() = 0;\n    int total(int runs) { return runs + bonus(); }\n    string getName() { return name; }\n    virtual ~Batter() {}\n};\n\nclass Opener : public Batter {\npublic:\n    Opener(string n) : Batter(n) {}\n    int bonus() override { return 10; }\n};\n\nclass Finisher : public Batter {\npublic:\n    Finisher(string n) : Batter(n) {}\n    int bonus() override { return 0; }\n};\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Batter*> v;\n    vector<int> runs;\n    for (int i = 0; i < n; i++) {\n        char t; string nm; int r;\n        cin >> t >> nm >> r;\n        if (t == 'O') v.push_back(new Opener(nm));\n        else v.push_back(new Finisher(nm));\n        runs.push_back(r);\n    }\n    int team = 0;\n    for (int i = 0; i < n; i++) {\n        int t2 = v[i]->total(runs[i]);\n        cout << v[i]->getName() << \": \" << t2 << \"\\n\";\n        team += t2;\n        delete v[i];\n    }\n    cout << \"Team: \" << team << \"\\n\";\n    return 0;\n}\n"
+    }
+  ]
+}

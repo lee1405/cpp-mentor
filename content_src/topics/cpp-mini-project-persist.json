@@ -1,0 +1,83 @@
+{
+  "id": "cpp-mini-project-persist",
+  "hook": "Right now your library forgets everything the moment the program ends - like a UPI app that lost your transactions on restart. Persistence is how real software remembers, and the trick behind it is simpler than you think.",
+  "lesson": [
+    {
+      "heading": "Serialization = turning objects into text",
+      "text": "Memory vanishes when a program exits, but text can be stored. Serialization means converting a Book into a line like `1,Dune,1` (id, title, available as 1/0). CSV - comma separated values - is the same idea Excel uses. Loading is the reverse: split the line at commas and rebuild the Book.",
+      "code": "#include <iostream>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nint main() {\n    ostringstream out;\n    out << 1 << \",\" << \"Dune\" << \",\" << true;\n    cout << out.str() << endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "Loading: getline with a delimiter",
+      "text": "`istringstream` lets you read a string as if it were `cin`. And `getline(ss, field, ',')` reads up to the next comma. Call it three times for three fields, convert the numbers with `stoi`, and you have your Book back.",
+      "code": "#include <iostream>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nint main() {\n    istringstream ss(\"7,Emma,0\");\n    string id, title, avail;\n    getline(ss, id, ',');\n    getline(ss, title, ',');\n    getline(ss, avail, ',');\n    cout << stoi(id) + 1 << \" \" << title << \" \" << (avail == \"1\") << endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "Same idea, real files (display only)",
+      "text": "The browser can't touch your disk, so we practise with strings. On your own computer the only change is the stream type: `ofstream` instead of `ostringstream` to save, `ifstream` instead of `istringstream` to load. Everything else - `<<`, `getline`, `stoi` - stays identical. That is the beauty of streams.",
+      "code": "#include <fstream>\n#include <string>\n\nvoid save(const std::string& path, const std::string& data) {\n    std::ofstream f(path);\n    f << data;\n}\n\nstd::string load(const std::string& path) {\n    std::ifstream f(path);\n    std::string line, all;\n    while (std::getline(f, line)) all += line + \"\\n\";\n    return all;\n}",
+      "display_only": true
+    },
+    {
+      "heading": "Gotchas: formats must agree",
+      "text": "The saver and loader must speak the same format. If you save `bool` as 1/0, do not load by comparing to \"true\". Also a title containing a comma would break the split - real programs either forbid commas or quote the field. And a trailing comma produces no empty last field with `getline`. Always test save-then-load round trips."
+    }
+  ],
+  "quiz": [
+    {"q": "What does `ostringstream out; out << 5 << \",\" << true; cout << out.str();` print?", "options": ["5,true", "5,1", "5, 1", "5,"], "answer": 1, "why": "By default cout/ostringstream print a bool as 1 or 0. Only with `boolalpha` would you see true/false."},
+    {"q": "What does `getline(ss, field, ',')` do?", "options": ["Reads the whole line including commas", "Reads characters up to (not including) the next comma and discards that comma", "Splits the entire string into a vector", "Reads exactly one character"], "answer": 1, "why": "The third argument is the delimiter instead of newline. One call gives you one field; you call it repeatedly for more fields. It does not split everything at once."},
+    {"q": "To move from an in-browser `istringstream` version to saving on a real disk you mostly...", "options": ["Rewrite everything with printf", "Swap in `ifstream`/`ofstream` for the stringstream types", "Convert the CSV to binary", "Replace map with array"], "answer": 1, "why": "All stream classes share the same interface for `<<`, `>>` and getline, so only the construction line changes."},
+    {"q": "A book title is \"Rich, Poor\". What breaks in a naive comma-separated format?", "options": ["Nothing, strings are safe", "The loader sees an extra field and the columns shift", "The id becomes negative", "stoi throws on the title"], "answer": 1, "why": "The comma inside the title looks like a field separator, so the line has 4 fields not 3. Forbid commas, choose another delimiter, or quote fields."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nint main() {\n    istringstream ss(\"a,b,\");\n    string f;\n    int n = 0;\n    while (getline(ss, f, ',')) n++;\n    cout << n << endl;\n    return 0;\n}", "output": "2", "why": "After the last comma there are no characters left, so getline fails instead of yielding an empty third field. Only 'a' and 'b' are read."},
+    {"language": "cpp", "code": "#include <iostream>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nint main() {\n    istringstream ss(\"x,,z\");\n    string f;\n    int n = 0;\n    while (getline(ss, f, ',')) n++;\n    cout << n << endl;\n    return 0;\n}", "output": "3", "why": "An empty field between two commas is still read - as an empty string. Compare with the trailing-comma case: a missing last field is not reported but a middle empty one is."}
+  ],
+  "bug": {
+    "title": "Saved as available, loaded as borrowed",
+    "language": "cpp",
+    "symptom": "An available book is saved and loaded back, but the program says it is borrowed.",
+    "code": "#include <iostream>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nint main() {\n    bool available = true;\n    ostringstream out;\n    out << \"Dune,\" << available;\n    istringstream in(out.str());\n    string title, flag;\n    getline(in, title, ',');\n    getline(in, flag, ',');\n    bool loaded = (flag == \"true\");\n    cout << title << \" \" << (loaded ? \"available\" : \"borrowed\") << endl;\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nint main() {\n    bool available = true;\n    ostringstream out;\n    out << \"Dune,\" << available;\n    istringstream in(out.str());\n    string title, flag;\n    getline(in, title, ',');\n    getline(in, flag, ',');\n    bool loaded = (flag == \"1\");\n    cout << title << \" \" << (loaded ? \"available\" : \"borrowed\") << endl;\n    return 0;\n}",
+    "expected_output": "Dune available",
+    "explanation": "A bool is written as `1`, but the loader compared with \"true\". Saver and loader must agree on the format. Here: compare with \"1\"."
+  },
+  "exercises": [
+    {
+      "id": "cpp-mini-project-persist-1",
+      "title": "Save the library as CSV",
+      "language": "cpp",
+      "prompt": "Read an integer N, then N lines of `<id> <title> <state>` where title is one word and state is `0` (borrowed) or `1` (available). Serialize all books, in the input order, into one string using an `ostringstream` where each book is a line `id,title,state`, then print the string.\n\nExample: input `1` / `1 Dune 1` prints `1,Dune,1`.",
+      "starter": "#include <iostream>\n#include <sstream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    ostringstream out;\n    // read n books and write each as a CSV line into `out`\n    cout << out.str();\n    return 0;\n}\n",
+      "hints": [
+        "Read each book with `int id; string title; int state; cin >> id >> title >> state;`.",
+        "Write one line per book: `out << id << ',' << title << ',' << state << '\\n';`.",
+        "That is all - put those two statements inside `for (int i = 0; i < n; i++) { ... }` and print `out.str()`."
+      ],
+      "tests": [
+        {"name": "one book", "input": "1\n1 Dune 1\n", "expected": "1,Dune,1"},
+        {"name": "two books", "input": "2\n2 Emma 0\n1 Ikigai 1\n", "expected": "2,Emma,0\n1,Ikigai,1"},
+        {"name": "no books", "input": "0\n", "expected": ""}
+      ],
+      "reference_solution": "#include <iostream>\n#include <sstream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    ostringstream out;\n    for (int i = 0; i < n; i++) {\n        int id, state;\n        string title;\n        cin >> id >> title >> state;\n        out << id << ',' << title << ',' << state << '\\n';\n    }\n    cout << out.str();\n    return 0;\n}\n"
+    },
+    {
+      "id": "cpp-mini-project-persist-2",
+      "title": "Load the library from CSV",
+      "language": "cpp",
+      "prompt": "Read an integer N, then N lines each of the form `id,title,state` (no spaces; state is 0 or 1). Parse each line with `istringstream` and `getline(..., ',')`. For each book print `<title> (#<id>) is available` or `<title> (#<id>) is borrowed`. Finally print `Borrowed: K` where K is how many were borrowed.",
+      "starter": "#include <iostream>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    string line;\n    // read n CSV lines, split on commas, print the status, then the borrowed count\n    return 0;\n}\n",
+      "hints": [
+        "`cin >> line` is enough since the lines contain no spaces. Wrap each in `istringstream ss(line);`.",
+        "Declare `string id, title, state;` and call `getline(ss, id, ',')`, then title, then state.",
+        "Print `title << \" (#\" << stoi(id) << \") is \" << (state == \"1\" ? \"available\" : \"borrowed\")` and count the borrowed ones in an int."
+      ],
+      "tests": [
+        {"name": "mixed", "input": "2\n1,Dune,1\n2,Emma,0\n", "expected": "Dune (#1) is available\nEmma (#2) is borrowed\nBorrowed: 1"},
+        {"name": "all borrowed", "input": "2\n10,A,0\n11,B,0\n", "expected": "A (#10) is borrowed\nB (#11) is borrowed\nBorrowed: 2"},
+        {"name": "empty", "input": "0\n", "expected": "Borrowed: 0"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    int borrowed = 0;\n    for (int i = 0; i < n; i++) {\n        string line;\n        cin >> line;\n        istringstream ss(line);\n        string id, title, state;\n        getline(ss, id, ',');\n        getline(ss, title, ',');\n        getline(ss, state, ',');\n        bool avail = (state == \"1\");\n        if (!avail) borrowed++;\n        cout << title << \" (#\" << stoi(id) << \") is \" << (avail ? \"available\" : \"borrowed\") << endl;\n    }\n    cout << \"Borrowed: \" << borrowed << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

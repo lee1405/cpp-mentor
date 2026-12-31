@@ -1,0 +1,114 @@
+{
+  "id": "c-io",
+  "hook": "A UPI app asks for an amount, you type it, and it shows a receipt. That's input and output - and getting the format right is the difference between a clean receipt and garbage.",
+  "lesson": [
+    {
+      "heading": "printf: fill the blanks",
+      "text": "Think of `printf` as a form with blanks. Each `%` marks a blank, and the letter says what goes in: `%d` int, `%f` double, `%c` one character, `%s` a string. Values follow in the same order. You can shape output too: `%.2f` gives 2 decimals, `%5d` pads to width 5, `%05d` pads with zeros.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"%s paid Rs %.2f (%c)\\n\", \"Asha\", 249.5, 'Y');\n    printf(\"%05d\\n\", 42);\n    return 0;\n}"
+    },
+    {
+      "heading": "scanf: read into a variable's address",
+      "text": "`scanf` must know WHERE to store the value, so you pass the address with `&`: `scanf(\"%d\", &age);`. To read several values, list several specifiers; whitespace (spaces, newlines) between inputs is skipped for numbers. Use `%d` for int but `%lf` (not `%f`) to read a double.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int qty;\n    double price;\n    scanf(\"%d %lf\", &qty, &price);\n    printf(\"Total: %.2f\\n\", qty * price);\n    return 0;\n}"
+    },
+    {
+      "heading": "Pitfall: the newline that scanf leaves behind",
+      "text": "After you type `5` and press Enter, the Enter (a newline character) stays in the input. `%d` skips whitespace but `%c` does NOT - it happily grabs that newline. Fix it by adding a space before it: `scanf(\" %c\", &ch);` tells scanf to skip any whitespace first.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    char c;\n    scanf(\"%d\", &n);\n    scanf(\" %c\", &c);\n    printf(\"%d %c\\n\", n, c);\n    return 0;\n}"
+    },
+    {
+      "heading": "More pitfalls: %s and return values",
+      "text": "`%s` stops at the first space, so 'Virat Kohli' reads only 'Virat'. Always limit it to your array size: `%49s` for `char name[50]`. Also, scanf returns how many values it successfully read. If the user types letters where a number belongs, it returns 0 and your variable stays unchanged, so check `if (scanf(\"%d\", &n) != 1)` in real programs."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which line correctly reads an int into `age`?",
+      "options": ["scanf(\"%d\", age);", "scanf(\"%d\", &age);", "scanf(\"%f\", &age);", "scanf(age);"],
+      "answer": 1,
+      "why": "scanf needs the address of the variable, hence &age. Without the & it treats the value of age as if it were an address, which is a bug even though it can look plausible."
+    },
+    {
+      "q": "The user types `Virat Kohli` and your code does `scanf(\"%49s\", name);`. What is in name?",
+      "options": ["Virat Kohli", "Virat", "Kohli", "Nothing"],
+      "answer": 1,
+      "why": "%s stops reading at the first whitespace, so only Virat is stored. The rest stays in the input waiting for the next scanf."
+    },
+    {
+      "q": "Why use `scanf(\" %c\", &ch)` instead of `scanf(\"%c\", &ch)` after reading a number?",
+      "options": ["The space makes it faster", "It skips the leftover newline", "%c requires a space", "It converts to uppercase"],
+      "answer": 1,
+      "why": "The space in the format tells scanf to skip whitespace first. Without it, %c reads the newline left from pressing Enter, so you get a blank 'character'."
+    },
+    {
+      "q": "Which prints 7 as `007`?",
+      "options": ["printf(\"%3d\", 7);", "printf(\"%03d\", 7);", "printf(\"%.3d\", 7.0);", "printf(\"%d03\", 7);"],
+      "answer": 1,
+      "why": "%03d means width 3 padded with zeros. %3d pads with spaces, which looks right in the middle of a line but is not 007."
+    }
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"%5d|%-5d|%05d\\n\", 42, 42, 42);\n    return 0;\n}",
+      "output": "   42|42   |00042",
+      "why": "%5d right-aligns in 5 columns, %-5d left-aligns (the minus flag), and %05d fills with zeros."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int a = 0, b = 0;\n    int n = sscanf(\"12 abc\", \"%d %d\", &a, &b);\n    printf(\"%d %d %d\\n\", n, a, b);\n    return 0;\n}",
+      "output": "1 12 0",
+      "why": "sscanf reads from a string like scanf reads from the keyboard. It converts 12, then fails on 'abc', so it returns 1 (values read) and b stays at its old value, 0."
+    }
+  ],
+  "bug": {
+    "title": "The character that vanished",
+    "language": "c",
+    "symptom": "Input is `5` then `A` on the next line. The program should print `5 A` but prints the 5 followed by a blank and a line break.",
+    "input": "5\nA\n",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    char c;\n    scanf(\"%d\", &n);\n    scanf(\"%c\", &c);\n    printf(\"%d %c\\n\", n, c);\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    char c;\n    scanf(\"%d\", &n);\n    scanf(\" %c\", &c);\n    printf(\"%d %c\\n\", n, c);\n    return 0;\n}",
+    "expected_output": "5 A",
+    "explanation": "After %d reads 5, the Enter key's newline is still waiting. %c takes that newline as the character. A space before %c makes scanf skip whitespace first, so it reaches the A."
+  },
+  "exercises": [
+    {
+      "id": "c-io-1",
+      "title": "Report card line",
+      "language": "c",
+      "prompt": "Read a name (one word) and two integer marks. Print exactly `<name> scored <avg> on average` where avg is the average of the two marks with 2 decimals. Example: `Riya 80 85` prints `Riya scored 82.50 on average`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    char name[50];\n    int m1, m2;\n    // read name and two marks, then print the line\n    return 0;\n}\n",
+      "hints": [
+        "Read all three with one scanf: a %s and two %d.",
+        "Remember & for the ints but not for the char array name. Divide by 2.0 for a decimal average.",
+        "scanf(\"%49s %d %d\", name, &m1, &m2); printf(\"%s scored %.2f on average\\n\", name, (m1 + m2) / 2.0);"
+      ],
+      "tests": [
+        {"name": "riya", "input": "Riya 80 85\n", "expected": "Riya scored 82.50 on average"},
+        {"name": "high", "input": "Amit 100 99\n", "expected": "Amit scored 99.50 on average"},
+        {"name": "zeros", "input": "Zed 0 0\n", "expected": "Zed scored 0.00 on average"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    char name[50];\n    int m1, m2;\n    scanf(\"%49s %d %d\", name, &m1, &m2);\n    printf(\"%s scored %.2f on average\\n\", name, (m1 + m2) / 2.0);\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-io-2",
+      "title": "Stopwatch display",
+      "language": "c",
+      "prompt": "Read a number of seconds (0 to 86399). Print it as `HH:MM:SS` with two digits each, zero-padded. Example: `3725` prints `01:02:05`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    int total;\n    scanf(\"%d\", &total);\n    // compute hours, minutes, seconds and print HH:MM:SS\n    return 0;\n}\n",
+      "hints": [
+        "An hour is 3600 seconds. Use / to get hours and % to get what's left.",
+        "hours = total / 3600; minutes = (total % 3600) / 60; seconds = total % 60.",
+        "printf(\"%02d:%02d:%02d\\n\", h, m, s); with h, m, s computed as in the previous hint."
+      ],
+      "tests": [
+        {"name": "mixed", "input": "3725\n", "expected": "01:02:05"},
+        {"name": "zero", "input": "0\n", "expected": "00:00:00"},
+        {"name": "last second", "input": "86399\n", "expected": "23:59:59"},
+        {"name": "minute", "input": "60\n", "expected": "00:01:00"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    int total;\n    scanf(\"%d\", &total);\n    int h = total / 3600;\n    int m = (total % 3600) / 60;\n    int s = total % 60;\n    printf(\"%02d:%02d:%02d\\n\", h, m, s);\n    return 0;\n}\n"
+    }
+  ]
+}

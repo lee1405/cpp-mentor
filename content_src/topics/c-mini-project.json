@@ -1,0 +1,77 @@
+{
+  "id": "c-mini-project",
+  "hook": "Time to build something real: a student marks manager like the one your department's clerk wishes they had. It's the first program you'll build that feels like an actual app, and it's the kind of project recruiters ask about.",
+  "lesson": [
+    {
+      "heading": "Design first: what data, what actions?",
+      "text": "Before any code, write two lists. Data: a student has a name and marks, and we keep up to 10 of them. Actions: `add`, `list`, `avg`. The data becomes a `struct` plus an array and a counter; each action becomes a function. Ten minutes of planning saves an hour of tangled code.",
+      "code": "#include <stdio.h>\n\n#define MAX 10\n\ntypedef struct {\n    char name[20];\n    int marks;\n} Student;\n\nint main(void) {\n    Student db[MAX];\n    int count = 0;\n    db[count++] = (Student){\"Asha\", 78};\n    printf(\"%d student(s), first is %s\\n\", count, db[0].name);\n    return 0;\n}"
+    },
+    {
+      "heading": "The command loop",
+      "text": "Menu programs are a loop: read a line, work out which command it is, do it, repeat until the input ends. Read with `fgets`, pull out the first word with `sscanf(line, \"%9s\", cmd)`, then dispatch with `strcmp`. Reading from stdin means you can type commands or feed a whole script - same code.",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char line[100], cmd[10];\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        if (sscanf(line, \"%9s\", cmd) != 1) continue;\n        if (strcmp(cmd, \"hello\") == 0) printf(\"Hi!\\n\");\n        else printf(\"Unknown command\\n\");\n    }\n    return 0;\n}"
+    },
+    {
+      "heading": "One function per action",
+      "text": "Make `add_student(Student db[], int *count, ...)` and friends. The count is passed as a pointer so the function can grow it - remember, by-value changes nothing. Each function does ONE job, which makes bugs easy to find: wrong 'avg'? Look only at `avg`.",
+      "code": "#include <stdio.h>\n\ntypedef struct { char name[20]; int marks; } Student;\n\nvoid add_student(Student db[], int *count, const char *name, int marks) {\n    snprintf(db[*count].name, sizeof db[*count].name, \"%s\", name);\n    db[*count].marks = marks;\n    (*count)++;\n}\n\nint main(void) {\n    Student db[10];\n    int count = 0;\n    add_student(db, &count, \"Ravi\", 64);\n    add_student(db, &count, \"Meena\", 91);\n    printf(\"%d %s\\n\", count, db[1].name);\n    return 0;\n}"
+    },
+    {
+      "heading": "Saving to a file (the real-app step)",
+      "text": "On your own computer, saving is a loop of `fprintf(f, \"%s,%d\\n\", db[i].name, db[i].marks)` after `fopen(\"students.csv\", \"w\")`, and loading is the `fgets` + `sscanf` loop from the file lessons. Here we keep the same shape using stdin and stdout, so it runs in the browser. Try the exercise first, then add the file layer at home.",
+      "code": "#include <stdio.h>\n\ntypedef struct { char name[20]; int marks; } Student;\n\nvoid save(const Student *db, int count, FILE *f) {\n    for (int i = 0; i < count; i++)\n        fprintf(f, \"%s,%d\\n\", db[i].name, db[i].marks);\n}\n\nint main(void) {\n    Student db[2] = {{\"Asha\", 78}, {\"Ravi\", 64}};\n    save(db, 2, stdout);\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {"q": "Why is `count` passed as `int *count` to `add_student`?", "options": ["Pointers are faster than ints", "So the function can increase the caller's count", "Because arrays need pointers", "It is required for structs"], "answer": 1, "why": "Arguments are copied, so a plain int would be incremented in the copy only. A pointer lets the function update the real counter."},
+    {"q": "What's the best first step when starting a project?", "options": ["Write main() and see what happens", "List the data you store and the actions you need", "Copy code from the internet", "Write the file-saving code first"], "answer": 1, "why": "Knowing the data and actions tells you the struct and functions. Diving straight into main() usually produces one giant tangled function."},
+    {"q": "In a command loop, what ends the loop when input runs out?", "options": ["fgets returns NULL", "A special 'EOF' text line", "count reaches 0", "The compiler stops it"], "answer": 0, "why": "At end of input fgets returns NULL, so `while (fgets(...) != NULL)` ends naturally. There's no magic text line - that's only if YOU define a quit command."}
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\ntypedef struct { int marks; } S;\n\nvoid add(S db[], int *count, int m) {\n    db[*count].marks = m;\n    (*count)++;\n}\n\nint main(void) {\n    S db[5];\n    int count = 0;\n    add(db, &count, 40);\n    add(db, &count, 60);\n    printf(\"%d %d\\n\", count, db[0].marks + db[1].marks);\n    return 0;\n}",
+      "output": "2 100",
+      "why": "Passing &count lets add() bump the real counter twice, and the array decays to a pointer so the writes land in db."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char line[40], cmd[10];\n    int n = 0;\n    while (fgets(line, sizeof line, stdin)) {\n        if (sscanf(line, \"%9s\", cmd) != 1) continue;\n        if (strcmp(cmd, \"add\") == 0) n++;\n    }\n    printf(\"%d\\n\", n);\n    return 0;\n}",
+      "input": "add a 1\n\nlist\nadd b 2\nadd\n",
+      "output": "3",
+      "why": "The blank line fails sscanf and is skipped. 'list' isn't add. Three lines start with the word add (even the bare 'add' counts here since we only check the command word)."
+    }
+  ],
+  "bug": {
+    "title": "Every command runs all the commands below it",
+    "language": "c",
+    "symptom": "Typing the command 'a' should print just \"add\", but it also prints \"list\".",
+    "input": "a",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    char c;\n    scanf(\" %c\", &c);\n    switch (c) {\n        case 'a':\n            printf(\"add\\n\");\n        case 'l':\n            printf(\"list\\n\");\n            break;\n        default:\n            printf(\"unknown\\n\");\n    }\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nint main(void) {\n    char c;\n    scanf(\" %c\", &c);\n    switch (c) {\n        case 'a':\n            printf(\"add\\n\");\n            break;\n        case 'l':\n            printf(\"list\\n\");\n            break;\n        default:\n            printf(\"unknown\\n\");\n    }\n    return 0;\n}",
+    "expected_output": "add",
+    "explanation": "Without `break`, a switch case 'falls through' into the next case. Every case in a menu needs its own break (or return)."
+  },
+  "exercises": [
+    {
+      "id": "c-mini-project-1",
+      "title": "Student marks manager v1",
+      "language": "c",
+      "prompt": "Read commands, one per line, until end of input. Keep up to 10 students (struct with `name`, `marks`). Commands and EXACT outputs:\n`add <name> <marks>` -> `Added <name>` (or `Full` if 10 already stored);\n`list` -> one line per student `<i>. <name> - <marks>` (i from 1), or `No students` if empty;\n`avg` -> `Average: <avg with 2 decimals>`, or `No students`;\nanything else (or a blank line is ignored) -> `Unknown command`.\nExample: `add Asha 78`, `add Ravi 65`, `list`, `avg` prints `Added Asha`, `Added Ravi`, `1. Asha - 78`, `2. Ravi - 65`, `Average: 71.50`.",
+      "starter": "#include <stdio.h>\n#include <string.h>\n\n#define MAX 10\n\ntypedef struct {\n    char name[20];\n    int marks;\n} Student;\n\nint main(void) {\n    Student db[MAX];\n    int count = 0;\n    char line[100], cmd[10];\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        if (sscanf(line, \"%9s\", cmd) != 1) continue; // blank line\n        // handle add / list / avg / unknown\n    }\n    return 0;\n}\n",
+      "hints": [
+        "Dispatch with if (strcmp(cmd, \"add\") == 0) { ... } else if (strcmp(cmd, \"list\") == 0) { ... } and a final else for Unknown command.",
+        "For add, parse again: sscanf(line, \"%*s %19s %d\", name, &m) (the %*s skips the command word). Check count < MAX first, then fill db[count] and count++.",
+        "avg: if count == 0 print No students; else sum all marks and printf(\"Average: %.2f\\n\", (double)sum / count). list: for i in 0..count-1 printf(\"%d. %s - %d\\n\", i + 1, db[i].name, db[i].marks)."
+      ],
+      "tests": [
+        {"name": "example", "input": "add Asha 78\nadd Ravi 65\nlist\navg\n", "expected": "Added Asha\nAdded Ravi\n1. Asha - 78\n2. Ravi - 65\nAverage: 71.50"},
+        {"name": "empty", "input": "list\navg\n", "expected": "No students\nNo students"},
+        {"name": "unknown and blank", "input": "\nhello\nadd Zoya 100\nlist\n", "expected": "Unknown command\nAdded Zoya\n1. Zoya - 100"},
+        {"name": "full at 10", "input": "add a 1\nadd b 2\nadd c 3\nadd d 4\nadd e 5\nadd f 6\nadd g 7\nadd h 8\nadd i 9\nadd j 10\nadd k 11\navg\n", "expected": "Added a\nAdded b\nAdded c\nAdded d\nAdded e\nAdded f\nAdded g\nAdded h\nAdded i\nAdded j\nFull\nAverage: 5.50"}
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <string.h>\n\n#define MAX 10\n\ntypedef struct {\n    char name[20];\n    int marks;\n} Student;\n\nint main(void) {\n    Student db[MAX];\n    int count = 0;\n    char line[100], cmd[10];\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        if (sscanf(line, \"%9s\", cmd) != 1) continue;\n        if (strcmp(cmd, \"add\") == 0) {\n            char name[20];\n            int m;\n            if (sscanf(line, \"%*s %19s %d\", name, &m) != 2) {\n                printf(\"Unknown command\\n\");\n            } else if (count >= MAX) {\n                printf(\"Full\\n\");\n            } else {\n                strcpy(db[count].name, name);\n                db[count].marks = m;\n                count++;\n                printf(\"Added %s\\n\", name);\n            }\n        } else if (strcmp(cmd, \"list\") == 0) {\n            if (count == 0) printf(\"No students\\n\");\n            for (int i = 0; i < count; i++)\n                printf(\"%d. %s - %d\\n\", i + 1, db[i].name, db[i].marks);\n        } else if (strcmp(cmd, \"avg\") == 0) {\n            if (count == 0) {\n                printf(\"No students\\n\");\n            } else {\n                int sum = 0;\n                for (int i = 0; i < count; i++) sum += db[i].marks;\n                printf(\"Average: %.2f\\n\", (double)sum / count);\n            }\n        } else {\n            printf(\"Unknown command\\n\");\n        }\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

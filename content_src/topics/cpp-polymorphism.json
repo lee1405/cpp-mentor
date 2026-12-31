@@ -1,0 +1,64 @@
+{
+  "id": "cpp-polymorphism",
+  "hook": "Hit 'play' in a music app and it doesn't care whether the file is MP3, FLAC or a podcast - each one just plays itself the right way. That one-button, many-behaviours trick is polymorphism.",
+  "lesson": [
+    {
+      "heading": "The problem: the base pointer ignores the real object",
+      "text": "A base-class pointer can point at a derived object (a Dog is an Animal). But by default, calling a function through that pointer runs the BASE version, because the compiler decides from the pointer's type. Surprising, and usually not what you want.",
+      "code": "#include <iostream>\nusing namespace std;\n\nclass Animal {\npublic:\n    void speak() { cout << \"...\\n\"; }\n};\nclass Dog : public Animal {\npublic:\n    void speak() { cout << \"Woof\\n\"; }\n};\n\nint main() {\n    Dog d;\n    Animal* a = &d;\n    a->speak();   // prints ...\n    return 0;\n}"
+    },
+    {
+      "heading": "virtual: decide at runtime",
+      "text": "Mark the base function `virtual` and C++ looks at the REAL object when the call happens - dynamic dispatch. Think of a TV remote: the same 'power' button does the right thing for whichever TV it's pointed at. Add `override` in derived classes so the compiler checks you really are overriding.",
+      "code": "#include <iostream>\nusing namespace std;\n\nclass Animal {\npublic:\n    virtual void speak() { cout << \"...\\n\"; }\n    virtual ~Animal() {}\n};\nclass Dog : public Animal {\npublic:\n    void speak() override { cout << \"Woof\\n\"; }\n};\nclass Cat : public Animal {\npublic:\n    void speak() override { cout << \"Meow\\n\"; }\n};\n\nint main() {\n    Dog d; Cat c;\n    Animal* zoo[] = {&d, &c};\n    for (Animal* a : zoo) a->speak();\n    return 0;\n}"
+    },
+    {
+      "heading": "Why it matters",
+      "text": "You write one loop over `Animal*` and it works for every animal, even ones invented next year. Add a new class, change nothing else. Games, UI toolkits and payment gateways all work like this. Rule of thumb: a class meant as a base needs a `virtual` destructor so deleting through a base pointer cleans up the full object."
+    },
+    {
+      "heading": "Slicing and other traps",
+      "text": "Dynamic dispatch needs a pointer or reference. Copy a Dog into an Animal variable (`Animal a = dog;`) and the Dog part is sliced off - it's now purely an Animal. Also a typo'd signature creates a new function instead of overriding; `override` catches that at compile time."
+    }
+  ],
+  "quiz": [
+    {"q": "`Animal* a = new Dog;` and speak() is NOT virtual. `a->speak()` runs...", "options": ["Dog::speak", "Animal::speak", "Both", "A compile error"], "answer": 1, "why": "Without virtual, the function is chosen from the pointer's static type (Animal). The pointer pointing at a Dog is the tempting reason to say Dog::speak, but only virtual makes C++ look at the real object."},
+    {"q": "What does `override` do?", "options": ["Makes the function virtual in the base", "Asks the compiler to check that it really overrides a virtual base function", "Hides the base function", "Speeds up calls"], "answer": 1, "why": "override is a safety net: if the signature doesn't match any virtual function in the base, compilation fails instead of silently creating a new function."},
+    {"q": "Why give a base class a virtual destructor?", "options": ["It makes objects smaller", "So `delete basePtr` also runs the derived destructor", "Destructors must always be virtual", "To allow copying"], "answer": 1, "why": "Deleting a derived object via a base pointer with a non-virtual destructor skips the derived destructor - leaking whatever it owned."},
+    {"q": "Which call is dispatched dynamically?", "options": ["`Animal a = dog; a.speak();`", "`Animal* p = &dog; p->speak();` with virtual speak", "`dog.Animal::speak();`", "Any call on a local object"], "answer": 1, "why": "Dynamic dispatch needs a pointer or reference to a base type and a virtual function. Option 1 is slicing: a is a pure Animal copy."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nstruct B {\n    void f() { cout << \"B::f \"; }\n    virtual void g() { cout << \"B::g \"; }\n};\nstruct D : B {\n    void f() { cout << \"D::f \"; }\n    void g() override { cout << \"D::g \"; }\n};\n\nint main() {\n    D d;\n    B* p = &d;\n    p->f();\n    p->g();\n    return 0;\n}", "output": "B::f D::g", "why": "f is not virtual so the pointer's type (B*) decides: B::f. g is virtual so the real object (D) decides: D::g. Same pointer, two different rules."},
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nstruct Shape {\n    virtual string name() { return \"shape\"; }\n};\nstruct Circle : Shape {\n    string name() override { return \"circle\"; }\n};\n\nint main() {\n    Circle c;\n    Shape byValue = c;\n    Shape& byRef = c;\n    cout << byValue.name() << \" \" << byRef.name() << \"\\n\";\n    return 0;\n}", "output": "shape circle", "why": "byValue is a copy that slices off the Circle part - it is truly a Shape. byRef still refers to the real Circle, so virtual dispatch finds Circle::name."}
+  ],
+  "bug": {
+    "title": "Every shape says 'shape'",
+    "language": "cpp",
+    "symptom": "A loop over Shape pointers should print circle then square, but prints shape shape",
+    "code": "#include <iostream>\nusing namespace std;\n\nclass Shape {\npublic:\n    string name() { return \"shape\"; }\n};\nclass Circle : public Shape {\npublic:\n    string name() { return \"circle\"; }\n};\nclass Square : public Shape {\npublic:\n    string name() { return \"square\"; }\n};\n\nint main() {\n    Circle c; Square s;\n    Shape* list[] = {&c, &s};\n    for (Shape* p : list) cout << p->name() << \"\\n\";\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\nusing namespace std;\n\nclass Shape {\npublic:\n    virtual string name() { return \"shape\"; }\n    virtual ~Shape() {}\n};\nclass Circle : public Shape {\npublic:\n    string name() override { return \"circle\"; }\n};\nclass Square : public Shape {\npublic:\n    string name() override { return \"square\"; }\n};\n\nint main() {\n    Circle c; Square s;\n    Shape* list[] = {&c, &s};\n    for (Shape* p : list) cout << p->name() << \"\\n\";\n    return 0;\n}",
+    "expected_output": "circle\nsquare",
+    "explanation": "name() wasn't virtual, so calls through Shape* are bound to Shape::name at compile time. Mark it virtual in the base (and override in children) to get dynamic dispatch."
+  },
+  "exercises": [
+    {
+      "id": "cpp-polymorphism-1",
+      "title": "Ticket pricing by passenger type",
+      "language": "cpp",
+      "prompt": "Base class `Passenger` has virtual `int fare(int base)`. `Student` pays half (integer division), `Senior` pays base minus 100 (never below 0), `Adult` pays full. Input: n then n lines `type base` where type is A, S or R (student=S, senior=R). Create objects, store them as `Passenger*` in a vector, and print each fare on its own line, then `Total: X`.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nclass Passenger {\npublic:\n    virtual int fare(int base) { return base; }\n    virtual ~Passenger() {}\n};\n\n// write Student and Senior (override fare)\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Passenger*> v;\n    vector<int> bases;\n    for (int i = 0; i < n; i++) {\n        char t; int b;\n        cin >> t >> b;\n        // push the right kind of passenger with new\n        bases.push_back(b);\n    }\n    int total = 0;\n    // print each fare, accumulate total, then delete\n    cout << \"Total: \" << total << \"\\n\";\n    return 0;\n}\n",
+      "hints": [
+        "Student and Senior inherit from Passenger and use `int fare(int base) override`.",
+        "In the input loop: if (t=='S') v.push_back(new Student()); else if (t=='R') v.push_back(new Senior()); else v.push_back(new Passenger());",
+        "Then for each i: int f = v[i]->fare(bases[i]); print f; total += f; finally delete v[i]. Senior: return base > 100 ? base - 100 : 0;"
+      ],
+      "tests": [
+        {"name": "mixed", "input": "3\nA 500\nS 500\nR 500\n", "expected": "500\n250\n400\nTotal: 1150"},
+        {"name": "senior floor", "input": "1\nR 80\n", "expected": "0\nTotal: 0"},
+        {"name": "odd student", "input": "1\nS 101\n", "expected": "50\nTotal: 50"},
+        {"name": "none", "input": "0\n", "expected": "Total: 0"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nclass Passenger {\npublic:\n    virtual int fare(int base) { return base; }\n    virtual ~Passenger() {}\n};\n\nclass Student : public Passenger {\npublic:\n    int fare(int base) override { return base / 2; }\n};\n\nclass Senior : public Passenger {\npublic:\n    int fare(int base) override { return base > 100 ? base - 100 : 0; }\n};\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Passenger*> v;\n    vector<int> bases;\n    for (int i = 0; i < n; i++) {\n        char t; int b;\n        cin >> t >> b;\n        if (t == 'S') v.push_back(new Student());\n        else if (t == 'R') v.push_back(new Senior());\n        else v.push_back(new Passenger());\n        bases.push_back(b);\n    }\n    int total = 0;\n    for (int i = 0; i < n; i++) {\n        int f = v[i]->fare(bases[i]);\n        cout << f << \"\\n\";\n        total += f;\n        delete v[i];\n    }\n    cout << \"Total: \" << total << \"\\n\";\n    return 0;\n}\n"
+    }
+  ]
+}

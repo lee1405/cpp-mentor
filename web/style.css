@@ -36,3 +36,18 @@ label { display:block; color:var(--muted); font-size:.75rem; text-transform:uppe
 #toasts { position:fixed; right:16px; bottom:16px; display:flex; flex-direction:column; gap:8px; z-index:9; }
 .toast { background:var(--gold); color:#111; padding:10px 14px; border-radius:10px; font-weight:600; max-width:320px; animation:in .2s; }
 @keyframes in { from { transform:translateY(10px); opacity:0; } }
+.hook { border-left:4px solid var(--gold); font-size:1.05rem; }
+.note { border-left:4px solid var(--blue); }
+pre.code { background:#020617; border:1px solid var(--line); overflow-x:auto; }
+code { background:#0b1222; padding:1px 5px; border-radius:4px; font-family:ui-monospace, Consolas, monospace; }
+.opt { display:block; text-transform:none; letter-spacing:0; font-size:.95rem; color:var(--text); margin:6px 0; cursor:pointer; }
+.why { margin:6px 0 14px; font-size:.9rem; }
+.hint { background:#0b1222; border-left:3px solid var(--gold); padding:8px 10px; border-radius:6px; }
+#bugcode { height:220px; }
+input { width:100%; background:#0b1222; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px; font-size:.95rem; }
+.warn { color:var(--gold); }
+.spark { display:flex; align-items:flex-end; gap:3px; height:64px; }
+.spark i { flex:1; background:var(--green); border-radius:2px; }
+details pre { max-height:260px; overflow:auto; }
+#chat .me { background:#0b1222; border-radius:8px; padding:4px 10px; margin:6px 0; }
+#chat .bot { background:#1d3557; border-radius:8px; padding:4px 10px; margin:6px 0; }

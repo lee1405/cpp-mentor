@@ -1,0 +1,75 @@
+{
+  "id": "c-memory-leaks",
+  "hook": "Ever noticed a phone game getting slower and hotter the longer you play, until it crashes? Often that's a memory leak: the app keeps borrowing memory and never returns it.",
+  "lesson": [
+    {
+      "heading": "realloc: grow the flat without moving your stuff",
+      "text": "Your array is full but more data keeps coming. `realloc(ptr, newBytes)` resizes a heap block and keeps the old contents. It might extend in place or move everything to a new address - so always store the result in a TEMPORARY pointer, check it, and only then overwrite your original.",
+      "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int cap = 2, n = 0;\n    int *a = malloc(cap * sizeof(int));\n    for (int v = 1; v <= 5; v++) {\n        if (n == cap) {\n            cap *= 2;\n            int *t = realloc(a, cap * sizeof(int));\n            if (t == NULL) { free(a); return 1; }\n            a = t;\n        }\n        a[n++] = v * v;\n    }\n    printf(\"%d items, capacity %d, last %d\\n\", n, cap, a[n - 1]);\n    free(a);\n    return 0;\n}"
+    },
+    {
+      "heading": "Ownership: one malloc, one free, one owner",
+      "text": "A leak happens when the last pointer to a block disappears (goes out of scope, or gets overwritten) before `free`. Think of ownership: at any moment, exactly one part of your code is responsible for freeing each block. When you hand a pointer to a function, decide aloud: does it borrow it, or take it over?",
+      "code": "#include <stdio.h>\n#include <stdlib.h>\n\nvoid leaky(void) {\n    int *p = malloc(100 * sizeof(int));\n    p[0] = 1;\n    /* p dies here, the 400 bytes stay reserved: LEAK */\n}\n\nint main(void) {\n    leaky();\n    printf(\"done (but we leaked)\\n\");\n    return 0;\n}"
+    },
+    {
+      "heading": "Dangling pointers and double free",
+      "text": "After `free(p)`, `p` still holds the old address - a **dangling pointer**. Reading or writing through it is undefined behaviour, and calling `free(p)` again (**double free**) can corrupt the heap. The cure: set `p = NULL;` right after freeing. `free(NULL)` is safe and does nothing.",
+      "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int *p = malloc(sizeof(int));\n    *p = 42;\n    free(p);\n    p = NULL;\n    free(p);\n    printf(\"safe\\n\");\n    return 0;\n}"
+    },
+    {
+      "heading": "Catching leaks",
+      "text": "You can't see leaks in normal output - the program looks fine! Tools find them: compile with `gcc -fsanitize=address -g` and AddressSanitizer reports unfreed blocks and use-after-free, or run `valgrind ./a.out` on Linux. Make it a habit: every project you finish, run it under one of these once."
+    }
+  ],
+  "quiz": [
+    {"q": "Why store `realloc`'s result in a temporary pointer first?", "options": ["realloc only works with temporary pointers", "If it fails it returns NULL, and assigning that straight to your pointer would lose the original block", "It makes realloc run faster", "The compiler requires it"], "answer": 1, "why": "On failure realloc returns NULL but leaves the old block intact. If you wrote `a = realloc(a, ...)` you would overwrite your only pointer with NULL and leak the block. It's not about speed or compiler rules."},
+    {"q": "What causes a memory leak?", "options": ["Calling free twice", "Losing the last pointer to a heap block without freeing it", "Using calloc instead of malloc", "Allocating too small an array"], "answer": 1, "why": "A leak is memory you can no longer free. Calling free twice is a different bug (double free), and too small an array is a buffer overflow."},
+    {"q": "After `free(p);` what is the best next line?", "options": ["free(p);", "*p = 0;", "p = NULL;", "p = p + 1;"], "answer": 2, "why": "Setting p to NULL makes accidental later use easy to spot, and a second free(p) becomes harmless. `*p = 0` writes into memory you no longer own - use after free."},
+    {"q": "What happens to the existing data when `realloc` moves a block to a bigger place?", "options": ["It is lost and must be copied again by you", "It is copied over automatically", "It is zeroed", "The old pointer is still valid to use"], "answer": 1, "why": "realloc copies the old contents to the new block for you. But the OLD pointer is no longer valid after a move - always use the returned pointer."}
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int *a = malloc(2 * sizeof(int));\n    a[0] = 10;\n    a[1] = 20;\n    int *t = realloc(a, 4 * sizeof(int));\n    a = t;\n    a[2] = 30;\n    a[3] = 40;\n    printf(\"%d %d\\n\", a[0] + a[1], a[2] + a[3]);\n    free(a);\n    return 0;\n}",
+      "output": "30 70",
+      "why": "realloc preserves the first two values (10 and 20) even if the block moved, so a[0] + a[1] is 30. The new slots are filled by us: 30 + 40 = 70."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int *p = malloc(sizeof(int));\n    *p = 8;\n    free(p);\n    p = NULL;\n    free(p);\n    if (p == NULL) printf(\"p is null\\n\");\n    printf(\"still running\\n\");\n    return 0;\n}",
+      "output": "p is null\nstill running",
+      "why": "Calling free(NULL) is explicitly allowed and does nothing - that's why setting a pointer to NULL after free protects you from double free."
+    }
+  ],
+  "bug": {
+    "title": "The 'copy' that wasn't",
+    "language": "c",
+    "symptom": "Editing the backup list also changed the original: it prints 99 99 instead of 5 99.",
+    "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int *orig = malloc(3 * sizeof(int));\n    orig[0] = 5; orig[1] = 6; orig[2] = 7;\n    int *backup = orig;\n    backup[0] = 99;\n    printf(\"%d %d\\n\", orig[0], backup[0]);\n    free(orig);\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int *orig = malloc(3 * sizeof(int));\n    orig[0] = 5; orig[1] = 6; orig[2] = 7;\n    int *backup = malloc(3 * sizeof(int));\n    for (int i = 0; i < 3; i++) backup[i] = orig[i];\n    backup[0] = 99;\n    printf(\"%d %d\\n\", orig[0], backup[0]);\n    free(orig);\n    free(backup);\n    return 0;\n}",
+    "expected_output": "5 99",
+    "explanation": "`int *backup = orig;` copies only the address, so both names point to ONE block. A real copy needs its own malloc and an element-by-element copy - and then each block gets its own free. (Careful: freeing both pointers in the buggy version would be a double free!)"
+  },
+  "exercises": [
+    {
+      "id": "c-memory-leaks-1",
+      "title": "Growing playlist (realloc)",
+      "language": "c",
+      "prompt": "Songs' ratings arrive until you see `0` (the 0 is NOT stored). Start with an array of capacity 2 (malloc). Whenever it is full, double the capacity with realloc. After reading, print `count=<n> cap=<capacity>` on one line, then the ratings in REVERSE order separated by single spaces on the next line (print nothing extra if there are none). Free the array. Example: `5 3 8 0` prints `count=3 cap=4` then `8 3 5`.",
+      "starter": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int cap = 2, n = 0, x;\n    int *a = malloc(cap * sizeof(int));\n    // read numbers until 0; grow with realloc when n == cap\n    // print count/cap, then the numbers in reverse, then free\n    return 0;\n}\n",
+      "hints": [
+        "Loop with `while (scanf(\"%d\", &x) == 1 && x != 0)`. Before storing, ask: is n == cap?",
+        "If full: cap *= 2; int *t = realloc(a, cap * sizeof(int)); check t, then a = t.",
+        "Print reverse with for (int i = n - 1; i >= 0; i--) printf(\"%d%c\", a[i], i ? ' ' : '\\n'); then free(a)."
+      ],
+      "tests": [
+        {"name": "three", "input": "5 3 8 0\n", "expected": "count=3 cap=4\n8 3 5"},
+        {"name": "five grows to eight", "input": "1 2 3 4 5 0\n", "expected": "count=5 cap=8\n5 4 3 2 1"},
+        {"name": "empty", "input": "0\n", "expected": "count=0 cap=2"},
+        {"name": "exactly full", "input": "7 9 0\n", "expected": "count=2 cap=2\n9 7"}
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int cap = 2, n = 0, x;\n    int *a = malloc(cap * sizeof(int));\n    if (a == NULL) return 1;\n    while (scanf(\"%d\", &x) == 1 && x != 0) {\n        if (n == cap) {\n            cap *= 2;\n            int *t = realloc(a, cap * sizeof(int));\n            if (t == NULL) { free(a); return 1; }\n            a = t;\n        }\n        a[n++] = x;\n    }\n    printf(\"count=%d cap=%d\\n\", n, cap);\n    for (int i = n - 1; i >= 0; i--) printf(\"%d%c\", a[i], i ? ' ' : '\\n');\n    free(a);\n    return 0;\n}\n"
+    }
+  ]
+}

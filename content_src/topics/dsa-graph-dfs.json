@@ -1,0 +1,85 @@
+{
+  "id": "dsa-graph-dfs",
+  "hook": "Solving a maze, counting islands on a map, deciding which college course to take first - all of these are depth-first search. 'Number of Islands' alone has been asked at nearly every big tech company.",
+  "lesson": [
+    {
+      "heading": "DFS: go deep until you hit a wall",
+      "text": "In a maze, DFS means: pick a corridor and follow it as far as it goes; at a dead end, back up to the last junction and try the next corridor. Recursion does the backing-up for you via the call stack. Mark each node visited the moment you enter it, so you never walk in circles.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<vector<int>> adj = {{1, 2}, {3}, {3}, {}};\nvector<bool> vis(4, false);\n\nvoid dfs(int u) {\n    vis[u] = true;\n    cout << u << ' ';\n    for (int v : adj[u])\n        if (!vis[v]) dfs(v);\n}\n\nint main() { dfs(0); cout << endl; }"
+    },
+    {
+      "heading": "Detecting a cycle",
+      "text": "In a directed graph, a cycle means DFS reaches a node that is still 'in progress' - an ancestor on the current path. So use three states: 0 = unvisited, 1 = on the current path, 2 = fully finished. Meeting a state-1 node means a cycle. Meeting a state-2 node is fine (the diamond a->b->d and a->c->d is NOT a cycle). Using plain visited[] here is the classic mistake.",
+      "code": "bool hasCycle(int u) {          // state: 0 new, 1 on path, 2 done\n    state[u] = 1;\n    for (int v : adj[u]) {\n        if (state[v] == 1) return true;\n        if (state[v] == 0 && hasCycle(v)) return true;\n    }\n    state[u] = 2;\n    return false;\n}"
+    },
+    {
+      "heading": "Topological sort: getting dressed",
+      "text": "You must put socks on before shoes. A topological order lists tasks so every prerequisite comes first; it exists only if there is no cycle (a DAG). With DFS: add a node to a list when it is FINISHED (after all its children), then reverse the list. The finishing order has every task after the ones that depend on it, so reversing fixes that. Concept for now: the answer is not always unique.",
+      "code": "void dfs(int u) {\n    vis[u] = true;\n    for (int v : adj[u]) if (!vis[v]) dfs(v);\n    order.push_back(u);   // after children\n}\n// reverse(order) is a valid topological order"
+    },
+    {
+      "heading": "Cost, and BFS vs DFS",
+      "text": "Like BFS, DFS is O(V + E). The recursion depth can reach V, so on huge graphs people switch to an explicit stack. Rule of thumb: BFS for shortest paths (fewest edges); DFS for exploring everything, connected components, cycles, ordering and backtracking."
+    }
+  ],
+  "quiz": [
+    {"q": "Why can't a plain `visited[]` array detect cycles in a directed graph?", "options": ["Because visited arrays are too slow", "Reaching a visited node may just be a second path to a finished node, as in a diamond", "Directed graphs have no cycles", "visited[] can only be used with BFS"], "answer": 1, "why": "In a->b->d and a->c->d, d is visited when reached from c, yet there is no cycle. A real cycle needs the node to be an ancestor still on the current path, which needs the third 'in progress' state."},
+    {"q": "Which traversal order does recursive DFS from 0 give for edges 0->1, 0->2, 1->3 (neighbours in the order listed)?", "options": ["0 1 2 3", "0 1 3 2", "0 2 1 3", "0 3 1 2"], "answer": 1, "why": "DFS goes deep first: 0, then 1, then 1's child 3, then backs up and takes 2. '0 1 2 3' is the BFS order."},
+    {"q": "When can a graph have a topological order?", "options": ["Always", "Only if it is undirected", "Only if it is a directed graph with no cycles", "Only if it is a tree"], "answer": 2, "why": "A cycle means A must come before B and B before A - impossible. Any DAG (not just trees) has at least one topological order."},
+    {"q": "What is the time complexity of DFS using an adjacency list?", "options": ["O(V + E)", "O(V^2) always", "O(E log V)", "O(2^V)"], "answer": 0, "why": "Each vertex is entered once and each edge is checked once or twice. 2^V is what blind brute-force path enumeration costs - the visited marks are what prevent it."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\n#include <vector>\nusing namespace std;\nvector<vector<int>> adj = {{1, 2}, {3}, {3}, {}};\nvector<bool> vis(4, false);\nvoid dfs(int u) {\n    vis[u] = true;\n    cout << u << ' ';\n    for (int v : adj[u]) if (!vis[v]) dfs(v);\n}\nint main() { dfs(0); cout << endl; }", "output": "0 1 3 2", "why": "DFS from 0 takes neighbour 1 first, then goes deeper to 3, and only then returns to 0 to visit 2. BFS would give 0 1 2 3 instead."},
+    {"language": "cpp", "code": "#include <algorithm>\n#include <iostream>\n#include <vector>\nusing namespace std;\nvector<vector<int>> adj = {{1, 2}, {3}, {3}, {}};\nvector<bool> vis(4, false);\nvector<int> order;\nvoid dfs(int u) {\n    vis[u] = true;\n    for (int v : adj[u]) if (!vis[v]) dfs(v);\n    order.push_back(u);\n}\nint main() {\n    dfs(0);\n    reverse(order.begin(), order.end());\n    for (int x : order) cout << x << ' ';\n    cout << endl;\n}", "output": "0 2 1 3", "why": "Nodes finish in the order 3, 1, 2, 0. Reversed that is 0 2 1 3, a valid topological order: 0 before 1 and 2, and both before 3."}
+  ],
+  "bug": {
+    "title": "The cycle that wasn't",
+    "language": "cpp",
+    "symptom": "The graph 0->1, 0->2, 1->3, 2->3 has no cycle, but the program reports 'cycle'.",
+    "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<vector<int>> adj = {{1, 2}, {3}, {3}, {}};\nvector<bool> vis(4, false);\n\nbool dfs(int u) {\n    vis[u] = true;\n    for (int v : adj[u]) {\n        if (vis[v]) return true;\n        if (dfs(v)) return true;\n    }\n    return false;\n}\n\nint main() {\n    cout << (dfs(0) ? \"cycle\" : \"no cycle\") << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<vector<int>> adj = {{1, 2}, {3}, {3}, {}};\nvector<int> state(4, 0);\n\nbool dfs(int u) {\n    state[u] = 1;\n    for (int v : adj[u]) {\n        if (state[v] == 1) return true;\n        if (state[v] == 0 && dfs(v)) return true;\n    }\n    state[u] = 2;\n    return false;\n}\n\nint main() {\n    cout << (dfs(0) ? \"cycle\" : \"no cycle\") << endl;\n}",
+    "expected_output": "no cycle",
+    "explanation": "Node 3 is reached twice (via 1 and via 2). The second time it is already visited but FINISHED, not on the current path, so it is not a cycle. Track three states: unvisited, on the current path, finished - and only the middle one signals a cycle."
+  },
+  "exercises": [
+    {
+      "id": "dsa-graph-dfs-1",
+      "title": "Number of islands",
+      "language": "cpp",
+      "prompt": "Input: `r c`, then r rows of c characters, each `1` (land) or `0` (water). An island is a group of land cells connected up/down/left/right (not diagonally). Print the number of islands. Example: `4 5` / `11000` / `11000` / `00100` / `00011` prints `3`.",
+      "starter": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint r, c;\nvector<string> g;\n\nint main() {\n    cin >> r >> c;\n    g.resize(r);\n    for (auto& row : g) cin >> row;\n    // count islands with DFS flood fill\n    return 0;\n}\n",
+      "hints": [
+        "Scan every cell. When you find unvisited land, you've found a NEW island - count it.",
+        "Then run a DFS from that cell that 'sinks' the whole island (change '1' to '0') so you never count it again.",
+        "void sink(int i,int j){ if(i<0||j<0||i>=r||j>=c||g[i][j]!='1') return; g[i][j]='0'; sink(i+1,j); sink(i-1,j); sink(i,j+1); sink(i,j-1);} In main: if (g[i][j]=='1') { count++; sink(i,j); }"
+      ],
+      "tests": [
+        {"name": "sample", "input": "4 5\n11000\n11000\n00100\n00011\n", "expected": "3"},
+        {"name": "all water", "input": "1 1\n0\n", "expected": "0"},
+        {"name": "diagonal does not connect", "input": "2 2\n10\n01\n", "expected": "2"},
+        {"name": "one big island", "input": "3 3\n111\n111\n111\n", "expected": "1"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint r, c;\nvector<string> g;\n\nvoid sink(int i, int j) {\n    if (i < 0 || j < 0 || i >= r || j >= c || g[i][j] != '1') return;\n    g[i][j] = '0';\n    sink(i + 1, j); sink(i - 1, j); sink(i, j + 1); sink(i, j - 1);\n}\n\nint main() {\n    cin >> r >> c;\n    g.resize(r);\n    for (auto& row : g) cin >> row;\n    int count = 0;\n    for (int i = 0; i < r; i++)\n        for (int j = 0; j < c; j++)\n            if (g[i][j] == '1') { count++; sink(i, j); }\n    cout << count << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "dsa-graph-dfs-2",
+      "title": "Can I finish all courses?",
+      "language": "cpp",
+      "prompt": "Input: `n m`, then m lines `a b` meaning course a must be taken BEFORE course b (a directed edge a -> b; courses are 0..n-1). Print `YES` if all courses can be completed (the graph has no cycle) otherwise `NO`. Example: `2 2` / `0 1` / `1 0` prints `NO`.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint n, m;\nvector<vector<int>> adj;\nvector<int> state;   // 0 new, 1 on path, 2 done\n\nint main() {\n    cin >> n >> m;\n    adj.resize(n);\n    state.assign(n, 0);\n    for (int i = 0; i < m; i++) {\n        int a, b;\n        cin >> a >> b;\n        adj[a].push_back(b);\n    }\n    // run DFS from every unvisited course and detect a cycle\n    return 0;\n}\n",
+      "hints": [
+        "The answer is YES exactly when the directed graph has no cycle.",
+        "Use three states. A neighbour with state 1 (still on the current DFS path) means a cycle.",
+        "bool cyc(int u){ state[u]=1; for(int v: adj[u]){ if(state[v]==1) return true; if(state[v]==0 && cyc(v)) return true;} state[u]=2; return false;} Call it for every node; if any returns true print NO."
+      ],
+      "tests": [
+        {"name": "simple cycle", "input": "2 2\n0 1\n1 0\n", "expected": "NO"},
+        {"name": "no prerequisites", "input": "3 0\n", "expected": "YES"},
+        {"name": "diamond is fine", "input": "4 4\n0 1\n0 2\n1 3\n2 3\n", "expected": "YES"},
+        {"name": "self loop", "input": "1 1\n0 0\n", "expected": "NO"},
+        {"name": "cycle hidden at the end", "input": "4 4\n0 1\n1 2\n2 3\n3 1\n", "expected": "NO"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint n, m;\nvector<vector<int>> adj;\nvector<int> state;\n\nbool cyc(int u) {\n    state[u] = 1;\n    for (int v : adj[u]) {\n        if (state[v] == 1) return true;\n        if (state[v] == 0 && cyc(v)) return true;\n    }\n    state[u] = 2;\n    return false;\n}\n\nint main() {\n    cin >> n >> m;\n    adj.resize(n);\n    state.assign(n, 0);\n    for (int i = 0; i < m; i++) {\n        int a, b;\n        cin >> a >> b;\n        adj[a].push_back(b);\n    }\n    bool bad = false;\n    for (int i = 0; i < n && !bad; i++)\n        if (state[i] == 0 && cyc(i)) bad = true;\n    cout << (bad ? \"NO\" : \"YES\") << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

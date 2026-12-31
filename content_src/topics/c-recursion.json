@@ -1,0 +1,113 @@
+{
+  "id": "c-recursion",
+  "hook": "Open a folder, it holds folders, which hold folders... Searching your whole drive is a job that contains smaller copies of itself. That's recursion, and it's a favourite in every placement interview.",
+  "lesson": [
+    {
+      "heading": "A function that calls itself",
+      "text": "Imagine standing in a queue and wanting to know your position. You ask the person ahead, 'what's your position?', who asks the one ahead, and so on to the front. The front person says 1, and each person adds 1 on the way back. Recursion is exactly that: solve a big problem by asking a smaller version of the same question."
+    },
+    {
+      "heading": "Base case and recursive case",
+      "text": "Every recursive function needs two parts. The base case is the answer you know without asking anyone (the front of the queue). The recursive case calls itself on a SMALLER problem and builds on that answer. Forget the base case, or never shrink the problem, and the calls pile up until the program crashes (stack overflow).",
+      "code": "#include <stdio.h>\n\nint factorial(int n) {\n    if (n <= 1) return 1;\n    return n * factorial(n - 1);\n}\n\nint main(void) {\n    printf(\"%d\\n\", factorial(5));\n    return 0;\n}"
+    },
+    {
+      "heading": "Tracing a call",
+      "text": "Use the call stack: `factorial(3)` waits for `factorial(2)`, which waits for `factorial(1)`. That one returns 1 (base case), then `2 * 1 = 2` returns, then `3 * 2 = 6`. Write out the waiting calls on paper; the calls go down first, then the answers come back up. Anything printed AFTER the recursive call happens on the way back up.",
+      "code": "#include <stdio.h>\n\nvoid countdown(int n) {\n    if (n == 0) {\n        printf(\"Liftoff!\\n\");\n        return;\n    }\n    printf(\"%d \", n);\n    countdown(n - 1);\n}\n\nint main(void) {\n    countdown(3);\n    return 0;\n}"
+    },
+    {
+      "heading": "When does recursion fit?",
+      "text": "Recursion shines when a problem contains smaller copies of itself: folders in folders, trees, splitting a list in halves, puzzles like Tower of Hanoi. For a plain count from 1 to n, a loop is simpler and uses less memory. Beware naive Fibonacci: `fib(n-1) + fib(n-2)` recomputes the same values again and again, so it gets very slow as n grows."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the base case of a recursive function?",
+      "options": ["The first call in main", "The case solved directly without a recursive call", "The largest input", "The recursive call itself"],
+      "answer": 1,
+      "why": "The base case stops the recursion by returning an answer straight away. Without it the function would call itself forever."
+    },
+    {
+      "q": "What happens if a recursive function has no base case?",
+      "options": ["It returns 0", "It runs once", "It keeps calling itself until the stack overflows", "The compiler rejects it"],
+      "answer": 2,
+      "why": "The compiler can't tell, so it compiles fine. At run time each call uses stack memory, which eventually runs out and the program crashes."
+    },
+    {
+      "q": "What is `factorial(4)` with `factorial(n) = n * factorial(n-1)`, base `factorial(1) = 1`?",
+      "options": ["10", "16", "24", "4"],
+      "answer": 2,
+      "why": "It expands to 4 * 3 * 2 * 1 = 24. 10 is the sum 4+3+2+1, which would come from adding instead of multiplying."
+    },
+    {
+      "q": "Which task is the best fit for recursion?",
+      "options": ["Printing 1 to 100", "Walking through folders inside folders", "Adding two numbers", "Reading one integer"],
+      "answer": 1,
+      "why": "Nested structure of unknown depth is naturally recursive. Printing 1 to 100 is simpler and cheaper with a loop."
+    }
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nvoid f(int n) {\n    if (n == 0) return;\n    printf(\"%d \", n);\n    f(n - 1);\n    printf(\"%d \", n);\n}\n\nint main(void) {\n    f(3);\n    printf(\"\\n\");\n    return 0;\n}",
+      "output": "3 2 1 1 2 3",
+      "why": "The first printf runs on the way down (3, 2, 1). After f(0) returns, each waiting call resumes and runs its second printf on the way back up (1, 2, 3)."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint calls = 0;\n\nint fib(int n) {\n    calls++;\n    if (n < 2) return n;\n    return fib(n - 1) + fib(n - 2);\n}\n\nint main(void) {\n    int r = fib(5);\n    printf(\"%d %d\\n\", r, calls);\n    return 0;\n}",
+      "output": "5 15",
+      "why": "fib(5) is 5, but it takes 15 calls because the same subproblems (like fib(2) and fib(3)) are computed repeatedly. This is why naive Fibonacci explodes for bigger n."
+    }
+  ],
+  "bug": {
+    "title": "The sum that is always one too big",
+    "language": "c",
+    "symptom": "sum(5) should be 15 (1+2+3+4+5) but prints 16.",
+    "code": "#include <stdio.h>\n\nint sum(int n) {\n    if (n == 0) return 1;\n    return n + sum(n - 1);\n}\n\nint main(void) {\n    printf(\"%d\\n\", sum(5));\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nint sum(int n) {\n    if (n == 0) return 0;\n    return n + sum(n - 1);\n}\n\nint main(void) {\n    printf(\"%d\\n\", sum(5));\n    return 0;\n}",
+    "expected_output": "15",
+    "explanation": "The base case value is added into the answer once at the very bottom. The sum of zero numbers is 0, so the base case must return 0, not 1. Base-case values matter as much as the recursion."
+  },
+  "exercises": [
+    {
+      "id": "c-recursion-1",
+      "title": "Binary the recursive way",
+      "language": "c",
+      "prompt": "Write a recursive function `void printBinary(int n)` that prints n in binary (no leading zeros, no newline inside the function). Read n (0 or more) and print its binary form followed by a newline. Examples: `10` prints `1010`, `0` prints `0`.",
+      "starter": "#include <stdio.h>\n\n// write printBinary recursively\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    printBinary(n);\n    printf(\"\\n\");\n    return 0;\n}\n",
+      "hints": [
+        "The last binary digit is n % 2. The rest of the number is the binary of n / 2.",
+        "You want the digits of n / 2 printed BEFORE the last digit. So recurse first, then print n % 2.",
+        "void printBinary(int n) { if (n > 1) printBinary(n / 2); printf(\"%d\", n % 2); }"
+      ],
+      "tests": [
+        {"name": "ten", "input": "10\n", "expected": "1010"},
+        {"name": "zero", "input": "0\n", "expected": "0"},
+        {"name": "one", "input": "1\n", "expected": "1"},
+        {"name": "power of two", "input": "64\n", "expected": "1000000"},
+        {"name": "odd", "input": "37\n", "expected": "100101"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nvoid printBinary(int n) {\n    if (n > 1) printBinary(n / 2);\n    printf(\"%d\", n % 2);\n}\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    printBinary(n);\n    printf(\"\\n\");\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-recursion-2",
+      "title": "Tower of Hanoi moves",
+      "language": "c",
+      "prompt": "Move n disks from peg A to peg C using peg B as a helper. Read n (1-5) and print each move on its own line as `Move disk <k> from <X> to <Y>`. Example: for `2`:\nMove disk 1 from A to B\nMove disk 2 from A to C\nMove disk 1 from B to C",
+      "starter": "#include <stdio.h>\n\n// void hanoi(int n, char from, char to, char via)\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    // call hanoi(n, 'A', 'C', 'B')\n    return 0;\n}\n",
+      "hints": [
+        "Base case: with 0 disks there is nothing to do. To move n disks: move n-1 out of the way, move the big one, move n-1 back on top.",
+        "Step 1: hanoi(n-1, from, via, to). Step 2: print the move of disk n from -> to. Step 3: hanoi(n-1, via, to, from).",
+        "void hanoi(int n, char from, char to, char via) { if (n == 0) return; hanoi(n-1, from, via, to); printf(\"Move disk %d from %c to %c\\n\", n, from, to); hanoi(n-1, via, to, from); }"
+      ],
+      "tests": [
+        {"name": "one", "input": "1\n", "expected": "Move disk 1 from A to C"},
+        {"name": "two", "input": "2\n", "expected": "Move disk 1 from A to B\nMove disk 2 from A to C\nMove disk 1 from B to C"},
+        {"name": "three", "input": "3\n", "expected": "Move disk 1 from A to C\nMove disk 2 from A to B\nMove disk 1 from C to B\nMove disk 3 from A to C\nMove disk 1 from B to A\nMove disk 2 from B to C\nMove disk 1 from A to C"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nvoid hanoi(int n, char from, char to, char via) {\n    if (n == 0) return;\n    hanoi(n - 1, from, via, to);\n    printf(\"Move disk %d from %c to %c\\n\", n, from, to);\n    hanoi(n - 1, via, to, from);\n}\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    hanoi(n, 'A', 'C', 'B');\n    return 0;\n}\n"
+    }
+  ]
+}

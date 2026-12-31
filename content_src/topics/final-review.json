@@ -1,0 +1,51 @@
+{
+  "id": "final-review",
+  "hook": "You've covered an entire first year of programming in 90 days. Before the finish line, one honest check: what actually stuck? Finding your weak spots now is much cheaper than finding them in an interview.",
+  "lesson": [
+    {
+      "heading": "Retrieval beats rereading",
+      "text": "Scientists call it the testing effect: trying to recall an answer, even wrongly, builds memory far better than rereading notes. So this review is a quiz and two puzzles. Answer from memory before you look at options twice. Each wrong answer is useful data - it tells you exactly what to revisit."
+    },
+    {
+      "heading": "Five classic C/C++ traps",
+      "text": "1) Arrays decay to pointers when passed to functions, so `sizeof` inside the function is the pointer size. 2) Integer division truncates. 3) `operator[]` on a vector doesn't check bounds. 4) Raw `new` without `delete` leaks; prefer RAII. 5) `map::operator[]` inserts missing keys. If you can explain all five, you're ahead of many candidates.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint count_items(const int* arr) {\n    return sizeof(arr) / sizeof(arr[0]);  // pointer size / int size, NOT the element count\n}\n\nint main() {\n    int a[10] = {};\n    cout << (sizeof(a) / sizeof(a[0])) << \" \" << (count_items(a) != 10) << \"\\n\";\n}"
+    },
+    {
+      "heading": "Turn mistakes into a study plan",
+      "text": "Wrong on pointers or memory? Redo the C pointers and memory topics. Wrong on containers? Revisit the STL days. Wrong on the puzzles? Slow down and trace line by line with a pen. Spend your remaining days on the two weakest areas, not the ones you already like - that's uncomfortable, and it's where growth is."
+    }
+  ],
+  "quiz": [
+    {"q": "Inside `void f(int arr[])`, what does `sizeof(arr)` give?", "options": ["The number of elements", "The total bytes of the array passed in", "The size of a pointer (arr has decayed to int*)", "Always 4"], "answer": 2, "why": "Array parameters are really pointers, so sizeof gives the pointer size (e.g. 8). Pass the length separately, or use std::vector / std::array."},
+    {"q": "Which code leaks memory?", "options": ["`int* p = new int(5); delete p;`", "`int* p = new int(5); p = nullptr;`", "`auto p = std::make_unique<int>(5);`", "`std::vector<int> v(5);`"], "answer": 1, "why": "Overwriting the only pointer loses the address, so the int can never be deleted. RAII types (unique_ptr, vector) clean up automatically."},
+    {"q": "In C++, what is the default access of members in a `struct` vs a `class`?", "options": ["Both private", "struct public, class private", "struct private, class public", "Both public"], "answer": 1, "why": "That's the only language-level difference between them: struct defaults to public, class to private."},
+    {"q": "`int& r = v[0]; v.push_back(1);` on a std::vector. What is the risk?", "options": ["None", "push_back may reallocate, leaving r dangling", "v becomes sorted", "r now refers to the new element"], "answer": 1, "why": "When the vector grows it moves its storage, invalidating references, pointers and iterators into it. Using r afterwards is undefined behaviour."},
+    {"q": "What is `'7' - '0'` in C/C++?", "options": ["The character '7'", "The int 7", "Compile error", "The int 55"], "answer": 1, "why": "Characters are small integers; digits are consecutive in ASCII, so subtracting '0' converts a digit character to its value."},
+    {"q": "Which gives O(log n) insertion and keeps keys sorted?", "options": ["std::unordered_map", "std::vector", "std::map", "std::stack"], "answer": 2, "why": "std::map is a balanced binary search tree. unordered_map is O(1) average but unsorted; vector insertion in the middle is O(n)."}
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a[] = {1, 2, 3};\n    int* p = a;\n    p++;\n    cout << *p << \" \" << *(a + 2) << \" \" << sizeof(a) / sizeof(a[0]) << \"\\n\";\n}",
+      "output": "2 3 3",
+      "why": "After p++ it points at a[1], so *p is 2. *(a + 2) is a[2] = 3. In the scope where `a` is a real array, sizeof(a)/sizeof(a[0]) is the element count, 3."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nstruct T {\n    string n;\n    explicit T(string name) : n(name) {}\n    ~T() { cout << \"~\" << n << \" \"; }\n};\n\nint main() {\n    {\n        T a(\"a\");\n        T b(\"b\");\n        cout << \"in \";\n    }\n    cout << \"out\\n\";\n}",
+      "output": "in ~b ~a out",
+      "why": "Locals are destroyed in reverse order of construction at the closing brace: b first, then a - before 'out' prints. This is the heart of RAII."
+    }
+  ],
+  "bug": {
+    "title": "The 0% exam score",
+    "language": "cpp",
+    "symptom": "A student scored 45 out of 60. The program should print 75 (percent) but prints 0.",
+    "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int score = 45, total = 60;\n    int percent = score / total * 100;\n    cout << percent << \"\\n\";\n}",
+    "fixed_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int score = 45, total = 60;\n    int percent = score * 100 / total;\n    cout << percent << \"\\n\";\n}",
+    "expected_output": "75",
+    "explanation": "`score / total` is integer division: 45 / 60 = 0, and 0 * 100 is still 0. Multiply first (score * 100 / total) or use double. Order of operations matters with integers."
+  },
+  "exercises": []
+}

@@ -1,0 +1,119 @@
+{
+  "id": "dsa-review",
+  "hook": "You forget about 70% of what you learn within a week unless you revisit it - so today is deliberately a recap. Ten focused minutes here will save you hours before placements.",
+  "lesson": [
+    {
+      "heading": "The toolbox: pick the right structure",
+      "text": "Arrays: fast indexing. Linked lists: cheap inserts/deletes with a pointer. Stack (LIFO): undo, bracket matching, DFS. Queue (FIFO): BFS, scheduling. Hash table: average O(1) lookup, count things. BST: sorted data with O(log n) operations if balanced. Heap: fast access to the min/max. Graph: relationships; BFS for shortest path in unweighted graphs, DFS to explore everything. Most interview problems are 'which structure makes the slow step fast?'.",
+      "code": "#include <iostream>\n#include <queue>\n#include <stack>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    unordered_map<char, int> freq;\n    for (char c : string(\"banana\")) freq[c]++;\n    stack<int> st; st.push(1); st.push(2);\n    priority_queue<int> pq; pq.push(4); pq.push(9);\n    cout << freq['a'] << ' ' << st.top() << ' ' << pq.top() << endl;\n}"
+    },
+    {
+      "heading": "The algorithm patterns",
+      "text": "Sorted data -> binary search (O(log n)), and 'minimum x such that...' -> binary search on the answer. Need the order of things -> merge sort / quick sort / std::sort (O(n log n)). 'Generate all...' -> backtracking: choose, explore, un-choose. 'Count/min/max with overlapping subproblems' -> DP: define the state, recurrence, base cases. 'Pick the best option each step and a sort is involved' -> try greedy, then test it against a tiny counter-example."
+    },
+    {
+      "heading": "Complexity cheat sheet",
+      "text": "O(log n): binary search, balanced BST, heap push/pop. O(n): one scan, BFS/DFS over V+E. O(n log n): good sorting. O(n^2): nested loops, simple DP tables. O(2^n) and O(n!): subsets and permutations - fine for n up to about 20 and 9-10 respectively. Rule of thumb: a computer does roughly 10^8 simple operations per second, so n = 10^5 needs O(n log n), not O(n^2)."
+    },
+    {
+      "heading": "Revisit your weak spots",
+      "text": "Spaced repetition works: redo a topic after 1 day, 3 days, 1 week. Don't just re-read - re-solve from a blank screen. Keep a list of the problems you got stuck on and the one-line reason (wrong base case? forgot to un-choose? off-by-one in binary search?). Your own mistakes repeat, so that list is the most valuable study guide you will ever write."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the average time to look up a key in a hash table (`unordered_map`)?",
+      "options": ["O(n)", "O(log n)", "O(1)", "O(n log n)"],
+      "answer": 2,
+      "why": "A good hash function jumps straight to the bucket, so lookup is O(1) on average. O(log n) is the cost for a tree-based std::map; O(n) is the worst case if everything collides."
+    },
+    {
+      "q": "Checking whether the brackets in `{[()]}` are balanced is a natural fit for which structure?",
+      "options": ["Queue", "Stack", "Hash table", "Heap"],
+      "answer": 1,
+      "why": "The most recently opened bracket must be closed first - last in, first out. A queue would match the oldest opener, which is wrong for nesting."
+    },
+    {
+      "q": "Which gives the shortest path (fewest edges) in an unweighted graph?",
+      "options": ["DFS with a stack", "BFS with a queue", "Binary search", "Merge sort"],
+      "answer": 1,
+      "why": "BFS explores in layers: all nodes 1 step away, then 2 steps, and so on, so the first time it reaches a node is the shortest way. DFS dives deep and may reach a node by a long route first."
+    },
+    {
+      "q": "An in-order traversal of a binary SEARCH tree visits the keys in what order?",
+      "options": ["Insertion order", "Level by level", "Sorted ascending", "Random"],
+      "answer": 2,
+      "why": "Left subtree < node < right subtree at every node, so left-node-right produces sorted output. Level-by-level is BFS order, which is not sorted."
+    },
+    {
+      "q": "You need the smallest 3 numbers from a stream, repeatedly. Which fits best?",
+      "options": ["A max-heap holding the 3 smallest so far", "Sort the whole stream after every number", "A stack", "A linked list scanned each time"],
+      "answer": 0,
+      "why": "A max-heap of size 3 keeps the largest of the kept three on top: a new number smaller than the top replaces it in O(log 3). Re-sorting every time is O(n log n) per element."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <stack>\n#include <queue>\nusing namespace std;\n\nint main() {\n    stack<int> s;\n    queue<int> q;\n    for (int i = 1; i <= 3; i++) { s.push(i); q.push(i); }\n    cout << s.top() << ' ' << q.front() << ' ';\n    s.pop(); q.pop();\n    cout << s.top() << ' ' << q.front() << endl;\n}",
+      "output": "3 1 2 2",
+      "why": "The stack gives back the newest item first (3, then 2); the queue gives back the oldest first (1, then 2). Both happen to show 2 after one pop, a nice coincidence worth noticing."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n\nint main() {\n    priority_queue<int, vector<int>, greater<int>> pq;\n    for (int x : {5, 1, 8, 3}) pq.push(x);\n    cout << pq.top() << ' ';\n    pq.pop();\n    cout << pq.top() << ' ' << pq.size() << endl;\n}",
+      "output": "1 3 3",
+      "why": "With `greater<int>` this is a MIN-heap, so top is the smallest: 1. After popping it, the next smallest is 3 and 3 items remain. The default priority_queue would show the largest first."
+    }
+  ],
+  "bug": {
+    "title": "Balanced... or just equal counts?",
+    "language": "cpp",
+    "symptom": "The string `)(` is NOT balanced, but the checker answers YES.",
+    "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s = \")(\";\n    int open = 0;\n    for (char c : s) {\n        if (c == '(') open++;\n        else if (c == ')') open--;\n    }\n    cout << (open == 0 ? \"YES\" : \"NO\") << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s = \")(\";\n    int open = 0;\n    bool ok = true;\n    for (char c : s) {\n        if (c == '(') open++;\n        else if (c == ')') {\n            open--;\n            if (open < 0) ok = false;\n        }\n    }\n    cout << (ok && open == 0 ? \"YES\" : \"NO\") << endl;\n}",
+    "expected_output": "NO",
+    "explanation": "Equal numbers of '(' and ')' are not enough: a closer must come after its opener. The running count must never go below zero, which is exactly what a stack tracks. The buggy code only checked the final total."
+  },
+  "exercises": [
+    {
+      "id": "dsa-review-1",
+      "title": "Valid brackets",
+      "language": "cpp",
+      "prompt": "Read one string made only of the characters `()[]{}` (no spaces, at least one character). Print `YES` if the brackets are properly matched and nested, otherwise `NO`. Examples: `{[]}` -> `YES`, `([)]` -> `NO`.",
+      "starter": "#include <iostream>\n#include <string>\n#include <stack>\nusing namespace std;\n\nint main() {\n    string s;\n    cin >> s;\n    // use a stack and print YES or NO\n    return 0;\n}\n",
+      "hints": [
+        "When you see an opening bracket, remember it somewhere. When you see a closing one, which remembered bracket must it match?",
+        "Push openers on a stack. For a closer, the stack must be non-empty and its top must be the matching opener; pop it. Otherwise the answer is NO.",
+        "After the loop, the answer is YES only if the stack is empty (no unclosed openers). Don't call top() on an empty stack."
+      ],
+      "tests": [
+        {"name": "mixed ok", "input": "()[]{}\n", "expected": "YES"},
+        {"name": "nested ok", "input": "{[]}\n", "expected": "YES"},
+        {"name": "wrong order", "input": "([)]\n", "expected": "NO"},
+        {"name": "unclosed", "input": "(\n", "expected": "NO"},
+        {"name": "only closer", "input": "]\n", "expected": "NO"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\n#include <stack>\nusing namespace std;\n\nint main() {\n    string s;\n    cin >> s;\n    stack<char> st;\n    bool ok = true;\n    for (char c : s) {\n        if (c == '(' || c == '[' || c == '{') st.push(c);\n        else {\n            char need = c == ')' ? '(' : c == ']' ? '[' : '{';\n            if (st.empty() || st.top() != need) { ok = false; break; }\n            st.pop();\n        }\n    }\n    cout << (ok && st.empty() ? \"YES\" : \"NO\") << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "dsa-review-2",
+      "title": "Two sum with a hash map",
+      "language": "cpp",
+      "prompt": "Read `n target`, then n integers. Exactly one pair of different positions i < j has a[i] + a[j] == target. Print `i j`. Do it in O(n) with a hash map (value -> index). Example: `4 9` / `2 7 11 15` prints `0 1`.",
+      "starter": "#include <iostream>\n#include <vector>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    int n, target;\n    cin >> n >> target;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    // find the pair with a hash map and print 'i j'\n    return 0;\n}\n",
+      "hints": [
+        "For each number x you need its partner target - x. How could you check 'have I seen that already?' in O(1)?",
+        "Walk left to right keeping a map from value to index. For a[j], look up target - a[j] BEFORE inserting a[j].",
+        "if (seen.count(target - a[j])) { print seen[target - a[j]] and j; return 0; } seen[a[j]] = j;"
+      ],
+      "tests": [
+        {"name": "example", "input": "4 9\n2 7 11 15\n", "expected": "0 1"},
+        {"name": "middle", "input": "3 6\n3 2 4\n", "expected": "1 2"},
+        {"name": "same value twice", "input": "2 6\n3 3\n", "expected": "0 1"},
+        {"name": "negatives", "input": "4 0\n-3 4 3 90\n", "expected": "0 2"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    int n, target;\n    cin >> n >> target;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    unordered_map<int, int> seen;\n    for (int j = 0; j < n; j++) {\n        auto it = seen.find(target - a[j]);\n        if (it != seen.end()) {\n            cout << it->second << ' ' << j << endl;\n            return 0;\n        }\n        seen[a[j]] = j;\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

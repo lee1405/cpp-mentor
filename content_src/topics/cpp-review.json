@@ -1,0 +1,143 @@
+{
+  "id": "cpp-review",
+  "hook": "Placement season in one page: vectors, maps, sort, lambdas and smart pointers cover most of what an interviewer's C++ question needs. Let's make sure they click together, IPL points table style.",
+  "lesson": [
+    {
+      "heading": "Picking the container",
+      "text": "Ask what you need. A plain growing list? `vector`. Count or look up by name? `map`. Only uniqueness? `set`. Newest-first (undo)? `stack`. Oldest-first (waiting line)? `queue`. All of them can be walked with iterators and passed to `<algorithm>` tools like `sort`, `find`, `count_if`.",
+      "code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<char, int> freq;\n    for (char c : string(\"hello\")) freq[c]++;\n    for (auto& p : freq) cout << p.first << p.second << \" \";\n    cout << \"\\n\";\n}"
+    },
+    {
+      "heading": "Copies vs references: the #1 slip",
+      "text": "`for (auto x : v)` and `for (auto kv : m)` copy each element, so changes vanish. Use `auto&` to modify and `const auto&` to just read without copying. Function parameters work the same: by value copies, by `&` shares. Missing a `&` is behind a huge share of beginner bugs.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> v = {1, 2};\n    for (auto& x : v) x += 10;\n    cout << v[0] << \" \" << v[1] << \"\\n\";\n}"
+    },
+    {
+      "heading": "Lambdas and algorithms together",
+      "text": "Sorting your own structs needs a rule, and a lambda is the neat way to give it. Remember: return true if the first argument should come first, and capture any outside variable you use. Combined with `sort` and a `vector`, you can build a ranking table in a few lines.",
+      "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    vector<int> v = {3, 1, 2};\n    sort(v.begin(), v.end(), [](int a, int b) { return a > b; });\n    for (int x : v) cout << x << \" \";\n    cout << \"\\n\";\n}"
+    },
+    {
+      "heading": "Ownership with smart pointers",
+      "text": "Don't write `new`/`delete` yourself. A `unique_ptr` is a single owner (move it to transfer); a `shared_ptr` counts multiple owners. Both free memory automatically. A vector of `unique_ptr` is fine, but you must `push_back(move(p))`, not copy it.",
+      "code": "#include <iostream>\n#include <memory>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<unique_ptr<int>> v;\n    v.push_back(make_unique<int>(8));\n    cout << *v[0] << \"\\n\";\n}"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "You must count how many times each word occurs. Which container is the natural fit?",
+      "options": [
+        "vector<string>",
+        "set<string>",
+        "map<string, int>",
+        "stack<string>"
+      ],
+      "answer": 2,
+      "why": "A map from word to count does it in one line, `m[w]++`. A set would only remember which words exist, losing counts."
+    },
+    {
+      "q": "Which loop actually changes every element of vector<int> v?",
+      "options": [
+        "for (int x : v) x++;",
+        "for (auto x : v) x++;",
+        "for (auto& x : v) x++;",
+        "for (const auto& x : v) x++;"
+      ],
+      "answer": 2,
+      "why": "Only the reference version edits the real elements. The first two modify copies and the const version won't even compile."
+    },
+    {
+      "q": "A `unique_ptr` is stored in a vector. How do you add it?",
+      "options": [
+        "v.push_back(p)",
+        "v.push_back(move(p))",
+        "v = p",
+        "v.push_back(*p)"
+      ],
+      "answer": 1,
+      "why": "unique_ptr can't be copied, so ownership must be moved into the vector. `*p` would push the pointee value, not the pointer."
+    },
+    {
+      "q": "What does a sort comparator lambda return?",
+      "options": [
+        "The smaller value",
+        "true if the first argument should come before the second",
+        "The index of the swap",
+        "-1, 0 or 1 like strcmp"
+      ],
+      "answer": 1,
+      "why": "C++ comparators are boolean 'goes before' tests, unlike C's strcmp-style three-way results."
+    },
+    {
+      "q": "What does `m[\"x\"]` do on a `map<string,int> m` that has no key \"x\"?",
+      "options": [
+        "Returns 0 without changing m",
+        "Throws an exception",
+        "Inserts \"x\" with value 0 and returns it",
+        "Doesn't compile"
+      ],
+      "answer": 2,
+      "why": "operator[] creates the entry. To check without inserting, use count() or find()."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<char, int> freq;\n    for (char c : string(\"hello\")) freq[c]++;\n    for (auto& p : freq) cout << p.first << p.second << \" \";\n    cout << endl;\n}",
+      "output": "e1 h1 l2 o1",
+      "why": "Map keys iterate in sorted order (e, h, l, o) and 'l' appears twice in hello."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    vector<int> v = {3, 1, 2};\n    auto it = max_element(v.begin(), v.end());\n    cout << *it << \" \" << it - v.begin() << \" \";\n    sort(v.begin(), v.end());\n    it = max_element(v.begin(), v.end());\n    cout << *it << \" \" << it - v.begin() << endl;\n}",
+      "output": "3 0 3 2",
+      "why": "The max is 3 at index 0 before sorting, and still 3 but at index 2 after sorting ascending."
+    }
+  ],
+  "bug": {
+    "title": "The doubled scores that never doubled",
+    "language": "cpp",
+    "symptom": "Every score in the map should be multiplied by 10 (a=10 b=20), but the output still shows a=1 b=2.",
+    "code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<string, int> m = {{\"a\", 1}, {\"b\", 2}};\n    for (auto kv : m) kv.second *= 10;\n    for (auto& kv : m) cout << kv.first << \"=\" << kv.second << \" \";\n    cout << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<string, int> m = {{\"a\", 1}, {\"b\", 2}};\n    for (auto& kv : m) kv.second *= 10;\n    for (auto& kv : m) cout << kv.first << \"=\" << kv.second << \" \";\n    cout << endl;\n}",
+    "expected_output": "a=10 b=20",
+    "explanation": "`auto kv` copies each key-value pair, so the multiplication happens on a throwaway copy. Use `auto& kv` to change the real entries."
+  },
+  "exercises": [
+    {
+      "id": "cpp-review-1",
+      "title": "IPL points table",
+      "language": "cpp",
+      "prompt": "Read n, then n match results, each a line `winner loser`. A win gives 2 points, a loss 0, but every team that appears must be listed. Print the table sorted by points descending, then team name ascending, one per line as `team points`. Example: `2` with `MI CSK` and `CSK RCB` prints `CSK 2`, `MI 2`, `RCB 0`.",
+      "starter": "#include <iostream>\n#include <map>\n#include <string>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    // use a map<string,int> for points, copy into a vector of pairs, sort with a lambda\n    return 0;\n}\n",
+      "hints": [
+        "For each line, `points[winner] += 2;` and mention the loser with `points[loser] += 0;` so it gets an entry.",
+        "Copy the map into `vector<pair<string,int>> v(points.begin(), points.end());` to sort by value.",
+        "Sort with a lambda: `if (a.second != b.second) return a.second > b.second; return a.first < b.first;` then print `first << \" \" << second`."
+      ],
+      "tests": [
+        {
+          "name": "example",
+          "input": "2\nMI CSK\nCSK RCB\n",
+          "expected": "CSK 2\nMI 2\nRCB 0"
+        },
+        {
+          "name": "one match",
+          "input": "1\nKKR GT\n",
+          "expected": "KKR 2\nGT 0"
+        },
+        {
+          "name": "points beat name",
+          "input": "3\nZ A\nZ B\nA B\n",
+          "expected": "Z 4\nA 2\nB 0"
+        },
+        {
+          "name": "same winner twice",
+          "input": "2\nRR PBKS\nRR DC\n",
+          "expected": "RR 4\nDC 0\nPBKS 0"
+        }
+      ],
+      "reference_solution": "#include <iostream>\n#include <map>\n#include <string>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    map<string, int> points;\n    for (int i = 0; i < n; i++) {\n        string w, l;\n        cin >> w >> l;\n        points[w] += 2;\n        points[l] += 0;\n    }\n    vector<pair<string, int>> v(points.begin(), points.end());\n    sort(v.begin(), v.end(), [](const auto& a, const auto& b) {\n        if (a.second != b.second) return a.second > b.second;\n        return a.first < b.first;\n    });\n    for (const auto& p : v) cout << p.first << \" \" << p.second << \"\\n\";\n    return 0;\n}\n"
+    }
+  ]
+}

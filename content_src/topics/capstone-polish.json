@@ -1,0 +1,69 @@
+{
+  "id": "capstone-polish",
+  "hook": "Anyone can write code that works when the user behaves. Interviewers and real users test what happens when they don't - polish day is what separates a college assignment from software.",
+  "lesson": [
+    {
+      "heading": "Never trust input",
+      "text": "Users type `ADD pen ten 5`, `REMOVE pen -3`, or `SHOW` with nothing after it. Today's goal: every bad input gets a clear one-line error and the program keeps running. Rule of thumb: validate at the door (parsing), then the Inventory can assume sane values. Crashing, or silently doing nonsense, are both bugs."
+    },
+    {
+      "heading": "Errors as exceptions",
+      "text": "Deep inside `remove`, returning a magic number for 'not enough stock' is clumsy. Throw an exception instead, and catch it once in the command loop where you print `ERROR: ...`. The happy path stays clean, and every failure travels to one place.",
+      "code": "#include <iostream>\n#include <stdexcept>\nusing namespace std;\n\nint remove_stock(int have, int want) {\n    if (want > have) throw runtime_error(\"only \" + to_string(have) + \" in stock\");\n    return have - want;\n}\n\nint main() {\n    try {\n        cout << remove_stock(5, 2) << \"\\n\";\n        cout << remove_stock(5, 9) << \"\\n\";\n    } catch (const exception& e) {\n        cout << \"ERROR: \" << e.what() << \"\\n\";\n    }\n}"
+    },
+    {
+      "heading": "stoi is too forgiving",
+      "text": "`stoi(\"12abc\")` returns 12 and ignores the rest! And `stoi(\"abc\")` throws. For strict whole numbers, check that every character is a digit (and the length is sane so it can't overflow), or use the second argument `pos` to confirm the whole string was consumed.",
+      "code": "#include <cctype>\n#include <string>\n\nbool is_number(const std::string& s) {\n    if (s.empty() || s.size() > 6) return false;\n    for (char c : s)\n        if (!std::isdigit(static_cast<unsigned char>(c))) return false;\n    return true;\n}\n\nint main() { return is_number(\"123\") ? 0 : 1; }"
+    },
+    {
+      "heading": "Edge cases checklist",
+      "text": "Ask these about every command: What if an argument is missing? Extra? Zero? Negative? Huge? Not a number? The thing doesn't exist? There's exactly enough stock? Write each as a tiny test input. Two minutes of this checklist finds more bugs than an hour of staring at code."
+    }
+  ],
+  "quiz": [
+    {"q": "What does `stoi(\"12abc\")` do?", "options": ["Throws invalid_argument", "Returns 12 and ignores \"abc\"", "Returns 0", "Returns 12abc"], "answer": 1, "why": "stoi parses as many leading digits as it can and stops. Only a string with no leading number at all throws."},
+    {"q": "Where is the best place to catch the exceptions thrown by Inventory methods?", "options": ["Inside every method", "In the command loop, once, where you print the error", "Nowhere - let the program crash", "In the destructor"], "answer": 1, "why": "Throw where the problem is detected; catch where you know how to report it. One catch in the loop keeps the happy path clean."},
+    {"q": "`REMOVE pen 9` when only 5 pens exist. What is the best behaviour?", "options": ["Set quantity to -4", "Silently set quantity to 0", "Reject with a clear error and leave stock unchanged", "Exit the program"], "answer": 2, "why": "Negative stock is nonsense, silently clamping hides a mistake, and exiting punishes the user. Reject clearly and keep state consistent."},
+    {"q": "Which input is the best edge-case test for `ADD`?", "options": ["`ADD pen 10 5`", "`ADD pen 0 5`", "`ADD pen 10 5` typed twice", "`ADD pencil 10 5`"], "answer": 1, "why": "Zero sits right on the boundary of 'positive quantity'. Boundaries (0, -1, max) are where bugs hide."}
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <stdexcept>\n#include <string>\nusing namespace std;\n\nint main() {\n    for (string s : {\"42abc\", \"abc\", \"7\"}) {\n        try {\n            size_t p = 0;\n            int v = stoi(s, &p);\n            cout << v << \" \" << p << \"\\n\";\n        } catch (const invalid_argument&) {\n            cout << \"bad\\n\";\n        }\n    }\n}",
+      "output": "42 2\nbad\n7 1",
+      "why": "\"42abc\" parses 42 and `p` says only 2 characters were used. \"abc\" has no number so stoi throws. \"7\" uses 1 character. Checking `p == s.size()` is how you detect trailing junk."
+    }
+  ],
+  "bug": {
+    "title": "The number that wasn't",
+    "language": "cpp",
+    "symptom": "The validator should reject \"12abc\" as a quantity but prints 'accepted 12'.",
+    "code": "#include <iostream>\n#include <stdexcept>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s = \"12abc\";\n    try {\n        int q = stoi(s);\n        cout << \"accepted \" << q << \"\\n\";\n    } catch (const exception&) {\n        cout << \"rejected\\n\";\n    }\n}",
+    "fixed_code": "#include <iostream>\n#include <stdexcept>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s = \"12abc\";\n    try {\n        size_t pos = 0;\n        int q = stoi(s, &pos);\n        if (pos != s.size()) throw invalid_argument(\"trailing junk\");\n        cout << \"accepted \" << q << \"\\n\";\n    } catch (const exception&) {\n        cout << \"rejected\\n\";\n    }\n}",
+    "expected_output": "rejected",
+    "explanation": "`stoi` stops at the first non-digit without complaint. Passing `&pos` reports how many characters were consumed; if that isn't the whole string, the input had junk and must be rejected."
+  },
+  "exercises": [
+    {
+      "id": "capstone-polish-a",
+      "title": "Bulletproof commands",
+      "language": "cpp",
+      "prompt": "Make the tracker robust. Read lines until EOF; skip blank lines. Split on whitespace. A *whole number* is 1-6 digits only (no sign, no letters). Commands (case-sensitive):\n- `ADD <name> <qty> <price>`: qty must be a whole number >= 1, price a whole number >= 0. Adds qty (create if new), sets price. Print `Added <qty> <name>`.\n- `REMOVE <name> <qty>`: qty must be a whole number >= 1. Print `Removed <qty> <name>`. If the item is removed down to 0, delete it from the inventory.\n- `SHOW <name>`: print `<name>: qty=<q> price=<p>`.\nChecks, in this order, print one error line and change nothing:\n1. Wrong argument count: `ERROR: usage: ADD <name> <qty> <price>` / `ERROR: usage: REMOVE <name> <qty>` / `ERROR: usage: SHOW <name>`\n2. Bad qty: `ERROR: qty must be a positive whole number`; bad price: `ERROR: price must be a whole number >= 0`\n3. Missing item (REMOVE/SHOW): `ERROR: no such item: <name>`\n4. Not enough stock: `ERROR: only <have> <name> in stock`\nAny other command: `ERROR: unknown command <word>`.",
+      "starter": "#include <cctype>\n#include <iostream>\n#include <map>\n#include <sstream>\n#include <stdexcept>\n#include <string>\n#include <vector>\nusing namespace std;\n\nbool whole(const string& s) {\n    // true if 1-6 digits only\n    return false;\n}\n\nint main() {\n    map<string, pair<int, int>> items;  // name -> (qty, price)\n    string line;\n    while (getline(cin, line)) {\n        istringstream ss(line);\n        vector<string> w;\n        string t;\n        while (ss >> t) w.push_back(t);\n        if (w.empty()) continue;\n        try {\n            // validate, act, print\n        } catch (const runtime_error& e) {\n            cout << \"ERROR: \" << e.what() << \"\\n\";\n        }\n    }\n    return 0;\n}\n",
+      "hints": [
+        "Write `whole(s)`: reject empty or longer than 6 characters, then check every char with isdigit. Then `throw runtime_error(\"...\")` for each failure and let the catch print `ERROR: ` + what().",
+        "Order matters: argument count first, then number checks (qty before price), then existence, then stock. Convert with stoi only after whole() says it's safe.",
+        "For ADD: if w.size() != 4 throw usage; if (!whole(w[2]) || stoi(w[2]) < 1) throw qty error; if (!whole(w[3])) throw price error. For REMOVE: find the item, throw no-such-item if missing, throw `only N name in stock` if have < q, subtract, and erase when it hits 0."
+      ],
+      "tests": [
+        {"name": "happy path", "input": "ADD pen 10 5\nREMOVE pen 4\nSHOW pen\n", "expected": "Added 10 pen\nRemoved 4 pen\npen: qty=6 price=5"},
+        {"name": "bad numbers", "input": "ADD pen ten 5\nADD pen 0 5\nADD pen 3 -1\nADD pen 12abc 5\nADD pen 3 x\n", "expected": "ERROR: qty must be a positive whole number\nERROR: qty must be a positive whole number\nERROR: price must be a whole number >= 0\nERROR: qty must be a positive whole number\nERROR: price must be a whole number >= 0"},
+        {"name": "usage and unknown", "input": "SHOW\nADD pen 1\nREMOVE a b c\nFLY x\n", "expected": "ERROR: usage: SHOW <name>\nERROR: usage: ADD <name> <qty> <price>\nERROR: usage: REMOVE <name> <qty>\nERROR: unknown command FLY"},
+        {"name": "missing and short stock", "input": "REMOVE pen 1\nSHOW pen\nADD pen 3 5\nREMOVE pen 9\nREMOVE pen 3\nSHOW pen\n", "expected": "ERROR: no such item: pen\nERROR: no such item: pen\nAdded 3 pen\nERROR: only 3 pen in stock\nRemoved 3 pen\nERROR: no such item: pen"},
+        {"name": "too many digits", "input": "ADD pen 1234567 5\n", "expected": "ERROR: qty must be a positive whole number"}
+      ],
+      "reference_solution": "#include <cctype>\n#include <iostream>\n#include <map>\n#include <sstream>\n#include <stdexcept>\n#include <string>\n#include <vector>\nusing namespace std;\n\nbool whole(const string& s) {\n    if (s.empty() || s.size() > 6) return false;\n    for (char c : s)\n        if (!isdigit(static_cast<unsigned char>(c))) return false;\n    return true;\n}\n\nint main() {\n    map<string, pair<int, int>> items;\n    string line;\n    while (getline(cin, line)) {\n        istringstream ss(line);\n        vector<string> w;\n        string t;\n        while (ss >> t) w.push_back(t);\n        if (w.empty()) continue;\n        try {\n            const string& cmd = w[0];\n            if (cmd == \"ADD\") {\n                if (w.size() != 4) throw runtime_error(\"usage: ADD <name> <qty> <price>\");\n                if (!whole(w[2]) || stoi(w[2]) < 1) throw runtime_error(\"qty must be a positive whole number\");\n                if (!whole(w[3])) throw runtime_error(\"price must be a whole number >= 0\");\n                int q = stoi(w[2]);\n                auto& it = items[w[1]];\n                it.first += q;\n                it.second = stoi(w[3]);\n                cout << \"Added \" << q << \" \" << w[1] << \"\\n\";\n            } else if (cmd == \"REMOVE\") {\n                if (w.size() != 3) throw runtime_error(\"usage: REMOVE <name> <qty>\");\n                if (!whole(w[2]) || stoi(w[2]) < 1) throw runtime_error(\"qty must be a positive whole number\");\n                int q = stoi(w[2]);\n                auto it = items.find(w[1]);\n                if (it == items.end()) throw runtime_error(\"no such item: \" + w[1]);\n                if (it->second.first < q) throw runtime_error(\"only \" + to_string(it->second.first) + \" \" + w[1] + \" in stock\");\n                it->second.first -= q;\n                if (it->second.first == 0) items.erase(it);\n                cout << \"Removed \" << q << \" \" << w[1] << \"\\n\";\n            } else if (cmd == \"SHOW\") {\n                if (w.size() != 2) throw runtime_error(\"usage: SHOW <name>\");\n                auto it = items.find(w[1]);\n                if (it == items.end()) throw runtime_error(\"no such item: \" + w[1]);\n                cout << w[1] << \": qty=\" << it->second.first << \" price=\" << it->second.second << \"\\n\";\n            } else {\n                throw runtime_error(\"unknown command \" + cmd);\n            }\n        } catch (const runtime_error& e) {\n            cout << \"ERROR: \" << e.what() << \"\\n\";\n        }\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

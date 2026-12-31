@@ -1,0 +1,64 @@
+{
+  "id": "cpp-constructors",
+  "hook": "When you create a new game character, it should spawn with full health - not garbage values. Constructors make sure every object is born ready, and destructors clean up when it dies.",
+  "lesson": [
+    {
+      "heading": "A constructor is the birth ceremony",
+      "text": "A constructor is a special function with the class's name and no return type. It runs automatically the moment an object is created. With no arguments it's the default constructor; with arguments, it's parameterized. It guarantees your object never starts in a half-baked state.",
+      "code": "#include <iostream>\nusing namespace std;\n\nclass Hero {\npublic:\n    int hp;\n    Hero() { hp = 100; }\n    Hero(int h) { hp = h; }\n};\n\nint main() {\n    Hero a, b(40);\n    cout << a.hp << \" \" << b.hp << \"\\n\";\n    return 0;\n}"
+    },
+    {
+      "heading": "Initializer lists",
+      "text": "Writing `hp = h;` inside the body assigns after the member already exists. The initializer list `: hp(h)` builds it with the right value from the start. It's faster, and mandatory for const members. Members are initialized in the order they're declared in the class, not the order in your list.",
+      "code": "class Hero {\n    string name;\n    int hp;\npublic:\n    Hero(string n, int h) : name(n), hp(h) {}\n};"
+    },
+    {
+      "heading": "Destructors and lifetime",
+      "text": "A destructor is `~ClassName()`, run automatically when the object dies - for a local variable, at the closing brace. Objects die in reverse order of creation (like stacking plates: last placed, first removed). Use it to release resources, close things, or just say goodbye while learning.",
+      "code": "#include <iostream>\nusing namespace std;\n\nclass Tracer {\n    int id;\npublic:\n    Tracer(int i) : id(i) { cout << \"born \" << id << \"\\n\"; }\n    ~Tracer() { cout << \"died \" << id << \"\\n\"; }\n};\n\nint main() {\n    Tracer a(1);\n    Tracer b(2);\n    return 0;\n}"
+    },
+    {
+      "heading": "Common mistake: the vexing parse",
+      "text": "To make an object with the default constructor, write `Hero h;` - NOT `Hero h();`. The second form declares a function named h that returns a Hero! Also, once you write any constructor, the compiler stops generating the default one for you."
+    }
+  ],
+  "quiz": [
+    {"q": "What is the return type of a constructor?", "options": ["void", "The class type", "int", "It has no return type"], "answer": 3, "why": "Constructors have no return type at all - not even void. Writing void makes it an ordinary function that won't run on creation."},
+    {"q": "Class has only `Hero(int h)`. What does `Hero x;` do?", "options": ["Creates x with hp 0", "Calls Hero(int) with garbage", "Compile error: no default constructor", "Creates x with hp 100"], "answer": 2, "why": "Once you declare any constructor, C++ doesn't auto-create the no-argument one. People expect a free default, but you must write `Hero() {}` yourself."},
+    {"q": "Objects `A a; B b;` are in the same scope. Which destructor runs first at scope end?", "options": ["A's", "B's", "Whichever is bigger", "Unspecified"], "answer": 1, "why": "Destruction is the reverse of construction: b was created last so it's destroyed first. Assuming same order is the tempting but wrong answer."},
+    {"q": "Why prefer `Hero(int h) : hp(h) {}` over `Hero(int h) { hp = h; }`?", "options": ["It compiles faster", "It initializes directly and works for const/reference members", "It makes hp public", "There is no difference ever"], "answer": 1, "why": "The list initializes the member directly; the body version assigns after default-initialization, which is impossible for const members."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nclass T {\n    int id;\npublic:\n    T(int i) : id(i) { cout << \"+\" << id << \" \"; }\n    ~T() { cout << \"-\" << id << \" \"; }\n};\n\nint main() {\n    T a(1);\n    T b(2);\n    T c(3);\n    cout << \"| \";\n    return 0;\n}", "output": "+1 +2 +3 | -3 -2 -1", "why": "Constructed in order 1,2,3. At the closing brace of main, destructors run in reverse: 3,2,1."},
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nclass T {\npublic:\n    T() { cout << \"A\"; }\n    ~T() { cout << \"D\"; }\n};\n\nint main() {\n    cout << \"S\";\n    {\n        T t;\n        cout << \"M\";\n    }\n    cout << \"E\\n\";\n    return 0;\n}", "output": "SAMDE", "why": "t lives only inside the inner braces: constructor (A), body (M), then destructor (D) at the inner closing brace - before E prints."}
+  ],
+  "bug": {
+    "title": "The health bar that read zero",
+    "language": "cpp",
+    "symptom": "A hero created with Hero h(75) should print HP: 75 but prints HP: 100",
+    "code": "#include <iostream>\nusing namespace std;\n\nclass Hero {\n    int hp = 100;\npublic:\n    Hero() {}\n    Hero(int hp) { hp = hp; }\n    void show() { cout << \"HP: \" << hp << \"\\n\"; }\n};\n\nint main() {\n    Hero h(75);\n    h.show();\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\nusing namespace std;\n\nclass Hero {\n    int hp;\npublic:\n    Hero() : hp(100) {}\n    Hero(int h) : hp(h) {}\n    void show() { cout << \"HP: \" << hp << \"\\n\"; }\n};\n\nint main() {\n    Hero h(75);\n    h.show();\n    return 0;\n}",
+    "expected_output": "HP: 75",
+    "explanation": "Inside Hero(int hp), the parameter hp hides the member hp, so `hp = hp` just assigns the parameter to itself and the member keeps its default 100. Use a different parameter name with an initializer list: hp(h)."
+  },
+  "exercises": [
+    {
+      "id": "cpp-constructors-1",
+      "title": "Spawn and despawn",
+      "language": "cpp",
+      "prompt": "Write class `Enemy` with a constructor taking a name that prints `Spawned <name>` and a destructor that prints `Despawned <name>`. In main, read two names and create the first enemy, then the second, then print `Battle!`. Output must be exactly 5 lines in the order your constructors/destructors naturally produce.",
+      "starter": "#include <iostream>\n#include <string>\nusing namespace std;\n\nclass Enemy {\n    string name;\npublic:\n    // constructor (use an initializer list) and destructor\n};\n\nint main() {\n    string a, b;\n    cin >> a >> b;\n    // create Enemy objects for a then b, then print Battle!\n    return 0;\n}\n",
+      "hints": [
+        "Constructor: Enemy(string n) : name(n) { cout << ... }. Destructor is ~Enemy().",
+        "Create `Enemy e1(a); Enemy e2(b);` as local variables, then print Battle! before main ends.",
+        "Destructors run in reverse order automatically at the end of main, so e2 despawns first."
+      ],
+      "tests": [
+        {"name": "two", "input": "Orc Troll\n", "expected": "Spawned Orc\nSpawned Troll\nBattle!\nDespawned Troll\nDespawned Orc"},
+        {"name": "same", "input": "Bat Bat\n", "expected": "Spawned Bat\nSpawned Bat\nBattle!\nDespawned Bat\nDespawned Bat"},
+        {"name": "single letters", "input": "X Y\n", "expected": "Spawned X\nSpawned Y\nBattle!\nDespawned Y\nDespawned X"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\nusing namespace std;\n\nclass Enemy {\n    string name;\npublic:\n    Enemy(string n) : name(n) { cout << \"Spawned \" << name << \"\\n\"; }\n    ~Enemy() { cout << \"Despawned \" << name << \"\\n\"; }\n};\n\nint main() {\n    string a, b;\n    cin >> a >> b;\n    Enemy e1(a);\n    Enemy e2(b);\n    cout << \"Battle!\\n\";\n    return 0;\n}\n"
+    }
+  ]
+}

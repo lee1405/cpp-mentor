@@ -1,0 +1,104 @@
+{
+  "id": "stl-algorithms",
+  "hook": "Sorting a leaderboard or finding the top scorer used to mean writing bubble sort by hand. In C++ it's one line, and in placement rounds that one line saves you ten minutes.",
+  "lesson": [
+    {
+      "heading": "Ready-made tools in <algorithm>",
+      "text": "Think of `<algorithm>` as a toolbox next to your container. Each tool works on a range: `v.begin()` (first item) up to `v.end()` (one past the last). `sort(v.begin(), v.end())` sorts ascending. `*max_element(...)` and `*min_element(...)` give the biggest and smallest values.",
+      "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    vector<int> v = {40, 15, 99, 23};\n    sort(v.begin(), v.end());\n    cout << v[0] << \" \" << v.back() << \" \" << *max_element(v.begin(), v.end()) << \"\\n\";\n}"
+    },
+    {
+      "heading": "Descending order and range-for",
+      "text": "To sort biggest-first, pass a third argument: `greater<int>()` (from `<functional>`). To visit every item, a range-based for loop reads like English: `for (int x : v)`. Use `for (auto& x : v)` when you need to modify the items.",
+      "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\n#include <functional>\nusing namespace std;\n\nint main() {\n    vector<int> v = {5, 2, 9, 1};\n    sort(v.begin(), v.end(), greater<int>());\n    for (int x : v) cout << x << \" \";\n    cout << \"\\n\";\n}"
+    },
+    {
+      "heading": "find returns an iterator, not an index",
+      "text": "`find(v.begin(), v.end(), x)` returns a bookmark to the first match, or `v.end()` if there is none. Subtract `v.begin()` to turn it into an index. Always compare against `v.end()` before using the result. Also: `accumulate` (in `<numeric>`) sums a range, and its start value decides the type.",
+      "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    vector<int> v = {4, 8, 15};\n    auto it = find(v.begin(), v.end(), 8);\n    if (it != v.end()) cout << \"index \" << it - v.begin() << \"\\n\";\n    else cout << \"missing\\n\";\n}"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What does `find(v.begin(), v.end(), 99)` return if 99 is not in v?",
+      "options": ["-1", "0", "v.end()", "An error is thrown"],
+      "answer": 2,
+      "why": "find returns an iterator, and 'not found' is signalled by v.end(). Returning -1 is how people often write their own search, not how the STL does it."
+    },
+    {
+      "q": "How do you sort a vector from largest to smallest?",
+      "options": ["sort(v.begin(), v.end())", "sort(v.end(), v.begin())", "sort(v.begin(), v.end(), greater<int>())", "reverse_sort(v)"],
+      "answer": 2,
+      "why": "The third argument changes the comparison. Swapping begin and end is invalid, and plain sort goes ascending."
+    },
+    {
+      "q": "Which header gives you sort, find and max_element?",
+      "options": ["<vector>", "<algorithm>", "<utility>", "<iostream>"],
+      "answer": 1,
+      "why": "They live in <algorithm>. <vector> only provides the container, so sort would not be found on its own (it might compile by accident on some systems; don't rely on that)."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\n#include <numeric>\nusing namespace std;\n\nint main() {\n    vector<double> d = {0.5, 0.5, 0.5};\n    cout << accumulate(d.begin(), d.end(), 0) << \" \" << accumulate(d.begin(), d.end(), 0.0) << endl;\n}",
+      "output": "0 1.5",
+      "why": "The initial value 0 is an int, so the running sum is an int and drops each .5. With 0.0 the sum is a double."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\n#include <functional>\nusing namespace std;\n\nint main() {\n    vector<int> v = {5, 2, 9, 1};\n    sort(v.begin(), v.end(), greater<int>());\n    auto it = find(v.begin(), v.end(), 2);\n    cout << v[0] << \" \" << it - v.begin() << \" \" << (find(v.begin(), v.end(), 7) == v.end()) << endl;\n}",
+      "output": "9 2 1",
+      "why": "Sorted descending: 9 5 2 1, so 2 sits at index 2. 7 is absent, so find returns end() and the comparison is 1."
+    }
+  ],
+  "bug": {
+    "title": "Top 3 that shows the bottom 3",
+    "language": "cpp",
+    "symptom": "The top 3 scores should be 95 91 88, but the program prints 60 72 88.",
+    "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    vector<int> scores = {72, 95, 60, 88, 91};\n    sort(scores.begin(), scores.end());\n    for (int i = 0; i < 3; i++) cout << scores[i] << \" \";\n    cout << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\n#include <algorithm>\n#include <functional>\nusing namespace std;\n\nint main() {\n    vector<int> scores = {72, 95, 60, 88, 91};\n    sort(scores.begin(), scores.end(), greater<int>());\n    for (int i = 0; i < 3; i++) cout << scores[i] << \" \";\n    cout << endl;\n}",
+    "expected_output": "95 91 88",
+    "explanation": "sort defaults to ascending, so the first three are the smallest. Pass `greater<int>()` to sort descending."
+  },
+  "exercises": [
+    {
+      "id": "stl-algorithms-1",
+      "title": "Merit list",
+      "language": "cpp",
+      "prompt": "Read n, then n marks. Print the marks sorted from highest to lowest on the first line, separated by single spaces. On the second line print `Max=X Min=Y`. Example: `4` then `50 90 70 90` prints `90 90 70 50` and `Max=90 Min=50`.",
+      "starter": "#include <iostream>\n#include <vector>\n#include <algorithm>\n#include <functional>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    // read marks, sort descending, print the list, then Max=X Min=Y\n    return 0;\n}\n",
+      "hints": [
+        "Put the marks into a vector first. sort works on a range: v.begin() to v.end().",
+        "Add a third argument, greater<int>(), to get descending order.",
+        "After sorting descending, v.front() is the max and v.back() is the min. Print spaces between items, not after the last."
+      ],
+      "tests": [
+        {"name": "with duplicates", "input": "4\n50 90 70 90\n", "expected": "90 90 70 50\nMax=90 Min=50"},
+        {"name": "one student", "input": "1\n33\n", "expected": "33\nMax=33 Min=33"},
+        {"name": "already ascending", "input": "3\n1 2 3\n", "expected": "3 2 1\nMax=3 Min=1"},
+        {"name": "negative", "input": "3\n-5 0 -10\n", "expected": "0 -5 -10\nMax=0 Min=-10"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\n#include <algorithm>\n#include <functional>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> v(n);\n    for (int& x : v) cin >> x;\n    sort(v.begin(), v.end(), greater<int>());\n    for (int i = 0; i < n; i++) {\n        if (i) cout << \" \";\n        cout << v[i];\n    }\n    cout << \"\\n\";\n    cout << \"Max=\" << v.front() << \" Min=\" << v.back() << \"\\n\";\n    return 0;\n}\n"
+    },
+    {
+      "id": "stl-algorithms-2",
+      "title": "Search the roll list",
+      "language": "cpp",
+      "prompt": "Read n, then n integers, then a target value. Print `Found at index I` (0-based, first occurrence) or `Not found`. Use `find` from <algorithm>. Example: `5`, `4 8 15 16 8`, `8` prints `Found at index 1`.",
+      "starter": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    // read n numbers and then the target, use find, print the result\n    return 0;\n}\n",
+      "hints": [
+        "Read the n numbers into a vector, then read the target with another cin >> target.",
+        "`auto it = find(v.begin(), v.end(), target);` gives an iterator.",
+        "If `it == v.end()` print `Not found`, else print `Found at index ` followed by `it - v.begin()`."
+      ],
+      "tests": [
+        {"name": "first of duplicates", "input": "5\n4 8 15 16 8\n8\n", "expected": "Found at index 1"},
+        {"name": "missing", "input": "3\n1 2 3\n9\n", "expected": "Not found"},
+        {"name": "last position", "input": "3\n5 6 7\n7\n", "expected": "Found at index 2"},
+        {"name": "single", "input": "1\n0\n0\n", "expected": "Found at index 0"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> v(n);\n    for (int& x : v) cin >> x;\n    int target;\n    cin >> target;\n    auto it = find(v.begin(), v.end(), target);\n    if (it == v.end()) cout << \"Not found\" << endl;\n    else cout << \"Found at index \" << it - v.begin() << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

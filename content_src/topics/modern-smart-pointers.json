@@ -1,0 +1,89 @@
+{
+  "id": "modern-smart-pointers",
+  "hook": "Think of a game that slowly eats your phone's RAM until it lags and dies: that's a memory leak. Smart pointers are how modern C++ makes sure every bit of memory is given back, automatically.",
+  "lesson": [
+    {
+      "heading": "Why raw new/delete is dangerous",
+      "text": "With `new` you must remember exactly one `delete`. Forget it and memory leaks. Delete twice and the program is broken. Return early or throw an exception between new and delete and the cleanup is skipped. Humans forget; so C++ lets an object do the remembering for us.",
+      "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int* p = new int(5);\n    cout << *p << \"\\n\";\n    delete p;\n}"
+    },
+    {
+      "heading": "unique_ptr: exactly one owner",
+      "text": "A `unique_ptr` is like the only key to a locker: one owner at a time, and when that owner goes away, the locker is freed automatically. Create it with `make_unique<T>(args)`. You can't copy it (two owners would be confusing), but you can hand over ownership with `std::move`.",
+      "code": "#include <iostream>\n#include <memory>\nusing namespace std;\n\nint main() {\n    unique_ptr<int> a = make_unique<int>(42);\n    unique_ptr<int> b = move(a);\n    cout << *b << \" \" << (a == nullptr) << \"\\n\";\n}"
+    },
+    {
+      "heading": "shared_ptr: many owners, counted",
+      "text": "Sometimes several parts of a program need the same object, like a group photo everyone can see. `shared_ptr` keeps a counter of owners; copying increases it, and when the last owner disappears the object is freed. Make one with `make_shared<T>(args)` and check `use_count()`.",
+      "code": "#include <iostream>\n#include <memory>\nusing namespace std;\n\nint main() {\n    auto a = make_shared<int>(7);\n    auto b = a;\n    cout << a.use_count() << \"\\n\";\n}"
+    },
+    {
+      "heading": "Which one, and the common mistake",
+      "text": "Default to `unique_ptr`; reach for `shared_ptr` only when ownership truly is shared. And prefer `make_unique`/`make_shared` to writing `new` yourself. The common mistake is trying to copy a `unique_ptr`: the compiler stops you, and the fix is `std::move` (transfer) or passing a reference to the pointee."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the main danger of raw `new`/`delete`?",
+      "options": ["new is slower than malloc", "Forgetting or duplicating delete causes leaks or crashes", "They only work with int", "delete changes the pointer's type"],
+      "answer": 1,
+      "why": "The programmer must pair every new with exactly one delete on every code path. Speed is not the issue."
+    },
+    {
+      "q": "`unique_ptr<int> a = make_unique<int>(1); unique_ptr<int> b = a;` - what happens?",
+      "options": ["Both own the int", "b gets a copy of the int", "Compile error: unique_ptr can't be copied", "a becomes null silently"],
+      "answer": 2,
+      "why": "Copying would create two owners, so it's forbidden. Moving (`move(a)`) is the explicit way to transfer. It never silently steals ownership."
+    },
+    {
+      "q": "Three `shared_ptr`s point to the same object and one goes out of scope. What happens to the object?",
+      "options": ["It is destroyed", "It stays alive, two owners remain", "It's copied", "Memory leaks"],
+      "answer": 1,
+      "why": "The object dies only when the owner count reaches zero. Here it goes from 3 to 2."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <memory>\nusing namespace std;\n\nint main() {\n    unique_ptr<int> p = make_unique<int>(5);\n    unique_ptr<int> q = move(p);\n    cout << (p == nullptr) << \" \" << *q << endl;\n}",
+      "output": "1 5",
+      "why": "Moving transfers ownership: q now owns the int and p is empty (null)."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <memory>\nusing namespace std;\n\nint main() {\n    auto a = make_shared<int>(7);\n    {\n        auto b = a;\n        cout << a.use_count() << \" \";\n    }\n    cout << a.use_count() << endl;\n}",
+      "output": "2 1",
+      "why": "Inside the block there are two owners. When b goes out of scope the count drops back to 1."
+    }
+  ],
+  "bug": {
+    "title": "Two owners for one locker",
+    "language": "cpp",
+    "symptom": "The compiler refuses with 'use of deleted function' when trying to give the score to a second pointer.",
+    "compile_error": true,
+    "code": "#include <iostream>\n#include <memory>\nusing namespace std;\n\nint main() {\n    unique_ptr<int> a = make_unique<int>(42);\n    unique_ptr<int> b = a;\n    cout << *b << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <memory>\nusing namespace std;\n\nint main() {\n    unique_ptr<int> a = make_unique<int>(42);\n    unique_ptr<int> b = move(a);\n    cout << *b << endl;\n}",
+    "expected_output": "42",
+    "explanation": "unique_ptr means a single owner, so copying is deleted. Use `std::move(a)` to hand over ownership (a becomes null), or use shared_ptr if you truly need two owners."
+  },
+  "exercises": [
+    {
+      "id": "modern-smart-pointers-1",
+      "title": "Shopping cart with unique_ptr",
+      "language": "cpp",
+      "prompt": "Read n, then n lines `name price`. Store each item as a `unique_ptr<Item>` in a vector (use make_unique). Print `Total: T` and then `Priciest: NAME` (the first one with the maximum price). Example: `3` with `pen 10`, `book 250`, `bag 250` prints `Total: 510` and `Priciest: book` on separate lines. n is at least 1.",
+      "starter": "#include <iostream>\n#include <memory>\n#include <string>\n#include <vector>\nusing namespace std;\n\nstruct Item {\n    string name;\n    int price;\n};\n\nint main() {\n    int n;\n    cin >> n;\n    vector<unique_ptr<Item>> cart;\n    // read each item, create it with make_unique<Item>(), push_back(move(ptr))\n    // print Total: T and Priciest: NAME\n    return 0;\n}\n",
+      "hints": [
+        "Create each item with `auto it = make_unique<Item>();` then fill `it->name` and `it->price` from cin.",
+        "A unique_ptr can't be copied, so store it with `cart.push_back(move(it));`.",
+        "Loop over `cart` with `for (auto& p : cart)` (reference, so no copy!), summing `p->price` and tracking the first maximum with a strict `>` comparison."
+      ],
+      "tests": [
+        {"name": "tie goes to first", "input": "3\npen 10\nbook 250\nbag 250\n", "expected": "Total: 510\nPriciest: book"},
+        {"name": "single", "input": "1\nmug 99\n", "expected": "Total: 99\nPriciest: mug"},
+        {"name": "last is max", "input": "2\na 1\nb 2\n", "expected": "Total: 3\nPriciest: b"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <memory>\n#include <string>\n#include <vector>\nusing namespace std;\n\nstruct Item {\n    string name;\n    int price;\n};\n\nint main() {\n    int n;\n    cin >> n;\n    vector<unique_ptr<Item>> cart;\n    for (int i = 0; i < n; i++) {\n        auto it = make_unique<Item>();\n        cin >> it->name >> it->price;\n        cart.push_back(move(it));\n    }\n    int total = 0;\n    Item* best = cart[0].get();\n    for (auto& p : cart) {\n        total += p->price;\n        if (p->price > best->price) best = p.get();\n    }\n    cout << \"Total: \" << total << \"\\n\";\n    cout << \"Priciest: \" << best->name << \"\\n\";\n    return 0;\n}\n"
+    }
+  ]
+}

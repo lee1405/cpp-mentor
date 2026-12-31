@@ -1,0 +1,84 @@
+{
+  "id": "dsa-bst",
+  "hook": "Guessing a number between 1 and 100 in seven tries? You were secretly walking down a binary search tree. BSTs power sorted lookups, and 'validate a BST' is a favourite interview curveball.",
+  "lesson": [
+    {
+      "heading": "The one rule",
+      "text": "A binary search tree is a binary tree with one rule at EVERY node: everything in the left subtree is smaller, everything in the right subtree is larger. Like a dictionary: open in the middle, then go left or right and ignore half the book each time. (We treat duplicates as not allowed.)",
+      "code": "struct Node {\n    int v;\n    Node* left = nullptr;\n    Node* right = nullptr;\n    Node(int x) : v(x) {}\n};"
+    },
+    {
+      "heading": "Insert and search follow the same path",
+      "text": "To search for x: if x equals the node, found; if smaller go left; if larger go right; hitting nullptr means absent. Insert follows the same path and drops the new node where nullptr was found. Returning the (possibly new) subtree root keeps the code tiny.",
+      "code": "Node* insert(Node* n, int x) {\n    if (!n) return new Node(x);\n    if (x < n->v) n->left = insert(n->left, x);\n    else if (x > n->v) n->right = insert(n->right, x);\n    return n;               // equal: ignore duplicate\n}\nbool search(Node* n, int x) {\n    if (!n) return false;\n    if (x == n->v) return true;\n    return x < n->v ? search(n->left, x) : search(n->right, x);\n}"
+    },
+    {
+      "heading": "Inorder = sorted, for free",
+      "text": "Inorder visits left, node, right. Since everything on the left is smaller and everything on the right is larger, the output is in ascending order. This is also the best way to test whether a tree is a BST. Common mistake: only comparing a node with its immediate children - the rule applies to the WHOLE subtree.",
+      "code": "void inorder(Node* n) {\n    if (!n) return;\n    inorder(n->left);\n    cout << n->v << ' ';\n    inorder(n->right);\n}"
+    },
+    {
+      "heading": "How fast?",
+      "text": "Search and insert cost O(h) where h is the height. For a balanced tree h is about log n, great: a million keys take ~20 steps. But inserting already-sorted data (1, 2, 3, ...) builds a chain with h = n, so O(n). Self-balancing trees (AVL, red-black - used inside `std::map`) guarantee O(log n)."
+    }
+  ],
+  "quiz": [
+    {"q": "Where does 6 go in a BST that has root 5 and 8 as the root's right child?", "options": ["Left child of 5", "Left child of 8", "Right child of 8", "Right child of 5, replacing 8"], "answer": 1, "why": "6 > 5 so go right to 8; 6 < 8 so go left of 8. The tempting 'left of 5' is wrong: 6 is bigger than 5, so it must stay in 5's right subtree."},
+    {"q": "Which traversal of a BST prints keys in sorted order?", "options": ["Preorder", "Inorder", "Postorder", "Level order"], "answer": 1, "why": "Inorder = left (smaller), node, right (larger). Preorder starts with the root, which is generally not the smallest."},
+    {"q": "You insert 1, 2, 3, 4, 5 in that order into an empty BST. What do you get?", "options": ["A perfectly balanced tree", "A right-leaning chain with O(n) search", "A left-leaning chain", "A compile error"], "answer": 1, "why": "Each new key is larger than everything so far, so it always goes right. Height becomes n. A BST is only fast if it stays balanced."},
+    {"q": "Tree: 5 with left child 1 and right child 4, and 4 has left child 3. Is it a valid BST?", "options": ["Yes, each node looks fine against its parent", "No, 4 is in the right subtree but less than 5", "Yes, because inorder has 5 first", "No, because 1 is a leaf"], "answer": 1, "why": "4 < 5 yet it sits in 5's right subtree, which breaks the rule. Checking only parent-child pairs misses this; the rule covers entire subtrees."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\nstruct Node { int v; Node *l = nullptr, *r = nullptr; Node(int x) : v(x) {} };\nNode* ins(Node* n, int x) {\n    if (!n) return new Node(x);\n    if (x < n->v) n->l = ins(n->l, x);\n    else if (x > n->v) n->r = ins(n->r, x);\n    return n;\n}\nvoid in(Node* n) { if (!n) return; in(n->l); cout << n->v << ' '; in(n->r); }\nint main() {\n    Node* root = nullptr;\n    for (int x : {5, 2, 5, 9, 2, 7}) root = ins(root, x);\n    in(root); cout << endl;\n}", "output": "2 5 7 9", "why": "Duplicates (second 5 and second 2) are ignored. The remaining keys 5, 2, 9, 7 form a BST and inorder prints them sorted: 2 5 7 9."},
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\nstruct Node { int v; Node *l, *r; };\nint main() {\n    Node n20{20, nullptr, nullptr}, n40{40, nullptr, nullptr}, n60{60, nullptr, nullptr}, n80{80, nullptr, nullptr};\n    Node n30{30, &n20, &n40}, n70{70, &n60, &n80}, root{50, &n30, &n70};\n    Node* p = &root;\n    while (p) {\n        cout << p->v << ' ';\n        if (p->v == 60) break;\n        p = 60 < p->v ? p->l : p->r;\n    }\n    cout << endl;\n}", "output": "50 70 60", "why": "Searching for 60: 60 > 50 go right to 70; 60 < 70 go left to 60; found. Only 3 nodes visited out of 7."}
+  ],
+  "bug": {
+    "title": "The upside-down tree",
+    "language": "cpp",
+    "symptom": "After inserting 5, 3, 8, 1 an inorder print should give the sorted list 1 3 5 8, but it comes out backwards.",
+    "code": "#include <iostream>\nusing namespace std;\nstruct Node { int v; Node *l = nullptr, *r = nullptr; Node(int x) : v(x) {} };\n\nNode* insert(Node* n, int x) {\n    if (!n) return new Node(x);\n    if (x < n->v) n->r = insert(n->r, x);\n    else if (x > n->v) n->l = insert(n->l, x);\n    return n;\n}\nvoid inorder(Node* n) {\n    if (!n) return;\n    inorder(n->l); cout << n->v << ' '; inorder(n->r);\n}\n\nint main() {\n    Node* root = nullptr;\n    for (int x : {5, 3, 8, 1}) root = insert(root, x);\n    inorder(root);\n    cout << endl;\n}",
+    "fixed_code": "#include <iostream>\nusing namespace std;\nstruct Node { int v; Node *l = nullptr, *r = nullptr; Node(int x) : v(x) {} };\n\nNode* insert(Node* n, int x) {\n    if (!n) return new Node(x);\n    if (x < n->v) n->l = insert(n->l, x);\n    else if (x > n->v) n->r = insert(n->r, x);\n    return n;\n}\nvoid inorder(Node* n) {\n    if (!n) return;\n    inorder(n->l); cout << n->v << ' '; inorder(n->r);\n}\n\nint main() {\n    Node* root = nullptr;\n    for (int x : {5, 3, 8, 1}) root = insert(root, x);\n    inorder(root);\n    cout << endl;\n}",
+    "expected_output": "1 3 5 8",
+    "explanation": "The smaller-goes-right / larger-goes-left directions were swapped, so the tree is a mirror image and violates the BST property. Smaller keys go LEFT (x < n->v -> n->l), larger keys go RIGHT."
+  },
+  "exercises": [
+    {
+      "id": "dsa-bst-1",
+      "title": "Build a BST, print preorder",
+      "language": "cpp",
+      "prompt": "Input: `n`, then `n` integers. Insert them one by one into an initially empty BST (ignore a value that is already present). Print the preorder traversal on one line, values separated by single spaces. Example: `5` / `5 3 8 1 4` prints `5 3 1 4 8`.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nstruct Node {\n    int v;\n    Node *l = nullptr, *r = nullptr;\n    Node(int x) : v(x) {}\n};\n\nint main() {\n    int n;\n    cin >> n;\n    // insert each value into the BST, then print preorder\n    return 0;\n}\n",
+      "hints": [
+        "Write a recursive `Node* insert(Node* root, int x)` that returns the root of the updated subtree.",
+        "If root is nullptr create a new Node. Otherwise go left if x < root->v, right if x > root->v, and do nothing when equal.",
+        "Print with a recursive preorder into a vector<int>, then print the vector with spaces."
+      ],
+      "tests": [
+        {"name": "sample", "input": "5\n5 3 8 1 4\n", "expected": "5 3 1 4 8"},
+        {"name": "sorted input", "input": "3\n1 2 3\n", "expected": "1 2 3"},
+        {"name": "duplicates", "input": "3\n2 2 2\n", "expected": "2"},
+        {"name": "negatives", "input": "4\n0 -5 5 -10\n", "expected": "0 -5 -10 5"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nstruct Node {\n    int v;\n    Node *l = nullptr, *r = nullptr;\n    Node(int x) : v(x) {}\n};\n\nNode* ins(Node* n, int x) {\n    if (!n) return new Node(x);\n    if (x < n->v) n->l = ins(n->l, x);\n    else if (x > n->v) n->r = ins(n->r, x);\n    return n;\n}\n\nvoid pre(Node* n, vector<int>& o) {\n    if (!n) return;\n    o.push_back(n->v);\n    pre(n->l, o);\n    pre(n->r, o);\n}\n\nint main() {\n    int n;\n    cin >> n;\n    Node* root = nullptr;\n    for (int i = 0; i < n; i++) { int x; cin >> x; root = ins(root, x); }\n    vector<int> o;\n    pre(root, o);\n    for (size_t i = 0; i < o.size(); i++) cout << o[i] << (i + 1 < o.size() ? \" \" : \"\\n\");\n    return 0;\n}\n"
+    },
+    {
+      "id": "dsa-bst-2",
+      "title": "Validate BST",
+      "language": "cpp",
+      "prompt": "Input: `n`, then n lines `v l r` (node i on line i; `l`/`r` are child indices or -1; node 0 is the root). Print `VALID` if the tree is a binary search tree (every node strictly greater than everything in its left subtree and strictly smaller than everything in its right subtree) otherwise `INVALID`. Example: root 5 with left 1 and right 4 prints `INVALID`.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint n;\nvector<long long> val;\nvector<int> L, R;\n\nint main() {\n    cin >> n;\n    val.resize(n); L.resize(n); R.resize(n);\n    for (int i = 0; i < n; i++) cin >> val[i] >> L[i] >> R[i];\n    // check validity, print VALID or INVALID\n    return 0;\n}\n",
+      "hints": [
+        "Comparing a node only with its children is not enough. Each node must lie inside an allowed range.",
+        "Pass down (lo, hi): the left child must be in (lo, val[u]) and the right child in (val[u], hi). Start with a huge range.",
+        "bool ok(int u, long long lo, long long hi){ if(u<0) return true; if(val[u]<=lo || val[u]>=hi) return false; return ok(L[u],lo,val[u]) && ok(R[u],val[u],hi);} Start with lo=-4e18, hi=4e18."
+      ],
+      "tests": [
+        {"name": "valid small", "input": "3\n2 1 2\n1 -1 -1\n3 -1 -1\n", "expected": "VALID"},
+        {"name": "deep violation", "input": "5\n5 1 2\n1 -1 -1\n4 3 4\n3 -1 -1\n6 -1 -1\n", "expected": "INVALID"},
+        {"name": "single node", "input": "1\n7 -1 -1\n", "expected": "VALID"},
+        {"name": "duplicate is invalid", "input": "2\n2 1 -1\n2 -1 -1\n", "expected": "INVALID"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint n;\nvector<long long> val;\nvector<int> L, R;\n\nbool ok(int u, long long lo, long long hi) {\n    if (u < 0) return true;\n    if (val[u] <= lo || val[u] >= hi) return false;\n    return ok(L[u], lo, val[u]) && ok(R[u], val[u], hi);\n}\n\nint main() {\n    cin >> n;\n    val.resize(n); L.resize(n); R.resize(n);\n    for (int i = 0; i < n; i++) cin >> val[i] >> L[i] >> R[i];\n    cout << (ok(0, -4000000000000000000LL, 4000000000000000000LL) ? \"VALID\" : \"INVALID\") << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

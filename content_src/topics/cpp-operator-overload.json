@@ -1,0 +1,66 @@
+{
+  "id": "cpp-operator-overload",
+  "hook": "In cricket you just write `team1 + team2` in your head to add scores. Wouldn't it be neat if your own Score or Money type worked with `+` and `==` too? That's operator overloading.",
+  "lesson": [
+    {
+      "heading": "Operators are just functions with nice clothes",
+      "text": "`a + b` is really a call to a function named `operator+`. You can define it for your own class, so `Money + Money` makes sense. You're not inventing new operators, just teaching existing ones what to do with your type.",
+      "code": "#include <iostream>\nusing namespace std;\n\nclass Money {\npublic:\n    int rs;\n    Money(int r = 0) : rs(r) {}\n    Money operator+(const Money& o) const { return Money(rs + o.rs); }\n    bool operator==(const Money& o) const { return rs == o.rs; }\n};\n\nint main() {\n    Money a(50), b(70);\n    Money c = a + b;\n    cout << c.rs << \" \" << (c == Money(120)) << \"\\n\";\n    return 0;\n}"
+    },
+    {
+      "heading": "Printing with <<",
+      "text": "`cout << m` has the stream on the LEFT, so the operator can't be a member of Money (members need the object on the left). Write it as a free function taking `ostream&` and returning it, so chaining `cout << a << b` works.",
+      "code": "ostream& operator<<(ostream& os, const Money& m) {\n    os << \"Rs \" << m.rs;\n    return os;\n}"
+    },
+    {
+      "heading": "friend: a trusted guest",
+      "text": "If the data is private, the free `operator<<` can't read it. Declare the function a `friend` inside the class and it's granted access - like giving a trusted friend your house key. Friendship is granted by the class, never taken. Use it sparingly.",
+      "code": "#include <iostream>\nusing namespace std;\n\nclass Money {\n    int rs;\npublic:\n    Money(int r) : rs(r) {}\n    friend ostream& operator<<(ostream& os, const Money& m) {\n        return os << \"Rs \" << m.rs;\n    }\n};\n\nint main() {\n    cout << Money(250) << \"\\n\";\n    return 0;\n}"
+    },
+    {
+      "heading": "When it makes sense",
+      "text": "Overload an operator only when its meaning is obvious: adding two Money, comparing two Points. Don't make `+` print something or `*` delete a file - surprising code is bad code. Mistake to avoid: `if (a = b)` assigns; compare with `==`."
+    }
+  ],
+  "quiz": [
+    {"q": "What does `a + b` become when a and b are objects with an overloaded +?", "options": ["Compile error always", "a.operator+(b)", "operator+ is called only if both are ints", "a and b are converted to int"], "answer": 1, "why": "The compiler rewrites it as a.operator+(b) (or operator+(a, b) for a free function). Built-in behavior only applies to built-in types."},
+    {"q": "Why must `operator<<` for `cout << obj` usually be a non-member function?", "options": ["Members can't return values", "The left operand is cout, not your object", "It must be private", "Because << is reserved"], "answer": 1, "why": "A member operator is called on the object to its LEFT. In `cout << obj`, the left side is the stream, which you can't modify, so it must be a free function."},
+    {"q": "What does `friend` do for a function?", "options": ["Makes it a member of the class", "Lets it access the class's private members", "Makes it run faster", "Lets the class inherit from it"], "answer": 1, "why": "A friend is NOT a member (no this pointer), but it's allowed to see private data. Thinking it becomes a member is the usual mix-up."},
+    {"q": "Which overload is a bad idea?", "options": ["Money + Money = sum", "Point == Point compares coordinates", "operator+ that deletes a record", "Fraction * Fraction"], "answer": 2, "why": "Operators should do what readers expect. + that deletes things is surprising and dangerous."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nstruct V {\n    int x, y;\n    V operator+(const V& o) const { return {x + o.x, y + o.y}; }\n};\n\nint main() {\n    V a{1, 2}, b{3, 4}, c{10, 20};\n    V r = a + b + c;\n    cout << r.x << \" \" << r.y << \"\\n\";\n    return 0;\n}", "output": "14 26", "why": "a + b + c is (a + b) + c: (4,6) + (10,20) = (14,26). Because operator+ returns a V, the result can be added again."},
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nstruct Score {\n    int runs;\n    bool operator==(const Score& o) const { return runs % 10 == o.runs % 10; }\n};\n\nint main() {\n    Score a{45}, b{75}, c{46};\n    cout << (a == b) << (a == c) << (b == c) << \"\\n\";\n    return 0;\n}", "output": "100", "why": "This == compares only the last digit (a custom rule you defined!). 45 and 75 both end in 5 -> 1. 45 vs 46 -> 0. 75 vs 46 -> 0. Overloads do whatever you code - which is why they must be sensible."}
+  ],
+  "bug": {
+    "title": "cout can't print my object",
+    "language": "cpp",
+    "symptom": "Compile error: no match for 'operator<<' when printing a Point",
+    "compile_error": true,
+    "code": "#include <iostream>\nusing namespace std;\n\nclass Point {\npublic:\n    int x, y;\n    Point(int a, int b) : x(a), y(b) {}\n};\n\nint main() {\n    Point p(3, 4);\n    cout << p << \"\\n\";\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\nusing namespace std;\n\nclass Point {\npublic:\n    int x, y;\n    Point(int a, int b) : x(a), y(b) {}\n};\n\nostream& operator<<(ostream& os, const Point& p) {\n    return os << \"(\" << p.x << \", \" << p.y << \")\";\n}\n\nint main() {\n    Point p(3, 4);\n    cout << p << \"\\n\";\n    return 0;\n}",
+    "expected_output": "(3, 4)",
+    "explanation": "cout only knows how to print built-in types. Teach it about Point with a free operator<< taking ostream& and const Point&, returning the stream so chaining works."
+  },
+  "exercises": [
+    {
+      "id": "cpp-operator-overload-1",
+      "title": "Fraction-free Money class",
+      "language": "cpp",
+      "prompt": "Make a `Money` class holding rupees and paise (paise 0-99). Read two amounts, each as `rupees paise`. Overload `+` (carry paise over 99 into rupees) and `<<` (print as `Rs R.PP` with paise always two digits, e.g. `Rs 12.05`). Print the sum of the two amounts.",
+      "starter": "#include <iostream>\n#include <iomanip>\nusing namespace std;\n\nclass Money {\n    int rs, ps;\npublic:\n    Money(int r, int p) : rs(r), ps(p) {}\n    // operator+ (member) and operator<< (friend)\n};\n\nint main() {\n    int r1, p1, r2, p2;\n    cin >> r1 >> p1 >> r2 >> p2;\n    Money a(r1, p1), b(r2, p2);\n    cout << a + b << \"\\n\";\n    return 0;\n}\n",
+      "hints": [
+        "Convert both to total paise (rs*100+ps), add, then split back with / 100 and % 100.",
+        "Money operator+(const Money& o) const { int t = rs*100+ps + o.rs*100+o.ps; return Money(t/100, t%100); }",
+        "friend ostream& operator<<(ostream& os, const Money& m) { return os << \"Rs \" << m.rs << \".\" << setfill('0') << setw(2) << m.ps; }"
+      ],
+      "tests": [
+        {"name": "carry", "input": "10 75 5 50\n", "expected": "Rs 16.25"},
+        {"name": "padding", "input": "12 0 0 5\n", "expected": "Rs 12.05"},
+        {"name": "zeros", "input": "0 0 0 0\n", "expected": "Rs 0.00"},
+        {"name": "exact hundred", "input": "0 99 0 1\n", "expected": "Rs 1.00"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <iomanip>\nusing namespace std;\n\nclass Money {\n    int rs, ps;\npublic:\n    Money(int r, int p) : rs(r), ps(p) {}\n    Money operator+(const Money& o) const {\n        int t = rs * 100 + ps + o.rs * 100 + o.ps;\n        return Money(t / 100, t % 100);\n    }\n    friend ostream& operator<<(ostream& os, const Money& m) {\n        os << \"Rs \" << m.rs << \".\" << setfill('0') << setw(2) << m.ps;\n        return os;\n    }\n};\n\nint main() {\n    int r1, p1, r2, p2;\n    cin >> r1 >> p1 >> r2 >> p2;\n    Money a(r1, p1), b(r2, p2);\n    cout << a + b << \"\\n\";\n    return 0;\n}\n"
+    }
+  ]
+}

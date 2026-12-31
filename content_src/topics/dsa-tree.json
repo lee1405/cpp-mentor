@@ -1,0 +1,84 @@
+{
+  "id": "dsa-tree",
+  "hook": "Your laptop's folders, the HTML of every website and the org chart of the company that will hire you are all trees. Tree questions make up a huge slice of placement rounds - and recursion makes them short.",
+  "lesson": [
+    {
+      "heading": "Vocabulary: a family tree, upside down",
+      "text": "A tree has a root (top node) and every node has children below it. A node with no children is a leaf. In a binary tree each node has at most two children: left and right. Depth of a node = edges from the root down to it (root depth 0). Height of a node = edges on the longest path down to a leaf (a leaf has height 0).",
+      "code": "struct Node {\n    int v;\n    Node* left;\n    Node* right;\n};"
+    },
+    {
+      "heading": "Three ways to walk a tree",
+      "text": "Recursion fits perfectly: a tree is a node plus two smaller trees. The only difference is WHEN you print the node. Preorder: node, left, right. Inorder: left, node, right. Postorder: left, right, node. A mnemonic: the name says where the root goes - pre = before, in = in the middle, post = after.",
+      "code": "void pre(Node* n)  { if (!n) return; cout << n->v << ' '; pre(n->left);  pre(n->right); }\nvoid in(Node* n)   { if (!n) return; in(n->left);  cout << n->v << ' '; in(n->right); }\nvoid post(Node* n) { if (!n) return; post(n->left); post(n->right); cout << n->v << ' '; }"
+    },
+    {
+      "heading": "Height in two lines",
+      "text": "The height of a tree is 1 + the taller of its two subtrees. The base case matters: an empty tree has height -1 if you count edges (or 0 if you count nodes - pick one and be consistent). Common mistake: forgetting the `nullptr` base case and crashing, or copy-pasting `height(left)` twice.",
+      "code": "int height(Node* n) {            // edges\n    if (!n) return -1;\n    return 1 + max(height(n->left), height(n->right));\n}"
+    },
+    {
+      "heading": "Cost",
+      "text": "Each traversal and the height computation visit every node exactly once: O(n) time. The recursion uses stack space proportional to the height: O(h), which is about log n for a balanced tree but up to n for a degenerate one (a tree that is just a long chain)."
+    }
+  ],
+  "quiz": [
+    {"q": "For a tree whose root is 1 with left child 2 and right child 3, what is the inorder traversal?", "options": ["1 2 3", "2 1 3", "2 3 1", "3 1 2"], "answer": 1, "why": "Inorder is left, node, right: 2 then 1 then 3. '1 2 3' is preorder and '2 3 1' is postorder."},
+    {"q": "What is the height (in edges) of a tree with a single node?", "options": ["1", "0", "-1", "2"], "answer": 1, "why": "Height counts edges on the longest downward path; a lone node has none, so 0. (The empty tree is -1; counting nodes would give 1.)"},
+    {"q": "Which traversal visits a node only AFTER both its children?", "options": ["Preorder", "Inorder", "Postorder", "Level order"], "answer": 2, "why": "Postorder = left, right, node. That is why it is used to delete a tree or compute heights bottom-up. Inorder visits the node between its children."},
+    {"q": "What is the time complexity of any of the three DFS-style traversals of n nodes?", "options": ["O(log n)", "O(n)", "O(n^2)", "O(height) only"], "answer": 1, "why": "Every node is visited exactly once, so O(n). Height only determines the extra recursion-stack space, not the time."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\nstruct Node { int v; Node *l, *r; };\nvoid pre(Node* n)  { if (!n) return; cout << n->v << ' '; pre(n->l); pre(n->r); }\nvoid in(Node* n)   { if (!n) return; in(n->l); cout << n->v << ' '; in(n->r); }\nvoid post(Node* n) { if (!n) return; post(n->l); post(n->r); cout << n->v << ' '; }\nint main() {\n    Node d{4, nullptr, nullptr}, c{3, nullptr, nullptr};\n    Node b{2, &d, nullptr}, a{1, &b, &c};\n    pre(&a); cout << endl; in(&a); cout << endl; post(&a); cout << endl;\n}", "output": "1 2 4 3 \n4 2 1 3 \n4 2 3 1", "why": "The tree is 1 with left child 2 (which has left child 4) and right child 3. Preorder: root first. Inorder: left subtree (4 2), root 1, right 3. Postorder: children before parents, root last."},
+    {"language": "cpp", "code": "#include <iostream>\n#include <algorithm>\nusing namespace std;\nstruct Node { int v; Node *l, *r; };\nint height(Node* n) { return n ? 1 + max(height(n->l), height(n->r)) : -1; }\nint main() {\n    Node n6{6, nullptr, nullptr}, n4{4, nullptr, nullptr}, n3{3, nullptr, nullptr};\n    Node n5{5, &n6, nullptr}, n2{2, &n4, &n5}, n1{1, &n2, &n3};\n    cout << height(&n1) << ' ' << height(&n2) << ' ' << height(&n3) << endl;\n}", "output": "3 2 0", "why": "The longest path is 1 -> 2 -> 5 -> 6 which has 3 edges. Node 2's longest is 2 -> 5 -> 6 = 2 edges. Node 3 is a leaf: 0."}
+  ],
+  "bug": {
+    "title": "The tree that only looks left",
+    "language": "cpp",
+    "symptom": "The tree below has 3 levels (1 -> 3 -> 4 on the right side) so height in nodes should be 3, but the program prints 2.",
+    "code": "#include <iostream>\n#include <algorithm>\nusing namespace std;\nstruct Node { int v; Node *left, *right; };\n\nint height(Node* n) {\n    if (!n) return 0;\n    return 1 + max(height(n->left), height(n->left));\n}\n\nint main() {\n    Node n4{4, nullptr, nullptr};\n    Node n3{3, nullptr, &n4};\n    Node n2{2, nullptr, nullptr};\n    Node n1{1, &n2, &n3};\n    cout << height(&n1) << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <algorithm>\nusing namespace std;\nstruct Node { int v; Node *left, *right; };\n\nint height(Node* n) {\n    if (!n) return 0;\n    return 1 + max(height(n->left), height(n->right));\n}\n\nint main() {\n    Node n4{4, nullptr, nullptr};\n    Node n3{3, nullptr, &n4};\n    Node n2{2, nullptr, nullptr};\n    Node n1{1, &n2, &n3};\n    cout << height(&n1) << endl;\n}",
+    "expected_output": "3",
+    "explanation": "A copy-paste slip: `height(n->left)` appears twice, so the right subtree is never measured. The longest path is on the right (1 -> 3 -> 4), so the answer was too small. Use left AND right."
+  },
+  "exercises": [
+    {
+      "id": "dsa-tree-1",
+      "title": "Three traversals",
+      "language": "cpp",
+      "prompt": "Input: `n`, then n lines `v l r` describing nodes 0..n-1 (node i is on line i): `v` is its value, `l` and `r` are the indices of its left/right child or -1 for none. Node 0 is the root. Print three lines: preorder, inorder, postorder values, each separated by single spaces. Example: for `4` / `1 1 2` / `2 3 -1` / `3 -1 -1` / `4 -1 -1` print `1 2 4 3`, `4 2 1 3`, `4 2 3 1`.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint n;\nvector<int> val, L, R;\n\nint main() {\n    cin >> n;\n    val.resize(n); L.resize(n); R.resize(n);\n    for (int i = 0; i < n; i++) cin >> val[i] >> L[i] >> R[i];\n    // write recursive traversals starting at node 0\n    return 0;\n}\n",
+      "hints": [
+        "Write a recursive function taking a node INDEX. The base case is index -1.",
+        "Collect values into a vector<int> instead of printing directly; it makes spacing easy.",
+        "void pre(int u, vector<int>& out){ if(u<0) return; out.push_back(val[u]); pre(L[u],out); pre(R[u],out);} Inorder puts push_back between the two calls, postorder after."
+      ],
+      "tests": [
+        {"name": "sample", "input": "4\n1 1 2\n2 3 -1\n3 -1 -1\n4 -1 -1\n", "expected": "1 2 4 3\n4 2 1 3\n4 2 3 1"},
+        {"name": "single node", "input": "1\n5 -1 -1\n", "expected": "5\n5\n5"},
+        {"name": "right chain", "input": "3\n1 -1 1\n2 -1 2\n3 -1 -1\n", "expected": "1 2 3\n1 2 3\n3 2 1"},
+        {"name": "full small", "input": "3\n2 1 2\n1 -1 -1\n3 -1 -1\n", "expected": "2 1 3\n1 2 3\n1 3 2"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint n;\nvector<int> val, L, R;\n\nvoid pre(int u, vector<int>& o) { if (u < 0) return; o.push_back(val[u]); pre(L[u], o); pre(R[u], o); }\nvoid in(int u, vector<int>& o) { if (u < 0) return; in(L[u], o); o.push_back(val[u]); in(R[u], o); }\nvoid post(int u, vector<int>& o) { if (u < 0) return; post(L[u], o); post(R[u], o); o.push_back(val[u]); }\n\nvoid show(const vector<int>& o) {\n    for (size_t i = 0; i < o.size(); i++) cout << o[i] << (i + 1 < o.size() ? \" \" : \"\\n\");\n}\n\nint main() {\n    cin >> n;\n    val.resize(n); L.resize(n); R.resize(n);\n    for (int i = 0; i < n; i++) cin >> val[i] >> L[i] >> R[i];\n    vector<int> a, b, c;\n    pre(0, a); in(0, b); post(0, c);\n    show(a); show(b); show(c);\n    return 0;\n}\n"
+    },
+    {
+      "id": "dsa-tree-2",
+      "title": "Level order",
+      "language": "cpp",
+      "prompt": "Same input format as the traversal problem (node 0 is the root). Print the tree level by level: one line per level, values left to right separated by single spaces. This is the classic 'Binary Tree Level Order Traversal'. Example: tree `1` with children `2`,`3` where `2` has child `4` prints `1`, `2 3`, `4` on three lines.",
+      "starter": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> val(n), L(n), R(n);\n    for (int i = 0; i < n; i++) cin >> val[i] >> L[i] >> R[i];\n    // BFS with a queue, one line per level\n    return 0;\n}\n",
+      "hints": [
+        "A queue gives you nodes in the order they were discovered. Start with node 0.",
+        "To separate levels, at the start of each round remember `int cnt = q.size();` and process exactly cnt nodes.",
+        "Inside: pop u, print val[u], push L[u] and R[u] if they are >= 0. Print a newline after the cnt nodes; separate values with spaces."
+      ],
+      "tests": [
+        {"name": "sample", "input": "4\n1 1 2\n2 3 -1\n3 -1 -1\n4 -1 -1\n", "expected": "1\n2 3\n4"},
+        {"name": "single node", "input": "1\n5 -1 -1\n", "expected": "5"},
+        {"name": "left chain", "input": "3\n1 1 -1\n2 2 -1\n3 -1 -1\n", "expected": "1\n2\n3"},
+        {"name": "perfect tree", "input": "7\n1 1 2\n2 3 4\n3 5 6\n4 -1 -1\n5 -1 -1\n6 -1 -1\n7 -1 -1\n", "expected": "1\n2 3\n4 5 6 7"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> val(n), L(n), R(n);\n    for (int i = 0; i < n; i++) cin >> val[i] >> L[i] >> R[i];\n    queue<int> q;\n    q.push(0);\n    while (!q.empty()) {\n        int cnt = q.size();\n        for (int i = 0; i < cnt; i++) {\n            int u = q.front(); q.pop();\n            cout << val[u] << (i + 1 < cnt ? \" \" : \"\\n\");\n            if (L[u] >= 0) q.push(L[u]);\n            if (R[u] >= 0) q.push(R[u]);\n        }\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

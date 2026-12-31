@@ -1,0 +1,65 @@
+{
+  "id": "dsa-linked-list-adv",
+  "hook": "Your music player's next and previous buttons, and the browser's back and forward arrows, all work because each item knows its neighbour on BOTH sides. Interviewers love asking how.",
+  "lesson": [
+    {
+      "heading": "Doubly linked: a two-way street",
+      "text": "A singly linked node only knows `next`, so you can walk forward only. A doubly linked node also stores `prev`. Think of a train where every coach is coupled to the one in front AND the one behind. Cost: one extra pointer per node, and every insert/delete must fix both links.",
+      "code": "#include <iostream>\nusing namespace std;\n\nstruct Node { int v; Node* prev; Node* next; };\n\nint main() {\n    Node a{1, nullptr, nullptr}, b{2, &a, nullptr}, c{3, &b, nullptr};\n    a.next = &b; b.next = &c;\n    for (Node* p = &c; p; p = p->prev) cout << p->v << ' ';\n    cout << endl;\n}"
+    },
+    {
+      "heading": "Deleting in O(1) - the real superpower",
+      "text": "If you hold a pointer to a node, you can unlink it without searching for its predecessor: `n->prev->next = n->next; n->next->prev = n->prev;`. In a singly list you would need to walk from the head to find the previous node (O(n)). Always check for null at the ends (head and tail) before dereferencing.",
+      "code": "// unlink a middle node n (neither head nor tail)\nn->prev->next = n->next;\nn->next->prev = n->prev;"
+    },
+    {
+      "heading": "Circular: the last node points back to the first",
+      "text": "In a circular list `tail->next` is the head, so there is no nullptr end - you can loop forever. Think of players sitting around a table taking turns, or an OS giving each process a time slice in round-robin. Mistake to avoid: looping with `while (p != nullptr)` never stops. Stop when you return to the start.",
+      "code": "#include <iostream>\nusing namespace std;\n\nstruct CNode { int v; CNode* next; };\n\nint main() {\n    CNode n[3] = {{1, &n[1]}, {2, &n[2]}, {3, &n[0]}};\n    CNode* p = &n[0];\n    for (int step = 0; step < 5; step++) { cout << p->v << ' '; p = p->next; }\n    cout << endl;\n}"
+    },
+    {
+      "heading": "Which one, and what does it cost?",
+      "text": "Singly: smallest memory, fine for stacks and simple queues. Doubly: when you need to go backwards or delete a known node fast (browser history, LRU cache, editors). Circular: when work repeats in rounds (round-robin scheduling, Josephus). Insert/delete at a known node is O(1); finding a value is still O(n) in all three - no random access like arrays."
+    }
+  ],
+  "quiz": [
+    {"q": "You hold a pointer to a node in the middle of a doubly linked list. How long does it take to delete that node?", "options": ["O(n), you must search from the head", "O(1)", "O(log n)", "O(n^2)"], "answer": 1, "why": "With `prev` and `next` you can reach both neighbours directly and rewire them, so it is O(1). O(n) is the answer for a SINGLY list, where you must find the previous node by walking."},
+    {"q": "Which loop condition correctly visits every node of a circular list once, starting at `head`?", "options": ["while (p != nullptr)", "do { ... p = p->next; } while (p != head);", "while (p->next != nullptr)", "for (p = head; p; p = p->prev)"], "answer": 1, "why": "In a circular list no pointer is ever nullptr, so a nullptr test loops forever. You stop when you come back to the starting node. A do-while makes sure the head itself is visited first."},
+    {"q": "Which problem is the best fit for a circular list?", "options": ["Binary search by index", "Round-robin turns among players", "Looking up a name instantly", "Sorting numbers"], "answer": 1, "why": "Round-robin means 'after the last, go back to the first', exactly what the wrap-around link gives you. Lists have no index access (so not binary search) and no hashing (so not instant lookup)."},
+    {"q": "What is the price of making a list doubly linked?", "options": ["Search becomes O(log n)", "Extra memory per node and two links to fix on every change", "You can no longer insert at the head", "Nothing, it is strictly better"], "answer": 1, "why": "Each node stores one more pointer and every insert/delete must update both `prev` and `next`. Search stays O(n), and head insertion still works. It is a trade-off, not a free upgrade."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\nstruct Node { int v; Node* prev; Node* next; };\nint main() {\n    Node a{1, nullptr, nullptr}, b{2, &a, nullptr}, c{3, &b, nullptr};\n    a.next = &b; b.next = &c;\n    cout << c.prev->prev->v << ' ' << a.next->next->v << ' ' << b.prev->v << endl;\n}", "output": "1 3 1", "why": "c.prev is b, b.prev is a, so the first value is 1. a.next is b, b.next is c, so the second is 3. b.prev is a, so the last is 1."},
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\nstruct Node { int v; Node* next; };\nint main() {\n    Node n[4] = {{1, &n[1]}, {2, &n[2]}, {3, &n[3]}, {4, &n[0]}};\n    Node* p = &n[0];\n    for (int i = 0; i < 6; i++) p = p->next;\n    cout << p->v << endl;\n}", "output": "3", "why": "The list wraps around, so 6 steps is the same as 6 % 4 = 2 steps from node 1: 1 -> 2 -> 3. We land on 3."}
+  ],
+  "bug": {
+    "title": "The ghost node that came back",
+    "language": "cpp",
+    "symptom": "We unlink the middle node 2 from 1 <-> 2 <-> 3, then walk backwards from 3. Expected 3 then 1, but node 2 still shows up.",
+    "code": "#include <iostream>\nusing namespace std;\nstruct Node { int v; Node* prev; Node* next; };\n\nvoid unlink(Node* n) {\n    n->prev->next = n->next;\n}\n\nint main() {\n    Node a{1, nullptr, nullptr}, b{2, &a, nullptr}, c{3, &b, nullptr};\n    a.next = &b; b.next = &c;\n    unlink(&b);\n    for (Node* p = &c; p; p = p->prev) cout << p->v << endl;\n}",
+    "fixed_code": "#include <iostream>\nusing namespace std;\nstruct Node { int v; Node* prev; Node* next; };\n\nvoid unlink(Node* n) {\n    n->prev->next = n->next;\n    n->next->prev = n->prev;\n}\n\nint main() {\n    Node a{1, nullptr, nullptr}, b{2, &a, nullptr}, c{3, &b, nullptr};\n    a.next = &b; b.next = &c;\n    unlink(&b);\n    for (Node* p = &c; p; p = p->prev) cout << p->v << endl;\n}",
+    "expected_output": "3\n1",
+    "explanation": "A doubly linked list has two links per neighbour. The buggy version fixed only the forward link (1 -> 3). Node 3 still pointed back to 2 through `prev`. Always update both: prev->next AND next->prev."
+  },
+  "exercises": [
+    {
+      "id": "dsa-linked-list-adv-1",
+      "title": "Josephus: last one standing",
+      "language": "cpp",
+      "prompt": "`n` friends stand in a circle numbered 1..n. Starting at friend 1, count `k` people; the k-th person leaves the circle, and counting restarts from the next person. Print the number of the last remaining friend. Input: `n k`. Output: one integer. Example: `5 2` prints `3`. Hint: model the circle with a circular `next` array.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, k;\n    cin >> n >> k;\n    // build a circular list with a next[] array and remove every k-th person\n    // print the survivor\n    return 0;\n}\n",
+      "hints": [
+        "Make `nxt[i] = i % n + 1` for i = 1..n so person n points back to person 1.",
+        "Keep a pointer `p` to the person BEFORE the one to be removed (start at n). Move it k-1 steps, then delete `nxt[p]` by setting `nxt[p] = nxt[nxt[p]]`.",
+        "Repeat n-1 times: for (int s = 0; s < k-1; s++) p = nxt[p]; nxt[p] = nxt[nxt[p]]; At the end, p is the survivor."
+      ],
+      "tests": [
+        {"name": "sample", "input": "5 2\n", "expected": "3"},
+        {"name": "k=3", "input": "7 3\n", "expected": "4"},
+        {"name": "single person", "input": "1 5\n", "expected": "1"},
+        {"name": "k=1 last one wins", "input": "6 1\n", "expected": "6"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, k;\n    cin >> n >> k;\n    vector<int> nxt(n + 1);\n    for (int i = 1; i <= n; i++) nxt[i] = i % n + 1;\n    int p = n;\n    for (int r = 0; r < n - 1; r++) {\n        for (int s = 0; s < k - 1; s++) p = nxt[p];\n        nxt[p] = nxt[nxt[p]];\n    }\n    cout << p << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

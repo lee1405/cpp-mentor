@@ -82,6 +82,7 @@ export function defaultGame() {
     badges: {},
     counters: { bugs: 0, predictions: 0 },
     activeDays: [],
+    daily: {},
     quests: { date: null, done: [] },
     log: [],
   };
@@ -124,6 +125,9 @@ export function addXp(state, kind, amount = null, note = '') {
   g.xp += amt;
   g.log.push({ at: nowIso(), kind, xp: amt, note });
   g.log = g.log.slice(-200);
+  g.daily[today()] = (g.daily[today()] || 0) + amt;
+  const keep = Object.keys(g.daily).sort().slice(-120);
+  g.daily = Object.fromEntries(keep.map((k) => [k, g.daily[k]]));
   const msgs = [`+${amt} XP` + (note ? ` (${note})` : '')];
   const after = levelInfo(g.xp);
   if (after.level > before) msgs.push(`LEVEL UP! You are now level ${after.level}: ${after.title}`);

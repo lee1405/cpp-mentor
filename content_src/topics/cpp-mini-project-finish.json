@@ -1,0 +1,63 @@
+{
+  "id": "cpp-mini-project-finish",
+  "hook": "A project that works only when the user behaves perfectly is a demo, not a product. Polishing - handling bad input, friendly messages, and explaining your design out loud - is exactly what impresses in a placement interview.",
+  "lesson": [
+    {
+      "heading": "Never trust the user (or yourself)",
+      "text": "Users type letters where numbers go, borrow books that don't exist, and return books twice. Validation means checking before acting. Rule of thumb: for every command, list what can go wrong, and give each case its own clear message. A program that says `Error: no such book 42` is far better than one that silently does nothing."
+    },
+    {
+      "heading": "Detecting bad input from cin",
+      "text": "If you ask for an `int` and the user types `abc`, `cin` enters a fail state: `cin.fail()` becomes true and the value is set to 0. Check it, then recover with `cin.clear()` (reset the flag) and `cin.ignore(...)` (throw away the bad text). Alternatively read a string and convert with `stoi` inside try/catch.",
+      "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    int id;\n    if (!(cin >> id)) {\n        cout << \"Error: id must be a number\" << endl;\n        return 0;\n    }\n    cout << \"id = \" << id << endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "Clean, friendly output",
+      "text": "Consistency makes output feel professional: one message style (`OK: ...` / `Error: ...`), aligned columns with `setw` from `<iomanip>`, and a message for unknown commands instead of silence. Print one clear line per command so the user always knows what just happened.",
+      "code": "#include <iostream>\n#include <iomanip>\nusing namespace std;\n\nint main() {\n    cout << left << setw(6) << \"ID\" << \"Title\" << endl;\n    cout << left << setw(6) << 1 << \"Dune\" << endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "Explain your design",
+      "text": "Prepare a 60-second story: the problem, the data model (Book struct), the owner of the rules (Library class), why `map` (lookup by id, sorted), how persistence works (CSV via streams), and one thing you would improve (e.g. due dates, members, binary search). Say 'I chose X because Y'. Interviewers care more about your reasons than your syntax."
+    }
+  ],
+  "quiz": [
+    {"q": "A program does `int x = 5; cin >> x;` and the user types `abc`. What is `x` afterwards (C++11 and later)?", "options": ["5, unchanged", "0, and cin is in a fail state", "The ASCII code of 'a'", "Garbage value"], "answer": 1, "why": "Since C++11 a failed extraction writes 0 to the variable and sets failbit. It is not left unchanged (old belief), and no ASCII value is stored."},
+    {"q": "What does `cin.clear()` do?", "options": ["Erases the characters waiting in the buffer", "Resets the error flags so cin can be used again", "Clears the screen", "Sets the variable to 0"], "answer": 1, "why": "clear() only resets the flags. The bad characters are still in the buffer until you remove them with `cin.ignore(...)`, otherwise the next read fails again."},
+    {"q": "Which is the best response when asked to RETURN a book that is already available?", "options": ["Silently do nothing", "Mark it available again and print Returned", "Print a clear error like `Error: not borrowed`", "Exit the program"], "answer": 2, "why": "Printing 'Returned' would lie, and silence leaves the user confused. A specific error explains what happened and keeps the program running."},
+    {"q": "What does `stoi(\"12abc\")` give?", "options": ["12", "It throws an exception", "0", "12.0"], "answer": 0, "why": "stoi converts the leading digits and stops at the first non-digit. It throws only if no number can be read at the start, like stoi(\"abc\"). Beware: it will accept partly-bad input."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int x = 5;\n    cin >> x;\n    cout << x << \" \" << cin.fail() << endl;\n    return 0;\n}", "input": "abc\n", "output": "0 1", "why": "The failed read sets x to 0 (not left as 5) and raises failbit, so fail() is true, printed as 1."},
+    {"language": "cpp", "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    cout << stoi(\"12abc\") + 1 << endl;\n    return 0;\n}", "output": "13", "why": "stoi stops at the first non-digit and returns 12, so adding 1 gives 13. It silently ignores the trailing 'abc'."}
+  ],
+  "bug": {
+    "title": "Returning a book that was never borrowed",
+    "language": "cpp",
+    "symptom": "Returning a book that is already on the shelf prints 'Returned' instead of an error.",
+    "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nstruct Book { string title; bool available = true; };\n\nstring giveBack(Book& b) {\n    b.available = true;\n    return \"Returned \" + b.title;\n}\n\nint main() {\n    Book b{\"Dune\"};\n    cout << giveBack(b) << endl;\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nstruct Book { string title; bool available = true; };\n\nstring giveBack(Book& b) {\n    if (b.available) return \"Error: not borrowed\";\n    b.available = true;\n    return \"Returned \" + b.title;\n}\n\nint main() {\n    Book b{\"Dune\"};\n    cout << giveBack(b) << endl;\n    return 0;\n}",
+    "expected_output": "Error: not borrowed",
+    "explanation": "The function never validated state. Check the precondition first (`if (b.available)`), and report a clear error before changing anything."
+  },
+  "exercises": [
+    {
+      "id": "cpp-mini-project-finish-1",
+      "title": "Bulletproof library commands",
+      "language": "cpp",
+      "prompt": "Handle commands until `END`, validating everything. Keep `map<int,bool>` of id -> available.\n- `ADD <id>`: if id exists print `Error: duplicate id`, else add (available) and print `OK: added`.\n- `BORROW <id>`: missing -> `Error: no such book`; already borrowed -> `Error: already borrowed`; else `OK: borrowed`.\n- `RETURN <id>`: missing -> `Error: no such book`; available -> `Error: not borrowed`; else `OK: returned`.\n- `COUNT`: print `Books: N`.\n- Any other word: print `Error: unknown command`.\nIds are integers.",
+      "starter": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<int, bool> available;  // id -> is available\n    string cmd;\n    // handle each command with validation until END\n    return 0;\n}\n",
+      "hints": [
+        "Use `while (cin >> cmd && cmd != \"END\")` and an if / else if chain ending in a final `else` for unknown commands. Read the id only for ADD/BORROW/RETURN.",
+        "`auto it = available.find(id);` gives you missing (`it == available.end()`) vs present (`it->second` is the flag).",
+        "ADD: `if (available.count(id)) ... else { available[id] = true; ... }`. BORROW: after the missing check, `if (!it->second) already borrowed, else it->second = false`."
+      ],
+      "tests": [
+        {"name": "happy and errors", "input": "ADD 1\nADD 1\nBORROW 1\nBORROW 1\nRETURN 1\nRETURN 1\nCOUNT\nEND\n", "expected": "OK: added\nError: duplicate id\nOK: borrowed\nError: already borrowed\nOK: returned\nError: not borrowed\nBooks: 1"},
+        {"name": "missing", "input": "BORROW 7\nRETURN 7\nCOUNT\nEND\n", "expected": "Error: no such book\nError: no such book\nBooks: 0"},
+        {"name": "unknown", "input": "DELETE\nADD 4\nFLY\nCOUNT\nEND\n", "expected": "Error: unknown command\nOK: added\nError: unknown command\nBooks: 1"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<int, bool> available;\n    string cmd;\n    while (cin >> cmd && cmd != \"END\") {\n        if (cmd == \"ADD\") {\n            int id;\n            cin >> id;\n            if (available.count(id)) cout << \"Error: duplicate id\" << endl;\n            else { available[id] = true; cout << \"OK: added\" << endl; }\n        } else if (cmd == \"BORROW\") {\n            int id;\n            cin >> id;\n            auto it = available.find(id);\n            if (it == available.end()) cout << \"Error: no such book\" << endl;\n            else if (!it->second) cout << \"Error: already borrowed\" << endl;\n            else { it->second = false; cout << \"OK: borrowed\" << endl; }\n        } else if (cmd == \"RETURN\") {\n            int id;\n            cin >> id;\n            auto it = available.find(id);\n            if (it == available.end()) cout << \"Error: no such book\" << endl;\n            else if (it->second) cout << \"Error: not borrowed\" << endl;\n            else { it->second = true; cout << \"OK: returned\" << endl; }\n        } else if (cmd == \"COUNT\") {\n            cout << \"Books: \" << available.size() << endl;\n        } else {\n            cout << \"Error: unknown command\" << endl;\n        }\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

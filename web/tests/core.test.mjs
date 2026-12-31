@@ -133,3 +133,44 @@ test('runner: compares trimmed output, stops on a build error', async () => {
   assert.equal(r2.compiled, false);
   assert.match(r2.compileError, /line 3: expected expression/);
 });
+
+import * as act from '../js/activities.js';
+
+test('activities: quiz XP is paid once; retry still counts for review', () => {
+  const s = fresh();
+  act.recordQuiz(s, 'c-loops', 2, 3);
+  const xp = s.game.xp;
+  assert.ok(xp > 0);
+  act.recordQuiz(s, 'c-loops', 3, 3);
+  assert.equal(s.game.xp, xp);
+  assert.equal(s.topics['c-loops'].quiz.score, 3);
+  assert.equal(s.reviews['c-loops'].box, 1);
+});
+
+test('activities: predict compares trimmed lines and pays once per puzzle', () => {
+  const s = fresh();
+  assert.equal(act.recordPredict(s, 't', 0, '3 1  \r\n', '3 1').correct, true);
+  const xp = s.game.xp;
+  assert.deepEqual(act.recordPredict(s, 't', 0, '3 1', '3 1').messages, []);
+  assert.equal(s.game.xp, xp);
+  assert.equal(act.recordPredict(s, 't', 1, 'nope', '3 1').correct, false);
+});
+
+test('activities: Bug Hunter badge needs 5 bugs; Oracle needs 10 predictions', () => {
+  const s = fresh();
+  for (let i = 0; i < 4; i++) act.recordBug(s, `b${i}`);
+  assert.equal(s.game.badges.bug_hunter, undefined);
+  act.recordBug(s, 'b4');
+  assert.ok(s.game.badges.bug_hunter);
+  for (let i = 0; i < 10; i++) act.recordPredict(s, 'p', i, 'x', 'x');
+  assert.ok(s.game.badges.oracle);
+});
+
+test('progress: finishing every C Fundamentals topic awards the phase badge', () => {
+  const s = fresh();
+  const cur = { days: [{ day: 1, phase: 'C Fundamentals', topics: [{ id: 'a', title: 'A', exercise_ids: [] }] }] };
+  assert.deepEqual(pg.awardPhaseBadges(s, cur), []);
+  pg.markTopicDone(s, cur.days[0].topics[0]);
+  assert.equal(pg.awardPhaseBadges(s, cur).length, 1);
+  assert.deepEqual(pg.awardPhaseBadges(s, cur), []);
+});

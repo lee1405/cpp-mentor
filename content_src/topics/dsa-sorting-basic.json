@@ -1,0 +1,85 @@
+{
+  "id": "dsa-sorting-basic",
+  "hook": "Sorting is the first algorithm every interviewer asks you to write by hand, and the idea behind it - arranging a messy list into order - is how your cricket scoreboard, Flipkart price filter and contact list all work.",
+  "lesson": [
+    {
+      "heading": "Bubble sort: the bubbles float up",
+      "text": "Walk through the array comparing neighbours; if a pair is out of order, swap it. After one full pass the biggest value has 'bubbled' to the end, so the next pass can stop one earlier. Repeat until sorted. Simple to write, slow to run: about n^2/2 comparisons, so O(n^2). With a 'no swaps this pass' check it is O(n) on already-sorted input.",
+      "code": "for (int i = 0; i < n - 1; i++)\n    for (int j = 0; j < n - 1 - i; j++)\n        if (a[j] > a[j + 1]) swap(a[j], a[j + 1]);"
+    },
+    {
+      "heading": "Selection sort: pick the smallest",
+      "text": "Like picking the shortest student for the front row of a photo: scan the unsorted part for the minimum, swap it into the next position, and shrink the unsorted part. It makes at most n-1 swaps (great if writing is expensive) but always does O(n^2) comparisons, even for sorted input.",
+      "code": "for (int i = 0; i < n - 1; i++) {\n    int m = i;\n    for (int j = i + 1; j < n; j++)\n        if (a[j] < a[m]) m = j;\n    swap(a[i], a[m]);\n}"
+    },
+    {
+      "heading": "Insertion sort: sorting a hand of cards",
+      "text": "You pick up a card and slide it left into place among the cards you already hold. Keep a sorted prefix; for each new element, shift larger ones right and drop it in the gap. It is O(n^2) in the worst case, but O(n) on nearly sorted data, which is why real libraries use it for tiny or almost-sorted ranges.",
+      "code": "for (int i = 1; i < n; i++) {\n    int key = a[i], j = i - 1;\n    while (j >= 0 && a[j] > key) { a[j + 1] = a[j]; j--; }\n    a[j + 1] = key;\n}"
+    },
+    {
+      "heading": "Stability, and which to choose",
+      "text": "A sort is stable if equal elements keep their original relative order - important when you sort students by marks and want ties to stay alphabetical. Bubble and insertion sort are stable (they only swap or shift strictly out-of-order items). Selection sort is NOT (its long-distance swap can jump an item over its equal twin). In real code, use `std::sort` (or `std::stable_sort`); learn these three for understanding and interviews."
+    }
+  ],
+  "quiz": [
+    {"q": "After exactly ONE pass of bubble sort on 5 1 4 2 8, which value is guaranteed to be in its final place?", "options": ["1, the smallest", "8, the largest of the pass", "5, the first element", "Nothing is guaranteed"], "answer": 1, "why": "Each pass carries the largest remaining value to the end. In 5 1 4 2 8 the 8 already sat there. The smallest only moves one place left per pass, so 1 is not guaranteed to be in its place."},
+    {"q": "Which of these is NOT stable?", "options": ["Bubble sort", "Insertion sort", "Selection sort", "std::stable_sort"], "answer": 2, "why": "Selection sort swaps the minimum across the array, which can leap an element over an equal one. Bubble and insertion move items only past strictly larger ones."},
+    {"q": "Which of the three is fastest on an almost-sorted array?", "options": ["Selection sort", "Insertion sort", "All are equal", "None of them"], "answer": 1, "why": "Insertion sort only shifts the few out-of-place elements, giving close to O(n). Selection sort always scans for the minimum, so it stays O(n^2) no matter what."},
+    {"q": "What is the worst-case time complexity of bubble, selection and insertion sort?", "options": ["O(n)", "O(n log n)", "O(n^2)", "O(log n)"], "answer": 2, "why": "All three use nested loops over the data. O(n log n) is for merge sort / quicksort (coming up next), which is why those are preferred for big inputs."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\n#include <utility>\nusing namespace std;\nint main() {\n    int a[] = {5, 1, 4, 2, 8};\n    for (int j = 0; j < 4; j++)\n        if (a[j] > a[j + 1]) swap(a[j], a[j + 1]);\n    for (int x : a) cout << x << ' ';\n    cout << endl;\n}", "output": "1 4 2 5 8", "why": "This is ONE bubble pass: 5 hops right past 1, 4 and 2 (each time it is bigger) and stops before 8. The array is not fully sorted yet."},
+    {"language": "cpp", "code": "#include <cstdio>\n#include <utility>\nusing namespace std;\nint main() {\n    int v[] = {2, 2, 1};\n    char t[] = {'a', 'b', 'c'};\n    for (int i = 0; i < 2; i++) {\n        int m = i;\n        for (int j = i + 1; j < 3; j++) if (v[j] < v[m]) m = j;\n        swap(v[i], v[m]); swap(t[i], t[m]);\n    }\n    for (int i = 0; i < 3; i++) printf(\"%d%c \", v[i], t[i]);\n    printf(\"\\n\");\n}", "output": "1c 2b 2a", "why": "The minimum 1c is swapped to the front, sending 2a to the far end - behind its twin 2b. Originally a came before b; now it comes after. That is selection sort's instability."}
+  ],
+  "bug": {
+    "title": "The first card never moves",
+    "language": "cpp",
+    "symptom": "Insertion sort on 5 2 4 1 should give 1 2 4 5, but the output is 5 1 2 4.",
+    "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a[] = {5, 2, 4, 1};\n    int n = 4;\n    for (int i = 1; i < n; i++) {\n        int key = a[i], j = i - 1;\n        while (j > 0 && a[j] > key) {\n            a[j + 1] = a[j];\n            j--;\n        }\n        a[j + 1] = key;\n    }\n    for (int x : a) cout << x << ' ';\n    cout << endl;\n}",
+    "fixed_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a[] = {5, 2, 4, 1};\n    int n = 4;\n    for (int i = 1; i < n; i++) {\n        int key = a[i], j = i - 1;\n        while (j >= 0 && a[j] > key) {\n            a[j + 1] = a[j];\n            j--;\n        }\n        a[j + 1] = key;\n    }\n    for (int x : a) cout << x << ' ';\n    cout << endl;\n}",
+    "expected_output": "1 2 4 5",
+    "explanation": "An off-by-one: the loop condition `j > 0` stops before ever comparing against a[0], so nothing can move in front of the first element. It must be `j >= 0` so index 0 is also a candidate for shifting."
+  },
+  "exercises": [
+    {
+      "id": "dsa-sorting-basic-1",
+      "title": "Bubble sort and count the swaps",
+      "language": "cpp",
+      "prompt": "Input: `n`, then n integers. Sort them ascending with bubble sort (compare neighbours, swap when a[j] > a[j+1]). Print two lines: the sorted array separated by single spaces, then the total number of swaps performed. Example: `5` / `5 1 4 2 8` prints `1 2 4 5 8` then `4`.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    int swaps = 0;\n    // bubble sort here, counting swaps\n    return 0;\n}\n",
+      "hints": [
+        "Two nested loops: the outer one is the pass number, the inner one walks neighbour pairs.",
+        "The inner loop can stop at n - 1 - i because the last i elements are already in place.",
+        "if (a[j] > a[j+1]) { swap(a[j], a[j+1]); swaps++; } Print the vector with spaces, then swaps on the next line."
+      ],
+      "tests": [
+        {"name": "sample", "input": "5\n5 1 4 2 8\n", "expected": "1 2 4 5 8\n4"},
+        {"name": "single", "input": "1\n7\n", "expected": "7\n0"},
+        {"name": "already sorted", "input": "3\n1 2 3\n", "expected": "1 2 3\n0"},
+        {"name": "reversed", "input": "3\n3 2 1\n", "expected": "1 2 3\n3"},
+        {"name": "duplicates", "input": "4\n2 1 2 1\n", "expected": "1 1 2 2\n3"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    int swaps = 0;\n    for (int i = 0; i < n - 1; i++)\n        for (int j = 0; j < n - 1 - i; j++)\n            if (a[j] > a[j + 1]) { swap(a[j], a[j + 1]); swaps++; }\n    for (int i = 0; i < n; i++) cout << a[i] << (i + 1 < n ? \" \" : \"\\n\");\n    cout << swaps << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "dsa-sorting-basic-2",
+      "title": "Stable leaderboard",
+      "language": "cpp",
+      "prompt": "Input: `n`, then n lines `name marks`. Sort students by marks in DESCENDING order using insertion sort. Students with equal marks must stay in their original input order (a stable sort). Print the names on one line separated by single spaces. Example: `4` / `A 80` / `B 90` / `C 80` / `D 90` prints `B D A C`.",
+      "starter": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<string> name(n);\n    vector<int> marks(n);\n    for (int i = 0; i < n; i++) cin >> name[i] >> marks[i];\n    // insertion sort by marks descending (stable), then print names\n    return 0;\n}\n",
+      "hints": [
+        "Insertion sort is stable as long as you only shift elements that are strictly out of order.",
+        "For each i, take key = (name[i], marks[i]) and shift left while the previous student has FEWER marks (strictly less).",
+        "while (j >= 0 && marks[j] < km) { marks[j+1]=marks[j]; name[j+1]=name[j]; j--; } then place the key at j+1. Using < (not <=) keeps ties in order."
+      ],
+      "tests": [
+        {"name": "sample", "input": "4\nA 80\nB 90\nC 80\nD 90\n", "expected": "B D A C"},
+        {"name": "single", "input": "1\nZed 50\n", "expected": "Zed"},
+        {"name": "all ties", "input": "3\nX 70\nY 70\nZ 70\n", "expected": "X Y Z"},
+        {"name": "ascending input", "input": "3\nA 10\nB 20\nC 30\n", "expected": "C B A"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<string> name(n);\n    vector<int> marks(n);\n    for (int i = 0; i < n; i++) cin >> name[i] >> marks[i];\n    for (int i = 1; i < n; i++) {\n        string kn = name[i];\n        int km = marks[i], j = i - 1;\n        while (j >= 0 && marks[j] < km) {\n            marks[j + 1] = marks[j];\n            name[j + 1] = name[j];\n            j--;\n        }\n        marks[j + 1] = km;\n        name[j + 1] = kn;\n    }\n    for (int i = 0; i < n; i++) cout << name[i] << (i + 1 < n ? \" \" : \"\\n\");\n    return 0;\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "id": "dsa-dp-classic",
+  "hook": "Packing a bag with the most valuable stuff under a weight limit, or diffing two files - both are DP classics that show up in placement rounds again and again. Learn the two tables and you can solve dozens of variants.",
+  "lesson": [
+    {
+      "heading": "0/1 knapsack: the backpack puzzle",
+      "text": "You have items with weight and value, and a bag of capacity W. Each item is taken whole or not at all (0/1). Greedy by value fails, so use DP: `dp[c]` = best value using capacity c. For each item, either skip it or take it: `dp[c] = max(dp[c], dp[c - w] + v)`. Time O(n*W), memory O(W).",
+      "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    vector<int> w = {1, 3, 4}, v = {15, 20, 30};\n    int W = 4;\n    vector<int> dp(W + 1, 0);\n    for (size_t i = 0; i < w.size(); i++)\n        for (int c = W; c >= w[i]; c--) // backwards!\n            dp[c] = max(dp[c], dp[c - w[i]] + v[i]);\n    cout << dp[W] << endl;\n}"
+    },
+    {
+      "heading": "Why the knapsack loop runs backwards",
+      "text": "When you update `dp[c]` you read `dp[c - w]`, which must still hold the value from BEFORE this item. Looping c upwards would overwrite smaller capacities first, letting you use the same item twice (that is the 'unbounded' knapsack). Looping downwards guarantees each item is used at most once. This one-line direction choice is the most common knapsack bug."
+    },
+    {
+      "heading": "Longest common subsequence (LCS)",
+      "text": "A subsequence keeps order but may skip letters. LCS of \"AGGTAB\" and \"GXTXAYB\" is \"GTAB\" (length 4). Let `dp[i][j]` = LCS of the first i letters of s and the first j of t. If the letters match, `dp[i][j] = dp[i-1][j-1] + 1`; otherwise `max(dp[i-1][j], dp[i][j-1])`. A zero row and column handle empty prefixes. Time O(n*m). This is the engine behind `diff` and DNA comparison.",
+      "code": "#include <iostream>\n#include <string>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    string s = \"abcde\", t = \"ace\";\n    vector<vector<int>> dp(s.size() + 1, vector<int>(t.size() + 1, 0));\n    for (size_t i = 1; i <= s.size(); i++)\n        for (size_t j = 1; j <= t.size(); j++)\n            dp[i][j] = s[i - 1] == t[j - 1] ? dp[i - 1][j - 1] + 1\n                                            : max(dp[i - 1][j], dp[i][j - 1]);\n    cout << dp[s.size()][t.size()] << endl;\n}"
+    },
+    {
+      "heading": "Is it a DP problem?",
+      "text": "Look for these signals: you are asked for a count, maximum/minimum or yes/no ('how many ways', 'best value', 'is it possible'); the choices at each step are limited and small; brute force would try every combination (exponential); and the same partial situations repeat. Then define the state in words (`dp[i][j]` means...), write the recurrence, set base cases, and choose an order that fills dependencies first."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In 0/1 knapsack with a 1-D `dp` array, why must the capacity loop go from W down to w[i]?",
+      "options": ["To make it faster", "So each item is used at most once - going upwards would reuse the same item", "Because arrays are indexed from the end", "It does not matter"],
+      "answer": 1,
+      "why": "Going upwards, dp[c - w] may already include this very item, so it could be counted again. That solves a different problem (unbounded knapsack). The loop direction changes the answer."
+    },
+    {
+      "q": "What is the time complexity of the knapsack DP with n items and capacity W?",
+      "options": ["O(n + W)", "O(2^n)", "O(n * W)", "O(n log W)"],
+      "answer": 2,
+      "why": "There are n x W (item, capacity) states, each computed in O(1). 2^n is the brute-force subset count that DP avoids."
+    },
+    {
+      "q": "In LCS, when s[i-1] != t[j-1], what is dp[i][j]?",
+      "options": ["0", "dp[i-1][j-1]", "max(dp[i-1][j], dp[i][j-1])", "dp[i-1][j-1] + 1"],
+      "answer": 2,
+      "why": "If the last letters differ, at least one of them is not in the LCS, so take the better of dropping one from s or one from t. Resetting to 0 is the tempting error - that would be longest common SUBSTRING logic."
+    },
+    {
+      "q": "Which problem is LEAST likely to be solved with DP?",
+      "options": ["Fewest coins to make an amount", "Number of paths in a grid", "Finding the largest element in an array", "Edit distance between two words"],
+      "answer": 2,
+      "why": "The maximum of an array is a single O(n) scan - there are no overlapping subproblems or hard choices. The other three ask for best/count over exponentially many combinations with repeated subproblems."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    vector<int> w = {1, 3, 4}, v = {15, 20, 30};\n    int W = 4;\n    vector<int> dp(W + 1, 0);\n    for (size_t i = 0; i < w.size(); i++)\n        for (int c = W; c >= w[i]; c--)\n            dp[c] = max(dp[c], dp[c - w[i]] + v[i]);\n    for (int x : dp) cout << x << ' ';\n    cout << endl;\n}",
+      "output": "0 15 15 20 35",
+      "why": "Capacity 4 is best filled with items 1 and 3 (15 + 20 = 35), not the single heaviest item (30) - greedy by value would be wrong. Capacity 3 can only hold the weight-3 item (20), beating the 15."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <string>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    string s = \"AGGTAB\", t = \"GXTXAYB\";\n    vector<vector<int>> dp(s.size() + 1, vector<int>(t.size() + 1, 0));\n    for (size_t i = 1; i <= s.size(); i++)\n        for (size_t j = 1; j <= t.size(); j++)\n            dp[i][j] = s[i-1] == t[j-1] ? dp[i-1][j-1] + 1 : max(dp[i-1][j], dp[i][j-1]);\n    cout << dp[s.size()][t.size()] << endl;\n}",
+      "output": "4",
+      "why": "The longest common subsequence is G, T, A, B - letters in the same order in both strings, with gaps allowed. A common substring (no gaps) would be much shorter."
+    }
+  ],
+  "bug": {
+    "title": "The knapsack that used an item twice",
+    "language": "cpp",
+    "symptom": "Items (weight 2, value 3) and (weight 3, value 2) with capacity 4: the best is 3, but the program prints 6.",
+    "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    vector<int> w = {2, 3}, v = {3, 2};\n    int W = 4;\n    vector<int> dp(W + 1, 0);\n    for (size_t i = 0; i < w.size(); i++)\n        for (int c = w[i]; c <= W; c++)\n            dp[c] = max(dp[c], dp[c - w[i]] + v[i]);\n    cout << dp[W] << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    vector<int> w = {2, 3}, v = {3, 2};\n    int W = 4;\n    vector<int> dp(W + 1, 0);\n    for (size_t i = 0; i < w.size(); i++)\n        for (int c = W; c >= w[i]; c--)\n            dp[c] = max(dp[c], dp[c - w[i]] + v[i]);\n    cout << dp[W] << endl;\n}",
+    "expected_output": "3",
+    "explanation": "Looping capacity upwards lets dp[4] be built from dp[2], which already contains the weight-2 item - so that item is taken twice (3 + 3 = 6). In 0/1 knapsack each item is allowed once, so loop c downwards from W to w[i]."
+  },
+  "exercises": [
+    {
+      "id": "dsa-dp-classic-1",
+      "title": "0/1 knapsack",
+      "language": "cpp",
+      "prompt": "First line: `n W` (number of items, bag capacity). Then n lines, each `weight value`. Each item can be used at most once. Print the maximum total value that fits. Example: `3 4` / `1 15` / `3 20` / `4 30` prints `35`.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, W;\n    cin >> n >> W;\n    vector<int> w(n), v(n);\n    for (int i = 0; i < n; i++) cin >> w[i] >> v[i];\n    // fill a dp table and print the best value\n    return 0;\n}\n",
+      "hints": [
+        "Let dp[c] be the best value achievable with capacity c. What is dp[c] before any item is considered?",
+        "For each item i, for c from W DOWN to w[i]: dp[c] = max(dp[c], dp[c - w[i]] + v[i]). Why must it go downwards?",
+        "vector<int> dp(W+1,0); for(i) for(int c=W;c>=w[i];c--) dp[c]=max(dp[c],dp[c-w[i]]+v[i]); print dp[W]. (Include <algorithm> for max.)"
+      ],
+      "tests": [
+        {"name": "example", "input": "3 4\n1 15\n3 20\n4 30\n", "expected": "35"},
+        {"name": "nothing fits", "input": "1 5\n6 10\n", "expected": "0"},
+        {"name": "four items", "input": "4 7\n1 1\n3 4\n4 5\n5 7\n", "expected": "9"},
+        {"name": "zero capacity", "input": "2 0\n1 5\n2 6\n", "expected": "0"},
+        {"name": "take all", "input": "3 10\n2 3\n3 4\n4 5\n", "expected": "12"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int n, W;\n    cin >> n >> W;\n    vector<int> w(n), v(n);\n    for (int i = 0; i < n; i++) cin >> w[i] >> v[i];\n    vector<int> dp(W + 1, 0);\n    for (int i = 0; i < n; i++)\n        for (int c = W; c >= w[i]; c--)\n            dp[c] = max(dp[c], dp[c - w[i]] + v[i]);\n    cout << dp[W] << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "dsa-dp-classic-2",
+      "title": "Longest common subsequence length",
+      "language": "cpp",
+      "prompt": "Read two strings s and t (no spaces, one per line or separated by whitespace) and print the length of their longest common subsequence. Example: `abcde` and `ace` prints `3`.",
+      "starter": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    string s, t;\n    cin >> s >> t;\n    // build the LCS table and print its length\n    return 0;\n}\n",
+      "hints": [
+        "Let dp[i][j] be the LCS length of the first i letters of s and the first j letters of t. What is dp[0][j]?",
+        "If s[i-1] == t[j-1] the match extends the LCS of the shorter prefixes: dp[i-1][j-1] + 1. Otherwise take the better of dp[i-1][j] and dp[i][j-1].",
+        "Make dp of size (n+1) x (m+1) filled with 0, loop i=1..n, j=1..m with the rule above, print dp[n][m]."
+      ],
+      "tests": [
+        {"name": "example", "input": "abcde\nace\n", "expected": "3"},
+        {"name": "none in common", "input": "abc\ndef\n", "expected": "0"},
+        {"name": "single", "input": "a\na\n", "expected": "1"},
+        {"name": "classic", "input": "AGGTAB\nGXTXAYB\n", "expected": "4"},
+        {"name": "identical", "input": "hello\nhello\n", "expected": "5"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    string s, t;\n    cin >> s >> t;\n    vector<vector<int>> dp(s.size() + 1, vector<int>(t.size() + 1, 0));\n    for (size_t i = 1; i <= s.size(); i++)\n        for (size_t j = 1; j <= t.size(); j++)\n            dp[i][j] = s[i - 1] == t[j - 1] ? dp[i - 1][j - 1] + 1\n                                            : max(dp[i - 1][j], dp[i][j - 1]);\n    cout << dp[s.size()][t.size()] << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

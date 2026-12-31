@@ -1,0 +1,71 @@
+{
+  "id": "graduation",
+  "hook": "You started as someone who was a bit bored and unsure. You're finishing as someone who can read, write and debug C and C++. This is the honest map of where to go next - no hype, no shortcuts.",
+  "lesson": [
+    {
+      "heading": "What you really achieved",
+      "text": "You can write programs that read input and print output, manage memory, design classes, use the STL, solve interview-style problems and ship a small project. That's a real foundation. What you aren't yet: fast, fluent or battle-tested. Fluency comes from volume - writing a lot more code. Be proud, and stay hungry."
+    },
+    {
+      "heading": "A zero-budget LeetCode plan",
+      "text": "Everything you need is free. Do 1 problem a day, not 10 on Sunday. Weeks 1-2: arrays, strings, hash maps. Weeks 3-4: two pointers, stack, linked list. Weeks 5-6: trees, BFS/DFS. Weeks 7-8: DP basics and binary search. Rule: struggle for 25 minutes, then read a solution, close it, and re-solve it from scratch tomorrow. Track patterns, not counts - 100 understood beats 400 copied."
+    },
+    {
+      "heading": "Projects and open source",
+      "text": "Two or three real projects beat ten tutorials. Extend your capstone: add a file-based save, unit tests, a menu. Then try open source: search GitHub for the label `good first issue` in C++ projects, read the CONTRIBUTING file, and start with documentation or tiny bug fixes. A merged pull request, even for a typo, is real evidence you can work in a team."
+    },
+    {
+      "heading": "Resume tips for freshers",
+      "text": "One page. Put projects above coursework. For each project: what it does, the tech (C++17, STL), and one concrete number or outcome ('handles 10 commands with validation, 40 test cases'). Link your GitHub with pinned repos and a clean README. Only list skills you can discuss for five minutes. Use free tools: GitHub, Google Docs, and Overleaf for a LaTeX template."
+    },
+    {
+      "heading": "Choose a direction",
+      "text": "Three honest paths. DSA and interviews: more problems, plus system design basics. Systems: operating systems, networking, and Linux; build a shell or a tiny HTTP server in C. Applications: learn CMake, unit testing, and a library like SFML or Qt. You don't have to choose forever - choose for the next three months and commit.",
+      "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string next = \"build something\";\n    cout << \"Next step: \" << next << \"\\n\";\n}"
+    }
+  ],
+  "quiz": [
+    {"q": "What is the most effective way to grow with LeetCode?", "options": ["Memorise 400 solutions", "Solve a problem daily, struggle first, then re-solve it later from scratch", "Only do hard problems", "Copy solutions from the discussion tab quickly"], "answer": 1, "why": "Spaced practice with productive struggle builds pattern recognition. Memorised answers disappear under interview pressure."},
+    {"q": "Which resume line is strongest for a fresher?", "options": ["Proficient in C++, Java, Python, Go, Rust, AI, ML", "Built a C++17 inventory tracker (map, exceptions, 40 tests); README and demo on GitHub", "Hardworking and a quick learner", "Completed a C++ course"], "answer": 1, "why": "Specific, verifiable work with technologies and results beats a vague skill list or empty adjectives."},
+    {"q": "How do you start contributing to open source safely?", "options": ["Rewrite the whole project", "Find `good first issue` labels, read CONTRIBUTING, fix something small, open a PR", "Email the maintainer for a job", "Wait until you know everything"], "answer": 1, "why": "Small, clearly scoped changes are welcomed, teach the workflow (fork, branch, PR, review), and build a public track record."},
+    {"q": "Which command compiles a C++17 program with useful warnings?", "options": ["g++ main.cpp", "g++ -std=c++17 -Wall -Wextra main.cpp -o app", "gcc --cpp17 main.cpp", "make everything"], "answer": 1, "why": "-std=c++17 selects the standard, -Wall -Wextra turn on warnings that catch many bugs, -o names the output."}
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <algorithm>\n#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<string> w = {\"banana\", \"fig\", \"kiwi\", \"apple\"};\n    sort(w.begin(), w.end(), [](const string& a, const string& b) { return a.size() < b.size(); });\n    for (const string& s : w) cout << s << \" \";\n    cout << \"\\n\";\n}",
+      "output": "fig kiwi apple banana \n",
+      "why": "The lambda orders by length: 3, 4, 5, 6. Each word has a different length so there are no ties. The program prints a trailing space after the last word."
+    }
+  ],
+  "bug": {
+    "title": "Doubling that did nothing",
+    "language": "cpp",
+    "symptom": "The loop should double every number so the output is `2 4 6`, but it still prints `1 2 3`.",
+    "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> v = {1, 2, 3};\n    for (auto x : v) x *= 2;\n    for (int x : v) cout << x << \" \";\n    cout << \"\\n\";\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> v = {1, 2, 3};\n    for (auto& x : v) x *= 2;\n    for (int x : v) cout << x << \" \";\n    cout << \"\\n\";\n}",
+    "expected_output": "2 4 6",
+    "explanation": "`auto x` makes a copy of each element, so you doubled the copy. `auto& x` binds to the element itself. Use `auto&` to modify and `const auto&` to read large elements without copying."
+  },
+  "exercises": [
+    {
+      "id": "graduation-a",
+      "title": "Print your diploma",
+      "language": "cpp",
+      "prompt": "Time to celebrate. Read one line from stdin: your name (it may contain spaces). Print exactly five lines, where the border has `length(name) + 4` dashes between the `+` corners and the name sits between `|` and `|` with two spaces on each side:\n```\n*** C/C++ GRADUATE ***\n+------------+\n|  Asha Rao  |\n+------------+\nCongratulations, Asha Rao! Now go build something.\n```\n(The example above is for `Asha Rao`: 8 letters, so 12 dashes - and that is 5 lines in total including the banner. Print all five.)",
+      "starter": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string name;\n    getline(cin, name);\n    // print the diploma\n    return 0;\n}\n",
+      "hints": [
+        "You need the length of the name: `name.size()`. The border is the same line printed twice.",
+        "`string(count, '-')` creates a string of `count` dashes. So the border is \"+\" + string(name.size() + 4, '-') + \"+\".",
+        "cout << \"*** C/C++ GRADUATE ***\\n\" << border << \"\\n|  \" << name << \"  |\\n\" << border << \"\\nCongratulations, \" << name << \"! Now go build something.\\n\";"
+      ],
+      "tests": [
+        {"name": "example", "input": "Asha Rao\n", "expected": "*** C/C++ GRADUATE ***\n+------------+\n|  Asha Rao  |\n+------------+\nCongratulations, Asha Rao! Now go build something."},
+        {"name": "short name", "input": "Ravi\n", "expected": "*** C/C++ GRADUATE ***\n+--------+\n|  Ravi  |\n+--------+\nCongratulations, Ravi! Now go build something."},
+        {"name": "single letter", "input": "X\n", "expected": "*** C/C++ GRADUATE ***\n+-----+\n|  X  |\n+-----+\nCongratulations, X! Now go build something."},
+        {"name": "long name", "input": "Lakshmi Narayanan Iyer\n", "expected": "*** C/C++ GRADUATE ***\n+--------------------------+\n|  Lakshmi Narayanan Iyer  |\n+--------------------------+\nCongratulations, Lakshmi Narayanan Iyer! Now go build something."}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string name;\n    getline(cin, name);\n    string border = \"+\" + string(name.size() + 4, '-') + \"+\";\n    cout << \"*** C/C++ GRADUATE ***\\n\"\n         << border << \"\\n\"\n         << \"|  \" << name << \"  |\\n\"\n         << border << \"\\n\"\n         << \"Congratulations, \" << name << \"! Now go build something.\\n\";\n    return 0;\n}\n"
+    }
+  ]
+}

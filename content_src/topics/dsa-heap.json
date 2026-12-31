@@ -1,0 +1,85 @@
+{
+  "id": "dsa-heap",
+  "hook": "How does a hospital always treat the most critical patient first, even as new ones keep arriving? Or Dijkstra on Google Maps always expand the closest place? A heap - and 'Kth largest element' is a guaranteed interview classic.",
+  "lesson": [
+    {
+      "heading": "A heap keeps the winner on top",
+      "text": "A heap is a binary tree with one rule: in a max-heap every parent is >= its children, so the biggest is at the root; in a min-heap every parent is <= its children, so the smallest is at the root. It is only partly sorted - siblings have no order - but the best element is always instantly available.",
+      "code": "//   min-heap       array: 1 3 2 7 4\n//       1\n//      / \\\n//     3   2\n//    / \\\n//   7   4"
+    },
+    {
+      "heading": "Living inside an array",
+      "text": "Heaps are stored in a plain array with no pointers. For index i: parent is `(i-1)/2`, children are `2i+1` and `2i+2`. Push: add at the end, then sift UP while smaller than the parent. Pop: move the last element to the root, then sift DOWN, swapping with the smaller child. Each is O(log n) as the tree is only log n tall; peeking at the top is O(1).",
+      "code": "// push into a min-heap stored in vector<int> h\nh.push_back(x);\nint i = h.size() - 1;\nwhile (i > 0 && h[(i - 1) / 2] > h[i]) {\n    swap(h[(i - 1) / 2], h[i]);\n    i = (i - 1) / 2;\n}"
+    },
+    {
+      "heading": "std::priority_queue, and its famous trap",
+      "text": "C++ gives you this ready-made. The trap: `priority_queue<int>` is a MAX-heap by default. For a min-heap write `priority_queue<int, vector<int>, greater<int>>`. Remember: you can only see `top()`; there is no iterating in sorted order without popping.",
+      "code": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n\nint main() {\n    priority_queue<int> mx;\n    priority_queue<int, vector<int>, greater<int>> mn;\n    for (int x : {3, 1, 4}) { mx.push(x); mn.push(x); }\n    cout << mx.top() << ' ' << mn.top() << endl;\n}"
+    },
+    {
+      "heading": "Where heaps shine",
+      "text": "Task schedulers, Dijkstra's shortest path, merging sorted lists, 'top K' problems and heap sort. Trick for Kth largest: keep a min-heap of size k; whenever it grows beyond k, pop the smallest. What remains are the k largest, and the top is the kth largest. Cost: O(n log k), better than sorting everything at O(n log n)."
+    }
+  ],
+  "quiz": [
+    {"q": "What does `priority_queue<int> pq;` give you by default?", "options": ["A min-heap", "A max-heap", "A sorted array", "A FIFO queue"], "answer": 1, "why": "The default comparator is less<int>, which keeps the LARGEST on top. For smallest-first add `vector<int>, greater<int>`. It is not FIFO: order depends on value, not arrival."},
+    {"q": "In an array-based heap, which index holds the left child of index 3?", "options": ["4", "6", "7", "5"], "answer": 2, "why": "Left child = 2*i + 1 = 7. 6 would be 2*i, which is the formula for 1-indexed arrays; our arrays start at 0."},
+    {"q": "What is the time complexity of `push` and `pop` on a heap of n items?", "options": ["O(1)", "O(log n)", "O(n)", "O(n log n)"], "answer": 1, "why": "A sift-up or sift-down travels at most the tree height, about log n levels. Only reading top() is O(1)."},
+    {"q": "Is a heap fully sorted when you read its array from left to right?", "options": ["Yes, always", "No, only parent-child order is guaranteed", "Yes for min-heaps only", "Yes after one pop"], "answer": 1, "why": "Siblings and cousins can be in any relative order; the array 1 3 2 7 4 is a valid min-heap but not sorted. Repeated pops give sorted order."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\n#include <queue>\nusing namespace std;\nint main() {\n    priority_queue<int> pq;\n    for (int x : {3, 1, 4, 1, 5}) pq.push(x);\n    for (int i = 0; i < 3; i++) { cout << pq.top() << ' '; pq.pop(); }\n    cout << endl;\n}", "output": "5 4 3", "why": "Default priority_queue is a max-heap, so each pop yields the current largest: 5, then 4, then 3."},
+    {"language": "cpp", "code": "#include <iostream>\n#include <queue>\n#include <string>\n#include <vector>\nusing namespace std;\nint main() {\n    using P = pair<int, string>;\n    priority_queue<P, vector<P>, greater<P>> pq;\n    pq.push({2, \"sleep\"}); pq.push({1, \"exam\"}); pq.push({3, \"game\"});\n    while (!pq.empty()) { cout << pq.top().second << ' '; pq.pop(); }\n    cout << endl;\n}", "output": "exam sleep game", "why": "With greater<> it is a min-heap on the pair, comparing the number first, so priority 1 (exam) comes out before 2 (sleep) and 3 (game)."}
+  ],
+  "bug": {
+    "title": "Cheapest first? Nope, priciest first",
+    "language": "cpp",
+    "symptom": "A price-ordered list should print 1 2 3 (cheapest first) but prints 3 2 1.",
+    "code": "#include <iostream>\n#include <queue>\nusing namespace std;\n\nint main() {\n    priority_queue<int> prices;\n    prices.push(3); prices.push(1); prices.push(2);\n    while (!prices.empty()) {\n        cout << prices.top() << endl;\n        prices.pop();\n    }\n}",
+    "fixed_code": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n\nint main() {\n    priority_queue<int, vector<int>, greater<int>> prices;\n    prices.push(3); prices.push(1); prices.push(2);\n    while (!prices.empty()) {\n        cout << prices.top() << endl;\n        prices.pop();\n    }\n}",
+    "expected_output": "1\n2\n3",
+    "explanation": "std::priority_queue is a max-heap by default, so the largest comes out first. For a min-heap declare it as priority_queue<int, vector<int>, greater<int>>."
+  },
+  "exercises": [
+    {
+      "id": "dsa-heap-1",
+      "title": "Kth largest element",
+      "language": "cpp",
+      "prompt": "Input: `n k`, then n integers (1 <= k <= n). Print the k-th largest value (counting duplicates: in `4 4 4 1 2` the 3rd largest is 4). Use a min-heap of size k. Example: `6 2` / `3 2 1 5 6 4` prints `5`.",
+      "starter": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, k;\n    cin >> n >> k;\n    // keep only the k largest values seen so far, then print the answer\n    return 0;\n}\n",
+      "hints": [
+        "Sorting works, but a heap of size k is more elegant. Which kind of heap has the smallest of the k largest on top?",
+        "Use a min-heap. Push each number; whenever its size exceeds k, pop (that removes the smallest).",
+        "priority_queue<int, vector<int>, greater<int>> pq; for each x: pq.push(x); if ((int)pq.size() > k) pq.pop(); Finally print pq.top()."
+      ],
+      "tests": [
+        {"name": "sample", "input": "6 2\n3 2 1 5 6 4\n", "expected": "5"},
+        {"name": "single", "input": "1 1\n7\n", "expected": "7"},
+        {"name": "k equals n", "input": "5 5\n4 1 9 3 7\n", "expected": "1"},
+        {"name": "duplicates", "input": "5 3\n4 4 4 1 2\n", "expected": "4"},
+        {"name": "negatives", "input": "4 1\n-5 -2 -9 -3\n", "expected": "-2"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, k;\n    cin >> n >> k;\n    priority_queue<int, vector<int>, greater<int>> pq;\n    for (int i = 0; i < n; i++) {\n        int x;\n        cin >> x;\n        pq.push(x);\n        if ((int)pq.size() > k) pq.pop();\n    }\n    cout << pq.top() << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "dsa-heap-2",
+      "title": "Last stone weight",
+      "language": "cpp",
+      "prompt": "Input: `n`, then n stone weights. Repeat: take the two heaviest stones x >= y and smash them. If x == y both vanish; otherwise a stone of weight x - y remains. Print the weight of the last stone, or `0` if none remain. Example: `6` / `2 7 4 1 8 1` prints `1`.",
+      "starter": "#include <iostream>\n#include <queue>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    priority_queue<int> pq;\n    // read the stones, then simulate the smashing\n    return 0;\n}\n",
+      "hints": [
+        "You always need the two largest. That's exactly what a max-heap gives.",
+        "While at least two stones remain: take a = top, pop, then b = top, pop. If a != b push a - b.",
+        "After the loop, print pq.empty() ? 0 : pq.top()."
+      ],
+      "tests": [
+        {"name": "sample", "input": "6\n2 7 4 1 8 1\n", "expected": "1"},
+        {"name": "single stone", "input": "1\n5\n", "expected": "5"},
+        {"name": "cancel out", "input": "2\n3 3\n", "expected": "0"},
+        {"name": "chain", "input": "3\n2 2 1\n", "expected": "1"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <queue>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    priority_queue<int> pq;\n    for (int i = 0; i < n; i++) { int x; cin >> x; pq.push(x); }\n    while (pq.size() > 1) {\n        int a = pq.top(); pq.pop();\n        int b = pq.top(); pq.pop();\n        if (a != b) pq.push(a - b);\n    }\n    cout << (pq.empty() ? 0 : pq.top()) << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

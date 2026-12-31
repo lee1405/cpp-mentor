@@ -1,0 +1,64 @@
+{
+  "id": "phase4-review",
+  "hook": "You've just covered the stuff that separates 'I can write programs' from 'I can build and debug real software'. Quick check-in time - every miss here is just a map of what to revisit.",
+  "lesson": [
+    {
+      "heading": "Memory and crashes",
+      "text": "Locals live on the stack and vanish when the function returns. `new` memory lives on the heap until you `delete` it. Globals and `static` variables live for the whole program. Undefined behavior (out-of-bounds, null/dangling pointers, signed overflow) means 'anything can happen' - a segfault is the lucky, loud version. Unsigned wraparound is defined, but still surprising."
+    },
+    {
+      "heading": "Threads and locks",
+      "text": "Threads share globals and the heap but have their own stacks. Thread order is not guaranteed. Unprotected shared writes cause race conditions such as lost updates; a `std::mutex` with `std::lock_guard` lets one thread at a time into the critical section. Check-and-act must be done under one lock. Locking in inconsistent order risks deadlock."
+    },
+    {
+      "heading": "Tools and design",
+      "text": "CMake describes your project and generates the build; split code into headers and sources. Debug with breakpoints, watches and stepping, compiled with `-g`. Write small tests: Arrange, Act, Assert, with edge cases. In design: one job per class (S), extend by adding classes (O), depend on interfaces (D); Singleton, Factory and Observer are common patterns."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which variable survives after its function returns?",
+      "options": ["`int x = 3;` inside the function", "`static int x = 3;` inside the function", "A parameter passed by value", "A local array"],
+      "answer": 1,
+      "why": "Only the static local lives in static storage for the entire run. The others are on the stack frame, which is popped at return."
+    },
+    {
+      "q": "Which of these is undefined behavior?",
+      "options": ["`unsigned u = 0; u--;`", "`unsigned char c = 255; c++;`", "Reading `a[7]` from `int a[3]`", "Dividing an int by 2.0"],
+      "answer": 2,
+      "why": "Out-of-bounds access is UB. Unsigned wraparound (u-- and c++) is fully defined, and dividing by 2.0 is plain floating-point math."
+    },
+    {
+      "q": "Two threads run `balance += 10` on a shared int with no lock. What is the risk?",
+      "options": ["None - single statement is always atomic", "Lost updates from a race condition", "The compiler refuses to build", "Both threads run slower but correctly"],
+      "answer": 1,
+      "why": "`+=` is read-modify-write; interleaving between those steps loses one update. Single-statement does not mean atomic."
+    },
+    {
+      "q": "You want to know exactly which line changes `total` unexpectedly in a long run. Which debugger feature fits best?",
+      "options": ["A watchpoint on total", "Adding -O3", "A longer printf", "Restarting the computer"],
+      "answer": 0,
+      "why": "A watchpoint pauses precisely when the variable changes and shows who changed it. -O3 makes debugging harder, and blind printing is the slower route."
+    },
+    {
+      "q": "You add a new `UpiPayment` class implementing `Payment` and touch no existing code. Which principle does this show?",
+      "options": ["Single Responsibility", "Open/Closed", "Singleton", "Observer"],
+      "answer": 1,
+      "why": "Extending behaviour by adding a class instead of editing tested code is Open/Closed. Singleton and Observer are patterns, not this principle."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n\nint calls() {\n    static int n = 0;\n    n += 2;\n    return n;\n}\n\nint main() {\n    int x = calls();\n    int y = calls();\n    unsigned char c = 250;\n    c += 10;\n    std::cout << x << \" \" << y << \" \" << (int)c << \"\\n\";\n    return 0;\n}",
+      "output": "2 4 4",
+      "why": "The static n goes 2 then 4. For the unsigned char, 250 + 10 = 260 wraps modulo 256 to 4 (defined behavior)."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <queue>\n\nint main() {\n    std::queue<int> q;\n    int steps[] = {3, 1, 4, 1, 5};\n    int taken = 0;\n    for (int s : steps) {\n        if (s % 2 == 1) q.push(s);\n        else if (!q.empty()) { taken += q.front(); q.pop(); }\n    }\n    std::cout << taken << \" \" << q.size() << \"\\n\";\n    return 0;\n}",
+      "output": "3 3",
+      "why": "3 and 1 are pushed; 4 pops the front (3) so taken = 3; then 1 and 5 are pushed. Queue holds 1, 1, 5: size 3."
+    }
+  ]
+}

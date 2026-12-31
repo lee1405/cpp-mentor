@@ -1,0 +1,97 @@
+{
+  "id": "c-string-practice",
+  "hook": "Palindrome checks, word counters, reversing text: these are the exact string questions that show up in campus placement tests. Let's make them feel easy.",
+  "lesson": [
+    {
+      "heading": "Loop until you hit '\\0'",
+      "text": "Almost every string task is a loop over characters. You can use `strlen`, or you can walk until the terminator: `while (s[i] != '\\0')`. Writing your own `my_strlen` is a rite of passage: count characters until you meet the '\\0'. Once you can do this, you understand what the library functions really do.",
+      "code": "#include <stdio.h>\n\nint my_strlen(const char s[]) {\n    int n = 0;\n    while (s[n] != '\\0') n++;\n    return n;\n}\n\nint main(void) {\n    printf(\"%d\\n\", my_strlen(\"placement\"));\n    return 0;\n}"
+    },
+    {
+      "heading": "Reverse with two fingers",
+      "text": "Put one finger at the start (`i = 0`) and one at the end (`j = len - 1`). Swap the two characters, move the fingers towards each other, and stop when they meet. You only need to go halfway: `while (i < j)`. Reversing the whole way would undo your own work!",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[] = \"cricket\";\n    int i = 0, j = (int)strlen(s) - 1;\n    while (i < j) {\n        char t = s[i]; s[i] = s[j]; s[j] = t;\n        i++; j--;\n    }\n    printf(\"%s\\n\", s);\n    return 0;\n}"
+    },
+    {
+      "heading": "Palindromes: the same two fingers",
+      "text": "A palindrome (madam, level) reads the same backwards. You do not need to reverse anything: compare `s[i]` with `s[len - 1 - i]` for the first half. If any pair differs, it is not a palindrome. The classic slip is `s[len - i]`, which points at the '\\0' on the first step instead of the last letter.",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[] = \"level\";\n    int n = (int)strlen(s), ok = 1;\n    for (int i = 0; i < n / 2; i++)\n        if (s[i] != s[n - 1 - i]) ok = 0;\n    printf(\"%s\\n\", ok ? \"yes\" : \"no\");\n    return 0;\n}"
+    },
+    {
+      "heading": "Counting words with a flag",
+      "text": "Counting spaces gives the wrong answer for \"  hello   world \" because of extra spaces. Better: a word begins when you see a non-space character right after a space (or at the start). Keep a flag `inWord`. When you see a letter and `inWord` is 0, that is a new word: count it and set the flag. When you see a space, clear the flag.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char s[] = \"  hello   world \";\n    int words = 0, inWord = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] == ' ') inWord = 0;\n        else if (!inWord) { inWord = 1; words++; }\n    }\n    printf(\"%d\\n\", words);\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {"q": "When reversing a string in place with two indexes i and j, why do we loop only while `i < j`?", "options": ["Because strings have an even length", "Going past the middle would swap everything back again", "Because j can never be negative", "To avoid touching the '\\0'"], "answer": 1, "why": "Each swap fixes two positions, so halfway is enough. Continuing past the middle swaps pairs a second time and restores the original string. The '\\0' is already safe because j starts at len - 1."},
+    {"q": "For a string `s` of length n, which character mirrors `s[i]` in a palindrome check?", "options": ["s[n - i]", "s[n - 1 - i]", "s[n + 1 - i]", "s[i + 1]"], "answer": 1, "why": "The last letter is at index n-1, so the mirror of i is n-1-i. s[n - i] is tempting but for i = 0 it lands on the '\\0' terminator."},
+    {"q": "Why can't you count words just by counting spaces and adding 1?", "options": ["Spaces are not characters", "Leading, trailing or repeated spaces give the wrong count", "strlen does not count spaces", "Words can't contain spaces"], "answer": 1, "why": "\"a  b\" has two spaces but two words, and \"  a\" has leading spaces. Tracking when a word starts avoids this."},
+    {"q": "What is a safe way to write your own length function?", "options": ["Count until you find '\\0'", "Count until you find a space", "Use sizeof on the parameter", "Count until the array index reaches 100"], "answer": 0, "why": "The '\\0' marks the true end of the text. sizeof on a parameter gives the size of an address, and 100 is just a guess."}
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[] = \"abcd\";\n    int n = (int)strlen(s);\n    for (int i = 0; i < n; i++) {\n        char t = s[i]; s[i] = s[n - 1 - i]; s[n - 1 - i] = t;\n    }\n    printf(\"%s\\n\", s);\n    return 0;\n}",
+      "output": "abcd",
+      "why": "The loop runs all the way to n instead of n/2, so every pair is swapped twice (once from each side) and the string ends up exactly as it started."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char s[] = \" a  bc d \";\n    int spaces = 0, words = 0, in = 0;\n    for (int i = 0; s[i]; i++) {\n        if (s[i] == ' ') { spaces++; in = 0; }\n        else if (!in) { in = 1; words++; }\n    }\n    printf(\"%d %d\\n\", spaces, words);\n    return 0;\n}",
+      "output": "5 3",
+      "why": "There are 5 spaces (1 + 2 + 1 + 1 spaces around/between the words), but only 3 words: a, bc, d. So 'spaces + 1' would have been wrong."
+    }
+  ],
+  "bug": {
+    "title": "Madam is not a palindrome?!",
+    "language": "c",
+    "symptom": "The word `madam` should print YES but prints NO.",
+    "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[] = \"madam\";\n    int n = (int)strlen(s), ok = 1;\n    for (int i = 0; i < n / 2; i++) {\n        if (s[i] != s[n - i]) ok = 0;\n    }\n    printf(\"%s\\n\", ok ? \"YES\" : \"NO\");\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[] = \"madam\";\n    int n = (int)strlen(s), ok = 1;\n    for (int i = 0; i < n / 2; i++) {\n        if (s[i] != s[n - 1 - i]) ok = 0;\n    }\n    printf(\"%s\\n\", ok ? \"YES\" : \"NO\");\n    return 0;\n}",
+    "expected_output": "YES",
+    "explanation": "The last letter is at index n-1, not n. `s[n - i]` compares 'm' with the '\\0' terminator on the first step. Use `s[n - 1 - i]`."
+  },
+  "exercises": [
+    {
+      "id": "c-string-practice-1",
+      "title": "Chat message word counter",
+      "language": "c",
+      "prompt": "Read one line of text (it may have leading, trailing or repeated spaces). Print the number of words, where a word is a run of non-space characters. Example: `  hello   world ` prints `2`. An empty or all-space line prints `0`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    char s[200];\n    if (!fgets(s, sizeof(s), stdin)) s[0] = '\\0';\n    // count the words and print the number\n    return 0;\n}\n",
+      "hints": [
+        "A word starts at a non-space character whose previous character is a space (or that is at the very start).",
+        "Keep a flag inWord. A space (or the newline) clears it; a letter with the flag clear starts a new word.",
+        "for (int i = 0; s[i]; i++) { if (s[i]==' ' || s[i]=='\\n') inWord = 0; else if (!inWord) { inWord = 1; words++; } } printf(\"%d\\n\", words);"
+      ],
+      "tests": [
+        {"name": "normal", "input": "hello world\n", "expected": "2"},
+        {"name": "extra spaces", "input": "  hello   world \n", "expected": "2"},
+        {"name": "single word", "input": "placement\n", "expected": "1"},
+        {"name": "only spaces", "input": "     \n", "expected": "0"},
+        {"name": "sentence", "input": "I love C programming a lot\n", "expected": "6"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    char s[200];\n    if (!fgets(s, sizeof(s), stdin)) s[0] = '\\0';\n    int words = 0, inWord = 0;\n    for (int i = 0; s[i]; i++) {\n        if (s[i] == ' ' || s[i] == '\\n') inWord = 0;\n        else if (!inWord) { inWord = 1; words++; }\n    }\n    printf(\"%d\\n\", words);\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-string-practice-2",
+      "title": "Smart palindrome checker",
+      "language": "c",
+      "prompt": "Read one line. Ignoring case and everything that is not a letter or digit, print `YES` if it reads the same forwards and backwards, else `NO`. Example: `A man, a plan, a canal: Panama` prints `YES`. You may use `isalnum` and `tolower` from <ctype.h>.",
+      "starter": "#include <stdio.h>\n#include <string.h>\n#include <ctype.h>\n\nint main(void) {\n    char s[300];\n    fgets(s, sizeof(s), stdin);\n    // two fingers i and j; skip non-alphanumerics; compare lowercase\n    return 0;\n}\n",
+      "hints": [
+        "Use two indexes, i at the start and j at the last character, and move them towards each other.",
+        "Before comparing, move i forward while s[i] is not alphanumeric, and move j backward likewise. Then compare tolower(s[i]) and tolower(s[j]).",
+        "int i = 0, j = strlen(s) - 1, ok = 1; while (i < j) { if (!isalnum((unsigned char)s[i])) { i++; continue; } if (!isalnum((unsigned char)s[j])) { j--; continue; } if (tolower((unsigned char)s[i]) != tolower((unsigned char)s[j])) { ok = 0; break; } i++; j--; }"
+      ],
+      "tests": [
+        {"name": "classic", "input": "A man, a plan, a canal: Panama\n", "expected": "YES"},
+        {"name": "not palindrome", "input": "Hello World\n", "expected": "NO"},
+        {"name": "case", "input": "Nitin\n", "expected": "YES"},
+        {"name": "single char", "input": "x\n", "expected": "YES"},
+        {"name": "digits", "input": "12 3 21!\n", "expected": "YES"}
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <string.h>\n#include <ctype.h>\n\nint main(void) {\n    char s[300];\n    fgets(s, sizeof(s), stdin);\n    int i = 0, j = (int)strlen(s) - 1, ok = 1;\n    while (i < j) {\n        if (!isalnum((unsigned char)s[i])) { i++; continue; }\n        if (!isalnum((unsigned char)s[j])) { j--; continue; }\n        if (tolower((unsigned char)s[i]) != tolower((unsigned char)s[j])) { ok = 0; break; }\n        i++; j--;\n    }\n    puts(ok ? \"YES\" : \"NO\");\n    return 0;\n}\n"
+    }
+  ]
+}

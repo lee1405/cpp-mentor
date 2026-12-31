@@ -1,0 +1,70 @@
+{
+  "id": "capstone-build-2",
+  "hook": "A tracker that forgets everything when you close it is a toy. Today you add reports and a save/load format - the exact skill behind every 'export to Excel' button you've ever clicked.",
+  "lesson": [
+    {
+      "heading": "Today's slice: reports and persistence",
+      "text": "Your core works. Now add `LIST` (sorted), `TOTAL` (stock value = sum of qty x price), `LOW k` (items below k units) and `EXPORT` / `IMPORT` using CSV lines like `pen,10,5`. Because `std::map` iterates in key order, LIST and EXPORT are sorted for free - no sort call needed.",
+      "code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<string, int> qty = {{\"pen\", 10}, {\"ink\", 2}, {\"pad\", 9}};\n    long long total = 0;\n    for (const auto& [name, q] : qty) {\n        cout << name << \" \" << q << \"\\n\";\n        total += q;\n    }\n    cout << \"units: \" << total << \"\\n\";\n}"
+    },
+    {
+      "heading": "Persistence = turning objects into text and back",
+      "text": "Saving means serialising: write each item as one line `name,qty,price`. Loading means parsing it back. On a real machine you'd write the lines with `std::ofstream` and read with `std::ifstream`. Our practice browser has no files, so `EXPORT` prints the lines and `IMPORT n` reads n lines from stdin - same logic, different pipe.",
+      "code": "#include <fstream>\n#include <iostream>\n\nint main() {\n    std::ofstream out(\"inventory.csv\");\n    out << \"pen,10,5\\n\";\n    std::ifstream in(\"inventory.csv\");\n    std::string line;\n    while (std::getline(in, line)) std::cout << line << \"\\n\";\n}",
+      "display_only": true
+    },
+    {
+      "heading": "Parsing CSV with getline",
+      "text": "`getline(stream, str, ',')` reads up to the next comma instead of the next newline. Put the line in an `istringstream` and call it three times: name, qty text, price text. Convert the numbers with `stoi`. Remember: an empty field gives an empty string, so real programs check before converting.",
+      "code": "#include <iostream>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nint main() {\n    istringstream ls(\"pen,10,5\");\n    string name, q, p;\n    getline(ls, name, ',');\n    getline(ls, q, ',');\n    getline(ls, p, ',');\n    cout << name << \" has \" << stoi(q) * stoi(p) << \"\\n\";\n}"
+    },
+    {
+      "heading": "Watch your boundaries",
+      "text": "'Below 5' and 'at most 5' are different. Off-by-one in a comparison (`<` vs `<=`) is the most common reports bug. Use total value as `long long` too: 100000 items x Rs 100000 overflows `int`. Think about the edges now; you'll test them on polish day."
+    }
+  ],
+  "quiz": [
+    {"q": "Why does LIST come out alphabetically sorted without calling sort?", "options": ["cout sorts strings automatically", "std::map keeps its keys ordered and iterates in that order", "Strings are always stored sorted", "ADD sorts the input"], "answer": 1, "why": "std::map is a balanced tree ordered by key, so iterating from begin() to end() visits names in sorted order."},
+    {"q": "What does `getline(ls, field, ',')` do?", "options": ["Reads up to the next comma and stores it in field", "Reads exactly one character", "Reads the whole stream", "Reads a number"], "answer": 0, "why": "The third argument is the delimiter; the comma is consumed and discarded and the text before it lands in field."},
+    {"q": "An item has qty 5. Does `LOW 5` (items strictly below 5) list it?", "options": ["Yes, because 5 <= 5", "No, because 5 < 5 is false", "Only if price > 0", "It depends on the compiler"], "answer": 1, "why": "'Below 5' means qty < 5. Using <= is the classic off-by-one boundary bug."},
+    {"q": "Why store the total stock value in `long long`?", "options": ["int cannot hold negatives", "qty x price summed over many items can overflow a 32-bit int", "long long prints faster", "map requires it"], "answer": 1, "why": "Signed overflow is undefined behaviour. 64-bit integers give far more headroom for sums of products."}
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nint main() {\n    istringstream ss(\"a,,c\");\n    string f;\n    while (getline(ss, f, ',')) cout << \"[\" << f << \"]\";\n    cout << \"\\n\";\n}",
+      "output": "[a][][c]",
+      "why": "The empty text between the two commas is a real (empty) field, so getline returns it. Three fields in total."
+    }
+  ],
+  "bug": {
+    "title": "Low stock that isn't low",
+    "language": "cpp",
+    "symptom": "`LOW 5` should list only items with fewer than 5 units, but 'pen' (exactly 5) shows up too.",
+    "code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<string, int> qty = {{\"pen\", 5}, {\"ink\", 2}, {\"pad\", 9}};\n    int k = 5;\n    for (const auto& [name, q] : qty) {\n        if (q <= k) cout << name << \"\\n\";\n    }\n}",
+    "fixed_code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<string, int> qty = {{\"pen\", 5}, {\"ink\", 2}, {\"pad\", 9}};\n    int k = 5;\n    for (const auto& [name, q] : qty) {\n        if (q < k) cout << name << \"\\n\";\n    }\n}",
+    "expected_output": "ink",
+    "explanation": "`<=` includes the boundary value. 'Fewer than k' is `q < k`. Always test the value exactly at the boundary."
+  },
+  "exercises": [
+    {
+      "id": "capstone-build-2-a",
+      "title": "Reports, export and import",
+      "language": "cpp",
+      "prompt": "Extend the tracker. Read lines until EOF; skip blank lines. Input is valid. Commands:\n- `ADD <name> <qty> <price>`: add qty (create if new) and set price. Print `OK`.\n- `LIST`: one line per item sorted by name: `<name> <qty> <price>`. Print `(empty)` if there are no items.\n- `TOTAL`: print `Total value: <sum of qty*price>`.\n- `LOW <k>`: print names of items with qty strictly less than k, one per line sorted by name, or `none`.\n- `EXPORT`: one line per item sorted by name: `<name>,<qty>,<price>` (prints nothing if empty).\n- `IMPORT <n>`: the next n lines are CSV `name,qty,price`; store each exactly like ADD would (merge qty, set price). Print `Imported <n>`.",
+      "starter": "#include <iostream>\n#include <map>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nstruct Item {\n    int qty = 0;\n    int price = 0;\n};\n\nint main() {\n    map<string, Item> items;\n    string line;\n    while (getline(cin, line)) {\n        istringstream ss(line);\n        string cmd;\n        if (!(ss >> cmd)) continue;\n        // handle ADD, LIST, TOTAL, LOW, EXPORT, IMPORT\n    }\n    return 0;\n}\n",
+      "hints": [
+        "Iterate with `for (const auto& [name, it] : items)` - the map is already sorted. Use `long long` for the total.",
+        "For IMPORT, read n with `ss >> n`, then loop n times calling `getline(cin, l)` and split l with an istringstream and `getline(ls, field, ',')` three times.",
+        "ADD and IMPORT share logic: `Item& it = items[name]; it.qty += q; it.price = p;`. Put it in a small lambda or function. For LOW, keep a bool `any` and print `none` if it stays false."
+      ],
+      "tests": [
+        {"name": "list and total", "input": "ADD pen 10 5\nADD ink 2 20\nLIST\nTOTAL\n", "expected": "OK\nOK\nink 2 20\npen 10 5\nTotal value: 90"},
+        {"name": "low boundary", "input": "ADD pen 5 5\nADD ink 2 20\nADD pad 9 30\nLOW 5\nLOW 1\n", "expected": "OK\nOK\nOK\nink\nnone"},
+        {"name": "empty", "input": "LIST\nTOTAL\nEXPORT\nLOW 3\n", "expected": "(empty)\nTotal value: 0\nnone"},
+        {"name": "round trip", "input": "ADD pen 10 5\nADD ink 2 20\nEXPORT\nIMPORT 2\npen,5,6\nbook,1,100\nLIST\n", "expected": "OK\nOK\nink,2,20\npen,10,5\nImported 2\nbook 1 100\nink 2 20\npen 15 6"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <map>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nstruct Item {\n    int qty = 0;\n    int price = 0;\n};\n\nint main() {\n    map<string, Item> items;\n    auto store = [&](const string& n, int q, int p) {\n        Item& it = items[n];\n        it.qty += q;\n        it.price = p;\n    };\n    string line;\n    while (getline(cin, line)) {\n        istringstream ss(line);\n        string cmd;\n        if (!(ss >> cmd)) continue;\n        if (cmd == \"ADD\") {\n            string n;\n            int q = 0, p = 0;\n            ss >> n >> q >> p;\n            store(n, q, p);\n            cout << \"OK\\n\";\n        } else if (cmd == \"LIST\") {\n            if (items.empty()) cout << \"(empty)\\n\";\n            for (const auto& [n, it] : items) cout << n << \" \" << it.qty << \" \" << it.price << \"\\n\";\n        } else if (cmd == \"TOTAL\") {\n            long long t = 0;\n            for (const auto& [n, it] : items) t += (long long)it.qty * it.price;\n            cout << \"Total value: \" << t << \"\\n\";\n        } else if (cmd == \"LOW\") {\n            int k = 0;\n            ss >> k;\n            bool any = false;\n            for (const auto& [n, it] : items) {\n                if (it.qty < k) {\n                    cout << n << \"\\n\";\n                    any = true;\n                }\n            }\n            if (!any) cout << \"none\\n\";\n        } else if (cmd == \"EXPORT\") {\n            for (const auto& [n, it] : items) cout << n << \",\" << it.qty << \",\" << it.price << \"\\n\";\n        } else if (cmd == \"IMPORT\") {\n            int cnt = 0;\n            ss >> cnt;\n            for (int i = 0; i < cnt; i++) {\n                string l;\n                getline(cin, l);\n                istringstream ls(l);\n                string n, qs, ps;\n                getline(ls, n, ',');\n                getline(ls, qs, ',');\n                getline(ls, ps, ',');\n                store(n, stoi(qs), stoi(ps));\n            }\n            cout << \"Imported \" << cnt << \"\\n\";\n        }\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "id": "c-dynamic-memory",
+  "hook": "Imagine a cricket app that must store scores for however many balls get bowled - 120 in a T20, 300 in an ODI. You can't know the size when you write the code. That's exactly why `malloc` exists.",
+  "lesson": [
+    {
+      "heading": "Stack vs heap: hostel room vs rented flat",
+      "text": "Normal local variables live on the **stack**: automatic, tidy, and cleaned up the moment the function ends - like your hostel room, which is yours only while you're enrolled. The **heap** is like renting a flat: you ask for space whenever you want, of any size, and it stays yours until YOU hand back the keys with `free`."
+    },
+    {
+      "heading": "malloc: ask for bytes, get a pointer",
+      "text": "`malloc(bytes)` returns a pointer to that many bytes of heap memory, or `NULL` if it failed. Always multiply by `sizeof` so you're counting elements, not guessing bytes. Check for `NULL` before using it. The memory contains garbage until you fill it.",
+      "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n = 5;\n    int *score = malloc(n * sizeof(int));\n    if (score == NULL) {\n        printf(\"out of memory\\n\");\n        return 1;\n    }\n    for (int i = 0; i < n; i++) score[i] = (i + 1) * 10;\n    printf(\"%d %d\\n\", score[0], score[n - 1]);\n    free(score);\n    return 0;\n}"
+    },
+    {
+      "heading": "calloc: the same, but zeroed",
+      "text": "`calloc(count, size)` takes the element count and element size separately, and fills everything with zeros. Perfect for counters and tallies where you want to start from 0. `malloc` is slightly faster because it skips that cleaning, but then you must initialise every element yourself.",
+      "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int *tally = calloc(6, sizeof(int));\n    tally[4] += 1;\n    tally[4] += 1;\n    printf(\"%d %d\\n\", tally[0], tally[4]);\n    free(tally);\n    return 0;\n}"
+    },
+    {
+      "heading": "free: hand the keys back",
+      "text": "Every successful `malloc`/`calloc` needs exactly one `free`. If you forget, the memory stays reserved until the program ends (a leak). After `free(p)`, don't touch `*p` again - the flat isn't yours anymore. A good habit: write the `free` right when you write the `malloc`, then fill in the code between."
+    }
+  ],
+  "quiz": [
+    {"q": "Where does memory from `malloc` live?", "options": ["On the stack, like local variables", "On the heap, until you call free", "In the CPU registers", "In the source file"], "answer": 1, "why": "malloc gives heap memory that stays until freed. Stack memory is the automatic kind that vanishes when the function returns - that's the thing people mix it up with."},
+    {"q": "Which line correctly allocates space for 10 doubles?", "options": ["malloc(10)", "malloc(10 * sizeof(double))", "malloc(sizeof(10))", "malloc(sizeof(double))"], "answer": 1, "why": "malloc counts BYTES. malloc(10) is only 10 bytes (about 1 double). You need elements times bytes per element."},
+    {"q": "What is the difference between malloc and calloc?", "options": ["calloc is used for characters only", "calloc zeroes the memory, malloc leaves garbage", "malloc zeroes the memory, calloc does not", "There is no difference"], "answer": 1, "why": "calloc(count, size) zero-fills. malloc's memory holds leftover garbage, so reading it before writing gives unpredictable values."},
+    {"q": "malloc returns NULL. What does it mean?", "options": ["The memory was allocated but is empty", "The allocation failed - do not use the pointer", "It allocated 0 bytes successfully", "free has already been called"], "answer": 1, "why": "NULL means no memory was given. Empty memory (garbage or zeros) still comes back as a real address, so NULL is a failure signal, not an 'empty' signal."}
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int *p = calloc(4, sizeof(int));\n    p[2] = 7;\n    printf(\"%d %d\\n\", p[0] + p[1] + p[2], p[3]);\n    free(p);\n    return 0;\n}",
+      "output": "7 0",
+      "why": "calloc zero-fills all four ints, so only p[2] is non-zero: 0 + 0 + 7 = 7, and p[3] is still 0."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int *a = malloc(sizeof(int));\n    *a = 5;\n    int *b = a;\n    *b = 9;\n    printf(\"%d %d\\n\", *a, *b);\n    free(a);\n    return 0;\n}",
+      "output": "9 9",
+      "why": "`b = a` copies the ADDRESS, not the box. Both pointers point to the same heap int, so writing through b changes what a sees. And only one free is needed because there is only one malloc."
+    }
+  ],
+  "bug": {
+    "title": "The allocation that vanished",
+    "language": "c",
+    "symptom": "The program prints \"no memory\" even though plenty of memory is available.",
+    "code": "#include <stdio.h>\n#include <stdlib.h>\n\nvoid make_array(int *p, int n) {\n    p = malloc(n * sizeof(int));\n}\n\nint main(void) {\n    int *arr = NULL;\n    make_array(arr, 5);\n    if (arr == NULL) {\n        printf(\"no memory\\n\");\n    } else {\n        printf(\"ready\\n\");\n        free(arr);\n    }\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n#include <stdlib.h>\n\nint *make_array(int n) {\n    return malloc(n * sizeof(int));\n}\n\nint main(void) {\n    int *arr = make_array(5);\n    if (arr == NULL) {\n        printf(\"no memory\\n\");\n    } else {\n        printf(\"ready\\n\");\n        free(arr);\n    }\n    return 0;\n}",
+    "expected_output": "ready",
+    "explanation": "C passes arguments by value, so `p` inside make_array is a copy of `arr`. Assigning the new address to the copy leaves `arr` as NULL (and the block is leaked!). Return the pointer from the function instead."
+  },
+  "exercises": [
+    {
+      "id": "c-dynamic-memory-1",
+      "title": "Score board on the heap",
+      "language": "c",
+      "prompt": "Read an integer `n` (1 <= n <= 1000), then `n` match scores. Allocate an array of exactly `n` ints with `malloc`, store the scores, and print the highest score and the average in this exact format: `max=<max> avg=<average with 1 decimal>`. Free the array at the end. Example: input `3` then `40 90 20` prints `max=90 avg=50.0`.",
+      "starter": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    // 1. malloc an int array of size n\n    // 2. read the scores, track the max and the sum\n    // 3. print max=<max> avg=<avg> then free the array\n    return 0;\n}\n",
+      "hints": [
+        "You need n * sizeof(int) bytes. Once you have the pointer, use it like an array: scores[i].",
+        "Track `max` while reading: start with the first score, and update whenever a bigger one appears. Keep a running `sum` too.",
+        "printf(\"max=%d avg=%.1f\\n\", max, (double)sum / n); - and don't forget free(scores)."
+      ],
+      "tests": [
+        {"name": "basic", "input": "3\n40 90 20\n", "expected": "max=90 avg=50.0"},
+        {"name": "single", "input": "1\n77\n", "expected": "max=77 avg=77.0"},
+        {"name": "fraction", "input": "4\n1 2 2 2\n", "expected": "max=2 avg=1.8"},
+        {"name": "negative max", "input": "3\n-5 -2 -9\n", "expected": "max=-2 avg=-5.3"}
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    int *s = malloc(n * sizeof(int));\n    if (s == NULL) return 1;\n    int max = 0, sum = 0;\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &s[i]);\n        sum += s[i];\n        if (i == 0 || s[i] > max) max = s[i];\n    }\n    printf(\"max=%d avg=%.1f\\n\", max, (double)sum / n);\n    free(s);\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-dynamic-memory-2",
+      "title": "Dice tally with calloc",
+      "language": "c",
+      "prompt": "Read an integer `n`, then `n` dice rolls (each between 1 and 6). Use `calloc` to create a tally array, count how many times each face appeared, and print six lines in the form `<face>: <count>`, for faces 1 to 6. Example: rolls `1 6 6` print `1: 1`, `2: 0`, ... `6: 2`.",
+      "starter": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    // calloc 7 ints (index 0 unused), count the rolls, print faces 1..6\n    return 0;\n}\n",
+      "hints": [
+        "Why calloc? Because every counter must start at 0 - exactly what calloc gives you.",
+        "Allocate 7 ints so tally[face] works directly. For each roll: tally[face]++.",
+        "for (int f = 1; f <= 6; f++) printf(\"%d: %d\\n\", f, tally[f]); then free(tally)."
+      ],
+      "tests": [
+        {"name": "mixed", "input": "3\n1 6 6\n", "expected": "1: 1\n2: 0\n3: 0\n4: 0\n5: 0\n6: 2"},
+        {"name": "no rolls", "input": "0\n", "expected": "1: 0\n2: 0\n3: 0\n4: 0\n5: 0\n6: 0"},
+        {"name": "all same", "input": "4\n3 3 3 3\n", "expected": "1: 0\n2: 0\n3: 4\n4: 0\n5: 0\n6: 0"}
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    int *tally = calloc(7, sizeof(int));\n    if (tally == NULL) return 1;\n    for (int i = 0; i < n; i++) {\n        int f;\n        scanf(\"%d\", &f);\n        tally[f]++;\n    }\n    for (int f = 1; f <= 6; f++) printf(\"%d: %d\\n\", f, tally[f]);\n    free(tally);\n    return 0;\n}\n"
+    }
+  ]
+}

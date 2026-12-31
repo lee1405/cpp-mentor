@@ -1,0 +1,97 @@
+{
+  "id": "c-files",
+  "hook": "Close a game and reopen it - your progress is still there. Your marks, your WhatsApp chats, your IPL fantasy team: all of it lives in files. Variables vanish when a program ends; files don't.",
+  "lesson": [
+    {
+      "heading": "A file is a notebook you must open and close",
+      "text": "Variables are a whiteboard - wiped when the program ends. A file is a notebook on disk. To use it you `fopen` (open) it, read or write through a `FILE *` handle, then `fclose` it so everything is really saved. The mode string says what you intend: `\"r\"` read, `\"w\"` write (erases existing!), `\"a\"` append.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    FILE *f = fopen(\"marks.txt\", \"w\");\n    if (f == NULL) {\n        printf(\"could not open file\\n\");\n        return 1;\n    }\n    fprintf(f, \"Asha,78\\n\");\n    fprintf(f, \"Ravi,64\\n\");\n    fclose(f);\n    return 0;\n}",
+      "display_only": true
+    },
+    {
+      "heading": "Always check for NULL",
+      "text": "`fopen` returns `NULL` when it fails: file missing, no permission, wrong folder. Using a NULL handle crashes your program, so check right away - exactly like you check `malloc`. Reading text line by line is `fgets(buffer, size, f)`, which returns NULL at the end of the file.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    FILE *f = fopen(\"marks.txt\", \"r\");\n    if (f == NULL) {\n        printf(\"marks.txt not found\\n\");\n        return 1;\n    }\n    char line[100];\n    while (fgets(line, sizeof line, f) != NULL) {\n        printf(\"got: %s\", line);\n    }\n    fclose(f);\n    return 0;\n}",
+      "display_only": true
+    },
+    {
+      "heading": "Text vs binary: fprintf vs fwrite",
+      "text": "A **text** file stores human-readable characters: the number 12345 takes 5 bytes ('1','2',...). A **binary** file stores raw memory: an `int` is 4 bytes, whatever its value. `fwrite(&x, sizeof x, 1, f)` and `fread(&x, sizeof x, 1, f)` copy raw bytes - compact and fast, but you can't read them in Notepad.",
+      "code": "#include <stdio.h>\n\ntypedef struct { char name[16]; int marks; } Student;\n\nint main(void) {\n    Student s = {\"Asha\", 78};\n    FILE *f = fopen(\"students.bin\", \"wb\");\n    if (f == NULL) return 1;\n    fwrite(&s, sizeof s, 1, f);\n    fclose(f);\n    return 0;\n}",
+      "display_only": true
+    },
+    {
+      "heading": "Practise the ideas without a disk",
+      "text": "Our in-browser compiler has no disk, but the same skills work on strings: `snprintf` is `fprintf` into a buffer, and `sscanf` is `fscanf` from a buffer. And like `fopen`, `sscanf` tells you whether it worked: it returns how many values it filled. Check that number!",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char rec[32];\n    snprintf(rec, sizeof rec, \"%s,%d\", \"Asha\", 78);\n    printf(\"%s\\n\", rec);\n\n    char name[16];\n    int marks;\n    int got = sscanf(rec, \"%15[^,],%d\", name, &marks);\n    printf(\"%d fields: %s -> %d\\n\", got, name, marks);\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {"q": "You open a file with mode \"w\" that already has data. What happens?", "options": ["New text is added at the end", "The old contents are erased", "fopen fails", "Nothing changes until fclose"], "answer": 1, "why": "\"w\" truncates the file to empty immediately. \"a\" is the mode that appends to the end - the one people intend when they say 'add to the file'."},
+    {"q": "Why must you check `fopen`'s result against NULL?", "options": ["NULL means the file is empty", "It returns NULL on failure and using it would crash", "It speeds up reading", "It is only needed in binary mode"], "answer": 1, "why": "NULL means the file couldn't be opened (missing, no permission). An EMPTY file still opens fine, so NULL doesn't mean empty."},
+    {"q": "What is the main difference between text and binary files?", "options": ["Binary files are always smaller on screen", "Text stores readable characters; binary stores raw bytes of memory", "Text files cannot hold numbers", "Binary files need no fclose"], "answer": 1, "why": "In text, the number 12345 is five characters; in binary it's the raw 4 bytes of an int. Both can hold numbers, and both need fclose."},
+    {"q": "`sscanf(\"42 abc\", \"%d %d\", &a, &b)` returns what?", "options": ["2", "1", "0", "42"], "answer": 1, "why": "It returns the number of values successfully filled. 42 matched, but \"abc\" isn't a number, so it stopped: 1. Checking this return value is how you detect bad input."}
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char buf[6];\n    int n = snprintf(buf, sizeof buf, \"%s\", \"Mumbai Indians\");\n    printf(\"%s %d\\n\", buf, n);\n    return 0;\n}",
+      "output": "Mumba 14",
+      "why": "snprintf never writes past the buffer: it keeps 5 characters plus the terminating '\\0'. But its return value is the length it WOULD have needed (14), which is how you detect truncation."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int a = -1, b = -1;\n    int r = sscanf(\"42 abc\", \"%d %d\", &a, &b);\n    printf(\"%d %d %d\\n\", r, a, b);\n    return 0;\n}",
+      "output": "1 42 -1",
+      "why": "Matching stops at 'abc', so only a is filled (return value 1) and b keeps its old value -1. A failed parse leaves variables untouched - always check the return."
+    }
+  ],
+  "bug": {
+    "title": "The marks that were never read",
+    "language": "c",
+    "symptom": "For the bad line \"Ravi,abc\" the program prints a score of -1 as if it were real; it should print Invalid.",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    const char *line = \"Ravi,abc\";\n    char name[16];\n    int marks = -1;\n    sscanf(line, \"%15[^,],%d\", name, &marks);\n    printf(\"%s scored %d\\n\", name, marks);\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nint main(void) {\n    const char *line = \"Ravi,abc\";\n    char name[16];\n    int marks = -1;\n    if (sscanf(line, \"%15[^,],%d\", name, &marks) == 2)\n        printf(\"%s scored %d\\n\", name, marks);\n    else\n        printf(\"Invalid\\n\");\n    return 0;\n}",
+    "expected_output": "Invalid",
+    "explanation": "sscanf (like fscanf and fopen) reports failure through its return value. It returned 1 (only the name matched), but the code ignored that and used a leftover marks value. Compare the return with the number of fields you expect."
+  },
+  "exercises": [
+    {
+      "id": "c-files-1",
+      "title": "Record builder",
+      "language": "c",
+      "prompt": "Read a student's `name` (one word) and `marks` (int). Build the record string `name,marks` using `snprintf` into a buffer of exactly 16 chars (`char rec[16]`). Print the record on one line, then `len=<n>` where n is `strlen(rec)`. Long names get truncated by the buffer - that's expected. Example: `Asha 78` prints `Asha,78` and `len=7`.",
+      "starter": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char name[40];\n    int marks;\n    scanf(\"%39s %d\", name, &marks);\n    char rec[16];\n    // snprintf into rec, then print it and its length\n    return 0;\n}\n",
+      "hints": [
+        "snprintf works like printf, but takes a destination buffer and its size first.",
+        "snprintf(rec, sizeof rec, \"%s,%d\", name, marks); - sizeof rec is 16, so at most 15 characters fit.",
+        "Then printf(\"%s\\n\", rec); printf(\"len=%d\\n\", (int)strlen(rec));"
+      ],
+      "tests": [
+        {"name": "short", "input": "Asha 78\n", "expected": "Asha,78\nlen=7"},
+        {"name": "truncated", "input": "Bartholomew_Junior 100\n", "expected": "Bartholomew_Jun\nlen=15"},
+        {"name": "exactly fits", "input": "Abcdefghijkl 5\n", "expected": "Abcdefghijkl,5\nlen=14"}
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char name[40];\n    int marks;\n    scanf(\"%39s %d\", name, &marks);\n    char rec[16];\n    snprintf(rec, sizeof rec, \"%s,%d\", name, marks);\n    printf(\"%s\\n\", rec);\n    printf(\"len=%d\\n\", (int)strlen(rec));\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-files-2",
+      "title": "Parse a record safely",
+      "language": "c",
+      "prompt": "Read ONE line (use `fgets`) that should look like `name,marks`. Parse it with `sscanf` using `\"%19[^,],%d\"`. If both fields were read, print `<name> got <marks>`; otherwise print `Invalid record`. Example: `Asha,78` prints `Asha got 78`; `Asha,xx` prints `Invalid record`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    char line[100];\n    char name[20];\n    int marks;\n    // fgets a line, sscanf it, check the return value\n    return 0;\n}\n",
+      "hints": [
+        "fgets(line, sizeof line, stdin) reads a whole line, like reading one line of a file.",
+        "int got = sscanf(line, \"%19[^,],%d\", name, &marks); got is how many fields matched.",
+        "if (got == 2) printf(\"%s got %d\\n\", name, marks); else printf(\"Invalid record\\n\");"
+      ],
+      "tests": [
+        {"name": "valid", "input": "Asha,78\n", "expected": "Asha got 78"},
+        {"name": "bad marks", "input": "Asha,xx\n", "expected": "Invalid record"},
+        {"name": "no comma", "input": "Ravi 55\n", "expected": "Invalid record"},
+        {"name": "empty line", "input": "\n", "expected": "Invalid record"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    char line[100];\n    char name[20];\n    int marks;\n    if (fgets(line, sizeof line, stdin) == NULL) {\n        printf(\"Invalid record\\n\");\n        return 0;\n    }\n    if (sscanf(line, \"%19[^,],%d\", name, &marks) == 2)\n        printf(\"%s got %d\\n\", name, marks);\n    else\n        printf(\"Invalid record\\n\");\n    return 0;\n}\n"
+    }
+  ]
+}

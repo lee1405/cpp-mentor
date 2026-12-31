@@ -1,0 +1,66 @@
+{
+  "id": "cpp-inheritance",
+  "hook": "In a game, Archer, Mage and Warrior all have health and a name - you don't want to type that three times. Inheritance lets new classes borrow from existing ones, like a new Instagram account type inheriting every normal-account feature.",
+  "lesson": [
+    {
+      "heading": "Is-a: the family tree",
+      "text": "Inheritance models an 'is-a' relationship: a Dog is an Animal. The base class holds what's common; the derived class gets all of it for free and adds its own extras. Syntax: `class Dog : public Animal`.",
+      "code": "#include <iostream>\nusing namespace std;\n\nclass Animal {\npublic:\n    string name = \"pet\";\n    void eat() { cout << name << \" eats\\n\"; }\n};\n\nclass Dog : public Animal {\npublic:\n    void bark() { cout << name << \" barks\\n\"; }\n};\n\nint main() {\n    Dog d;\n    d.eat();\n    d.bark();\n    return 0;\n}"
+    },
+    {
+      "heading": "Inheritance modes and protected",
+      "text": "`public` inheritance (use this 95% of the time) keeps public members public. `private` inheritance makes everything the base offered private inside the derived class. A `protected` member is private to outsiders but visible to derived classes - a family secret. Private base members are never directly accessible to children.",
+      "code": "class Account {\nprotected:\n    int balance = 0;     // children can use it\nprivate:\n    int pin = 1234;      // not even children\n};\n\nclass Savings : public Account {\npublic:\n    void addInterest() { balance += balance / 10; }\n};"
+    },
+    {
+      "heading": "Constructors in a family",
+      "text": "The base part is built first, then the derived part. To pass arguments to the base constructor, use the initializer list: `Dog(string n) : Animal(n) {}`. Destruction is the reverse: derived first, then base. Create the foundation before the penthouse; demolish the penthouse first.",
+      "code": "#include <iostream>\nusing namespace std;\n\nclass Base {\npublic:\n    Base() { cout << \"Base \"; }\n    ~Base() { cout << \"~Base \"; }\n};\n\nclass Derived : public Base {\npublic:\n    Derived() { cout << \"Derived \"; }\n    ~Derived() { cout << \"~Derived \"; }\n};\n\nint main() {\n    Derived d;\n    return 0;\n}"
+    },
+    {
+      "heading": "Reuse, and overriding",
+      "text": "Derived classes can redefine a base function to customize it, and can still call the base version with `Base::fn()`. Common mistake: using inheritance just to reuse code when the 'is-a' doesn't hold - a Stack is not a Vector. Ask: 'is a Dog really an Animal?'"
+    }
+  ],
+  "quiz": [
+    {"q": "Which relationship fits inheritance best?", "options": ["Car has an Engine", "Car is a Vehicle", "Driver uses a Car", "Car contains 4 Wheels"], "answer": 1, "why": "Inheritance means 'is-a'. 'Has-a' (engine, wheels) is composition: put an Engine member inside Car instead."},
+    {"q": "What can a derived class NOT access in its base class?", "options": ["public members", "protected members", "private members", "static public members"], "answer": 2, "why": "Private members belong only to the base class itself. Many assume children see everything their parents have; that's what protected is for."},
+    {"q": "In what order do constructors run for `Derived d;`?", "options": ["Derived then Base", "Base then Derived", "Whichever was written first in the file", "Only Derived runs"], "answer": 1, "why": "The base part must exist before the derived part can be built on it. Destructors run in the opposite order."},
+    {"q": "Base has only `Base(int x)`. What must Derived's constructor do?", "options": ["Nothing, it's automatic", "Call Base(some int) in its initializer list", "Declare Base as friend", "Make x protected"], "answer": 1, "why": "Without a default Base constructor, the compiler doesn't know what argument to give. Write `Derived() : Base(5) {}`."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nstruct A { A() { cout << \"A \"; } ~A() { cout << \"~A \"; } };\nstruct B : A { B() { cout << \"B \"; } ~B() { cout << \"~B \"; } };\nstruct C : B { C() { cout << \"C \"; } ~C() { cout << \"~C \"; } };\n\nint main() {\n    C c;\n    return 0;\n}", "output": "A B C ~C ~B ~A", "why": "Construction goes down the chain: A, B, C. Destruction goes back up in exact reverse: ~C, ~B, ~A."},
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nclass Pet {\npublic:\n    void speak() { cout << \"...\\n\"; }\n};\n\nclass Cat : public Pet {\npublic:\n    void speak() { cout << \"Meow\\n\"; }\n};\n\nint main() {\n    Cat c;\n    Pet p = c;\n    c.speak();\n    p.speak();\n    return 0;\n}", "output": "Meow\n...", "why": "c.speak() uses Cat's version. `Pet p = c;` copies only the Pet part (slicing), and with a plain non-virtual function, p.speak() runs Pet's version. Virtual functions (next topic) change how pointers behave, though slicing by value still loses the Cat part."}
+  ],
+  "bug": {
+    "title": "The pin the child couldn't see",
+    "language": "cpp",
+    "symptom": "Compile error: 'int Account::balance' is private within this context in Savings",
+    "compile_error": true,
+    "code": "#include <iostream>\nusing namespace std;\n\nclass Account {\n    int balance = 1000;\npublic:\n    int get() { return balance; }\n};\n\nclass Savings : public Account {\npublic:\n    void addInterest() { balance += balance / 10; }\n};\n\nint main() {\n    Savings s;\n    s.addInterest();\n    cout << s.get() << \"\\n\";\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\nusing namespace std;\n\nclass Account {\nprotected:\n    int balance = 1000;\npublic:\n    int get() { return balance; }\n};\n\nclass Savings : public Account {\npublic:\n    void addInterest() { balance += balance / 10; }\n};\n\nint main() {\n    Savings s;\n    s.addInterest();\n    cout << s.get() << \"\\n\";\n    return 0;\n}",
+    "expected_output": "1100",
+    "explanation": "Private members aren't visible to derived classes. Marking balance `protected` lets Savings use it while still hiding it from outside code."
+  },
+  "exercises": [
+    {
+      "id": "cpp-inheritance-2",
+      "title": "Game characters: Warrior and Mage",
+      "language": "cpp",
+      "prompt": "`Character` has name and hp (hp must stay >= 0) and `takeHit(int dmg)`. `Warrior` inherits and also has armor: damage is reduced by armor (but at least 0). `Mage` is a plain Character. Input: `W name hp armor dmg` or `M name hp dmg`. Print `<name> has <hp> hp left`.",
+      "starter": "#include <iostream>\n#include <string>\nusing namespace std;\n\nclass Character {\nprotected:\n    string name;\n    int hp;\npublic:\n    Character(string n, int h) : name(n), hp(h) {}\n    void takeHit(int dmg) {\n        hp -= dmg;\n        if (hp < 0) hp = 0;\n    }\n    void report() { cout << name << \" has \" << hp << \" hp left\\n\"; }\n};\n\n// write class Warrior : public Character with armor\n\nint main() {\n    char type;\n    cin >> type;\n    if (type == 'W') {\n        string n; int h, a, d;\n        cin >> n >> h >> a >> d;\n        // create Warrior, hit it, report\n    } else {\n        string n; int h, d;\n        cin >> n >> h >> d;\n        // create Character, hit it, report\n    }\n    return 0;\n}\n",
+      "hints": [
+        "Warrior(string n, int h, int a) : Character(n, h), armor(a) {}",
+        "Define a Warrior::takeHit(int dmg) that computes int real = dmg - armor; if (real < 0) real = 0; then calls Character::takeHit(real).",
+        "In main: Warrior w(n,h,a); w.takeHit(d); w.report(); and for Mage: Character m(n,h); m.takeHit(d); m.report();"
+      ],
+      "tests": [
+        {"name": "warrior blocks", "input": "W Arjun 100 5 30\n", "expected": "Arjun has 75 hp left"},
+        {"name": "armor beats hit", "input": "W Tank 50 20 10\n", "expected": "Tank has 50 hp left"},
+        {"name": "mage", "input": "M Merlin 40 15\n", "expected": "Merlin has 25 hp left"},
+        {"name": "dies", "input": "M Rin 10 99\n", "expected": "Rin has 0 hp left"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\nusing namespace std;\n\nclass Character {\nprotected:\n    string name;\n    int hp;\npublic:\n    Character(string n, int h) : name(n), hp(h) {}\n    void takeHit(int dmg) {\n        hp -= dmg;\n        if (hp < 0) hp = 0;\n    }\n    void report() { cout << name << \" has \" << hp << \" hp left\\n\"; }\n};\n\nclass Warrior : public Character {\n    int armor;\npublic:\n    Warrior(string n, int h, int a) : Character(n, h), armor(a) {}\n    void takeHit(int dmg) {\n        int real = dmg - armor;\n        if (real < 0) real = 0;\n        Character::takeHit(real);\n    }\n};\n\nint main() {\n    char type;\n    cin >> type;\n    if (type == 'W') {\n        string n; int h, a, d;\n        cin >> n >> h >> a >> d;\n        Warrior w(n, h, a);\n        w.takeHit(d);\n        w.report();\n    } else {\n        string n; int h, d;\n        cin >> n >> h >> d;\n        Character m(n, h);\n        m.takeHit(d);\n        m.report();\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "id": "c-structs",
+  "hook": "A cricketer isn't just a number - he's a name, runs, balls faced, team, all together. Instagram profiles, UPI transactions, game characters: they're all bundles of related data. In C, that bundle is a `struct`.",
+  "lesson": [
+    {
+      "heading": "Why structs? One box with labelled compartments",
+      "text": "Without structs you'd juggle `name1`, `runs1`, `balls1`, `name2`, `runs2`... and they'd drift apart. A `struct` groups different types under one name, like a pencil box with slots. You define the shape once, then create as many variables of that shape as you like.",
+      "code": "#include <stdio.h>\n\nstruct Batter {\n    char name[20];\n    int runs;\n    int balls;\n};\n\nint main(void) {\n    struct Batter b = {\"Kohli\", 82, 50};\n    printf(\"%s: %d off %d\\n\", b.name, b.runs, b.balls);\n    return 0;\n}"
+    },
+    {
+      "heading": "The dot operator and typedef",
+      "text": "Use `.` to reach a member: `b.runs` is the runs inside `b`, and it behaves like any `int` variable. `typedef` lets you drop the word `struct` each time. Assigning one struct to another (`b2 = b;`) copies every member - even array members like `name`.",
+      "code": "#include <stdio.h>\n\ntypedef struct {\n    int x;\n    int y;\n} Point;\n\nint main(void) {\n    Point p = {3, 4};\n    p.x = p.x + 10;\n    Point q = p;\n    q.y = 0;\n    printf(\"%d %d | %d %d\\n\", p.x, p.y, q.x, q.y);\n    return 0;\n}"
+    },
+    {
+      "heading": "Initialization: three ways",
+      "text": "In order: `{3, 4}`. By name (clearer, C99): `{.y = 4, .x = 3}`. Anything you leave out is set to zero, and `{0}` zeroes the whole struct. Never leave a struct half-initialised by accident - declare it with an initializer.",
+      "code": "#include <stdio.h>\n\ntypedef struct {\n    char name[16];\n    int runs;\n    int wickets;\n} Player;\n\nint main(void) {\n    Player a = {\"Bumrah\", 5, 3};\n    Player b = {.name = \"Jadeja\", .runs = 40};\n    Player c = {0};\n    printf(\"%s %d %d\\n\", a.name, a.runs, a.wickets);\n    printf(\"%s %d %d\\n\", b.name, b.runs, b.wickets);\n    printf(\"[%s] %d\\n\", c.name, c.runs);\n    return 0;\n}"
+    },
+    {
+      "heading": "Common mistake: strings in struct members",
+      "text": "A `char name[20]` member is an array, and C won't let you assign to an array after declaration: `p.name = \"Rohit\";` is a compile error. Use `strcpy(p.name, \"Rohit\")` (from `<string.h>`), or set it in the initializer. Same rule as any `char` array."
+    }
+  ],
+  "quiz": [
+    {"q": "How do you access the `runs` member of a struct variable `b`?", "options": ["b->runs (always)", "b.runs", "runs(b)", "b[runs]"], "answer": 1, "why": "The dot operator works on a struct variable. `->` is for a POINTER to a struct, which is a later topic - tempting, but wrong for a plain variable."},
+    {"q": "Given `Point p = {1};` where Point has int x, y, z, what are y and z?", "options": ["Garbage", "Both 0", "Both 1", "Compile error"], "answer": 1, "why": "Members you leave out of an initializer list are zero-initialised, so y and z are 0. Garbage values only appear when there's NO initializer at all."},
+    {"q": "What does `Player b = a;` do (both Player structs)?", "options": ["Makes b another name for a", "Copies every member of a into b", "Copies only the first member", "It is a compile error"], "answer": 1, "why": "Struct assignment copies all members, so b is an independent copy. It's not an alias (that would be a pointer), so changing b later won't change a."},
+    {"q": "Which line is a compile error for `struct { char name[20]; } p;`?", "options": ["strcpy(p.name, \"Dhoni\");", "p.name[0] = 'D';", "p.name = \"Dhoni\";", "printf(\"%s\", p.name);"], "answer": 2, "why": "You cannot assign to a whole array. strcpy and element-wise assignment are fine; assignment of a string literal is only legal in the initializer."}
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nstruct P { int x, y, z; };\n\nint main(void) {\n    struct P p = {1};\n    printf(\"%d %d %d\\n\", p.x, p.y, p.z);\n    return 0;\n}",
+      "output": "1 0 0",
+      "why": "The list only provides x. The remaining members are zero-initialised by the rules of C initializers."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nstruct Pl { char name[8]; int r; };\n\nint main(void) {\n    struct Pl a = {\"Virat\", 50};\n    struct Pl b = a;\n    b.name[0] = 'X';\n    printf(\"%s %s %d\\n\", a.name, b.name, b.r);\n    return 0;\n}",
+      "output": "Virat Xirat 50",
+      "why": "Struct assignment copies the whole `name` array too, so b has its own private copy. Changing b.name does not touch a.name."
+    }
+  ],
+  "bug": {
+    "title": "Can't rename the player",
+    "language": "c",
+    "symptom": "The program won't compile: \"assignment to expression with array type\".",
+    "code": "#include <stdio.h>\n\ntypedef struct {\n    char name[20];\n    int runs;\n} Player;\n\nint main(void) {\n    Player p;\n    p.name = \"Rohit\";\n    p.runs = 45;\n    printf(\"%s %d\\n\", p.name, p.runs);\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n#include <string.h>\n\ntypedef struct {\n    char name[20];\n    int runs;\n} Player;\n\nint main(void) {\n    Player p;\n    strcpy(p.name, \"Rohit\");\n    p.runs = 45;\n    printf(\"%s %d\\n\", p.name, p.runs);\n    return 0;\n}",
+    "expected_output": "Rohit 45",
+    "compile_error": true,
+    "explanation": "`name` is an array, and arrays can't be assigned with `=`. strcpy copies the characters into it (include <string.h>). Initialising at declaration, `Player p = {\"Rohit\", 45};`, would also work."
+  },
+  "exercises": [
+    {
+      "id": "c-structs-1",
+      "title": "Strike rate showdown",
+      "language": "c",
+      "prompt": "Define a struct `Batter` (name, runs, balls). Read two batters, each on a line as `name runs balls` (name has no spaces, balls > 0). Strike rate = runs * 100 / balls. Print `<name> wins with SR <rate>` for the higher strike rate, with the rate to 2 decimals. On a tie print the FIRST batter. Example: `Kohli 82 50` and `Rohit 64 35` prints `Rohit wins with SR 182.86`.",
+      "starter": "#include <stdio.h>\n\n// define struct Batter here\n\nint main(void) {\n    // read two batters, compare strike rates, print the winner\n    return 0;\n}\n",
+      "hints": [
+        "struct Batter { char name[20]; int runs; int balls; }; then read with scanf(\"%19s %d %d\", b.name, &b.runs, &b.balls). Note: no & for the name array.",
+        "Compute each strike rate as a double: b.runs * 100.0 / b.balls.",
+        "if (sr2 > sr1) print the second batter, otherwise the first (that handles ties). printf(\"%s wins with SR %.2f\\n\", w.name, rate);"
+      ],
+      "tests": [
+        {"name": "second wins", "input": "Kohli 82 50\nRohit 64 35\n", "expected": "Rohit wins with SR 182.86"},
+        {"name": "first wins", "input": "Dhoni 40 20\nJadeja 30 20\n", "expected": "Dhoni wins with SR 200.00"},
+        {"name": "tie goes first", "input": "Gill 50 50\nIyer 100 100\n", "expected": "Gill wins with SR 100.00"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\ntypedef struct {\n    char name[20];\n    int runs;\n    int balls;\n} Batter;\n\nint main(void) {\n    Batter a, b;\n    scanf(\"%19s %d %d\", a.name, &a.runs, &a.balls);\n    scanf(\"%19s %d %d\", b.name, &b.runs, &b.balls);\n    double sa = a.runs * 100.0 / a.balls;\n    double sb = b.runs * 100.0 / b.balls;\n    Batter w = (sb > sa) ? b : a;\n    double sr = (sb > sa) ? sb : sa;\n    printf(\"%s wins with SR %.2f\\n\", w.name, sr);\n    return 0;\n}\n"
+    }
+  ]
+}

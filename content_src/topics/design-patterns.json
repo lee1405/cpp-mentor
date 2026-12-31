@@ -1,0 +1,112 @@
+{
+  "id": "design-patterns",
+  "hook": "Design patterns are named solutions to problems every programmer meets - like 'when a stock price changes, tell everyone who cares'. Knowing the names also lets you sound sharp in interviews and code reviews.",
+  "lesson": [
+    {
+      "heading": "Patterns: recipes, not copy-paste",
+      "text": "A design pattern is a proven recipe for a recurring design problem, with a name so teammates instantly know what you mean ('just make it a Factory'). They're not code you copy; they're shapes you recognise. We'll meet three: Singleton (one instance), Factory (create the right object), Observer (notify the interested)."
+    },
+    {
+      "heading": "Singleton: exactly one",
+      "text": "Sometimes there must be exactly one object - a logger or config. In C++ the easy, thread-safe way is a function-local static (a 'Meyers singleton'), returned by REFERENCE. Mistake: returning by value makes copies, defeating the point. Warning: it's effectively a global variable, so it makes testing harder; use it sparingly.",
+      "code": "class Logger {\n    int count = 0;\n    Logger() {}                      // private constructor\npublic:\n    Logger(const Logger&) = delete;  // no copies\n    static Logger& get() {\n        static Logger instance;      // created once, on first use\n        return instance;\n    }\n    void log() { count++; }\n};"
+    },
+    {
+      "heading": "Factory: ask, don't new",
+      "text": "Instead of scattering `new Circle` / `new Square` everywhere and `if` chains, put the decision in ONE function that takes a name and returns the right object through a common interface. Callers don't need to know concrete classes, so adding one later touches only the factory.",
+      "code": "std::unique_ptr<Shape> makeShape(const std::string& kind) {\n    if (kind == \"circle\") return std::make_unique<Circle>();\n    if (kind == \"square\") return std::make_unique<Square>();\n    return nullptr;   // unknown kind\n}"
+    },
+    {
+      "heading": "Observer: don't call us, we'll call you",
+      "text": "Think of a YouTube channel: viewers subscribe, and when a video is uploaded, everyone subscribed is notified. A **Subject** keeps a list of **Observers**; when its state changes it calls `update()` on each. The Subject doesn't know what observers do - alert, log, refresh a UI. This is how GUI events and notification systems work.",
+      "code": "class Observer {\npublic:\n    virtual void update(int value) = 0;\n    virtual ~Observer() = default;\n};\nclass Subject {\n    std::vector<Observer*> obs;\npublic:\n    void attach(Observer* o) { obs.push_back(o); }\n    void set(int v) { for (auto* o : obs) o->update(v); }\n};"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the point of the Singleton pattern?",
+      "options": ["Make a class faster", "Guarantee only one instance exists, with a global access point", "Allow many objects of the same class", "Hide a class from other files"],
+      "answer": 1,
+      "why": "Singleton restricts a class to one shared instance. It doesn't speed anything up, and it's the opposite of 'many objects'."
+    },
+    {
+      "q": "Why should a Meyers singleton's `get()` return `Logger&` rather than `Logger`?",
+      "options": ["References are faster in all cases", "Returning by value would copy it, so callers would modify copies, not the one instance", "C++ forbids returning objects", "To allow nullptr"],
+      "answer": 1,
+      "why": "A copy is a second object, which breaks 'exactly one' and loses updates. Speed is not the real reason. (Deleting the copy constructor makes this mistake a compile error.)"
+    },
+    {
+      "q": "What problem does a Factory solve?",
+      "options": ["Callers need to know which concrete class to construct", "Memory leaks", "Slow loops", "Naming variables"],
+      "answer": 0,
+      "why": "A factory centralises the choice of concrete class behind an interface, so callers just ask by name. It doesn't by itself fix leaks (smart pointers do) or speed."
+    },
+    {
+      "q": "In Observer, what happens when the Subject's state changes?",
+      "options": ["Observers must poll it constantly", "The Subject calls update() on every attached Observer", "The Subject is deleted", "Only the first observer is told"],
+      "answer": 1,
+      "why": "The whole point is push-style notification: no polling, and ALL attached observers hear about it."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n\nclass Counter {\n    int n = 0;\n    Counter() {}\npublic:\n    Counter(const Counter&) = delete;\n    static Counter& get() {\n        static Counter c;\n        return c;\n    }\n    void inc() { n++; }\n    int value() const { return n; }\n};\n\nvoid a() { Counter::get().inc(); }\nvoid b() { Counter::get().inc(); Counter::get().inc(); }\n\nint main() {\n    a();\n    b();\n    std::cout << Counter::get().value() << \"\\n\";\n    return 0;\n}",
+      "output": "3",
+      "why": "Every call to `get()` returns the SAME single object, so increments from a() and b() all accumulate: 1 + 2 = 3."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\n\nclass Observer {\npublic:\n    virtual void update(int v) = 0;\n    virtual ~Observer() = default;\n};\nclass Sum : public Observer {\npublic:\n    int total = 0;\n    void update(int v) override { total += v; }\n};\nclass Max : public Observer {\npublic:\n    int best = 0;\n    void update(int v) override { if (v > best) best = v; }\n};\n\nint main() {\n    Sum s;\n    Max m;\n    std::vector<Observer*> all = {&s, &m};\n    int events[] = {4, 9, 2};\n    for (int e : events)\n        for (Observer* o : all) o->update(e);\n    std::cout << s.total << \" \" << m.best << \"\\n\";\n    return 0;\n}",
+      "output": "15 9",
+      "why": "Each event is broadcast to both observers. Sum accumulates 4+9+2 = 15; Max keeps the biggest value seen, 9."
+    }
+  ],
+  "bug": {
+    "title": "The logger that logs to a copy",
+    "language": "cpp",
+    "symptom": "The logger is called twice, but the final count prints 0. Expected: 2",
+    "code": "#include <iostream>\n\nclass Logger {\n    int count = 0;\npublic:\n    static Logger get() {\n        static Logger instance;\n        return instance;\n    }\n    void log() { count++; }\n    int total() const { return count; }\n};\n\nint main() {\n    Logger::get().log();\n    Logger::get().log();\n    std::cout << Logger::get().total() << \"\\n\";\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n\nclass Logger {\n    int count = 0;\npublic:\n    static Logger& get() {\n        static Logger instance;\n        return instance;\n    }\n    void log() { count++; }\n    int total() const { return count; }\n};\n\nint main() {\n    Logger::get().log();\n    Logger::get().log();\n    std::cout << Logger::get().total() << \"\\n\";\n    return 0;\n}",
+    "expected_output": "2",
+    "explanation": "`Logger get()` returns a COPY of the static instance each time, so `log()` increments a throwaway copy. Return `Logger&` so everyone shares the one real instance."
+  },
+  "exercises": [
+    {
+      "id": "design-patterns-factory",
+      "title": "Shape factory",
+      "language": "cpp",
+      "prompt": "A `Shape` interface with `name()` and `sides()` is given, plus `Triangle`, `Square`, `Hexagon` classes. Write `std::unique_ptr<Shape> makeShape(const std::string& kind)` that returns the right object for `triangle`, `square` or `hexagon`, and nullptr otherwise. Read n words; for each print `<name> has <sides> sides`, or `unknown shape` if the factory returned nullptr.",
+      "starter": "#include <iostream>\n#include <memory>\n#include <string>\n\nclass Shape {\npublic:\n    virtual std::string name() const = 0;\n    virtual int sides() const = 0;\n    virtual ~Shape() = default;\n};\nclass Triangle : public Shape {\npublic:\n    std::string name() const override { return \"Triangle\"; }\n    int sides() const override { return 3; }\n};\nclass Square : public Shape {\npublic:\n    std::string name() const override { return \"Square\"; }\n    int sides() const override { return 4; }\n};\nclass Hexagon : public Shape {\npublic:\n    std::string name() const override { return \"Hexagon\"; }\n    int sides() const override { return 6; }\n};\n\n// write makeShape here\n\nint main() {\n    int n;\n    std::cin >> n;\n    for (int i = 0; i < n; i++) {\n        std::string kind;\n        std::cin >> kind;\n        // ask the factory and print\n    }\n    return 0;\n}\n",
+      "hints": [
+        "makeShape returns std::unique_ptr<Shape> and decides using the string kind.",
+        "if (kind == \"triangle\") return std::make_unique<Triangle>(); and similarly for the others; finish with return nullptr;",
+        "In main: auto s = makeShape(kind); if (!s) print 'unknown shape'; else print s->name() << \" has \" << s->sides() << \" sides\"."
+      ],
+      "tests": [
+        {"name": "two", "input": "2\ntriangle\nhexagon\n", "expected": "Triangle has 3 sides\nHexagon has 6 sides"},
+        {"name": "unknown", "input": "2\ncircle\nsquare\n", "expected": "unknown shape\nSquare has 4 sides"},
+        {"name": "only unknown", "input": "1\nblob\n", "expected": "unknown shape"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <memory>\n#include <string>\n\nclass Shape {\npublic:\n    virtual std::string name() const = 0;\n    virtual int sides() const = 0;\n    virtual ~Shape() = default;\n};\nclass Triangle : public Shape {\npublic:\n    std::string name() const override { return \"Triangle\"; }\n    int sides() const override { return 3; }\n};\nclass Square : public Shape {\npublic:\n    std::string name() const override { return \"Square\"; }\n    int sides() const override { return 4; }\n};\nclass Hexagon : public Shape {\npublic:\n    std::string name() const override { return \"Hexagon\"; }\n    int sides() const override { return 6; }\n};\n\nstd::unique_ptr<Shape> makeShape(const std::string& kind) {\n    if (kind == \"triangle\") return std::make_unique<Triangle>();\n    if (kind == \"square\") return std::make_unique<Square>();\n    if (kind == \"hexagon\") return std::make_unique<Hexagon>();\n    return nullptr;\n}\n\nint main() {\n    int n;\n    std::cin >> n;\n    for (int i = 0; i < n; i++) {\n        std::string kind;\n        std::cin >> kind;\n        auto s = makeShape(kind);\n        if (!s) std::cout << \"unknown shape\\n\";\n        else std::cout << s->name() << \" has \" << s->sides() << \" sides\\n\";\n    }\n    return 0;\n}\n"
+    },
+    {
+      "id": "design-patterns-observer",
+      "title": "Stock price observers",
+      "language": "cpp",
+      "prompt": "`Observer`, `Logger` (prints `LOG <price>`) and `Alert` (prints `ALERT <price>` only if price > 100) are given. Implement `Subject` with `attach(Observer*)` and `setPrice(int)`; setPrice stores nothing special - it just notifies all attached observers, in attach order. Main attaches Logger then Alert and reads prices until end of input.",
+      "starter": "#include <iostream>\n#include <vector>\n\nclass Observer {\npublic:\n    virtual void update(int price) = 0;\n    virtual ~Observer() = default;\n};\nclass Logger : public Observer {\npublic:\n    void update(int price) override { std::cout << \"LOG \" << price << \"\\n\"; }\n};\nclass Alert : public Observer {\npublic:\n    void update(int price) override {\n        if (price > 100) std::cout << \"ALERT \" << price << \"\\n\";\n    }\n};\n\n// write Subject here\n\nint main() {\n    Subject stock;\n    Logger logger;\n    Alert alert;\n    stock.attach(&logger);\n    stock.attach(&alert);\n    int p;\n    while (std::cin >> p) stock.setPrice(p);\n    return 0;\n}\n",
+      "hints": [
+        "Subject needs somewhere to remember its observers: a std::vector<Observer*>.",
+        "attach pushes the pointer onto the vector.",
+        "setPrice loops over the vector and calls o->update(price) on each one."
+      ],
+      "tests": [
+        {"name": "alert fires", "input": "50 150\n", "expected": "LOG 50\nLOG 150\nALERT 150"},
+        {"name": "boundary 100", "input": "100 101\n", "expected": "LOG 100\nLOG 101\nALERT 101"},
+        {"name": "no input", "input": "", "expected": ""}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\n\nclass Observer {\npublic:\n    virtual void update(int price) = 0;\n    virtual ~Observer() = default;\n};\nclass Logger : public Observer {\npublic:\n    void update(int price) override { std::cout << \"LOG \" << price << \"\\n\"; }\n};\nclass Alert : public Observer {\npublic:\n    void update(int price) override {\n        if (price > 100) std::cout << \"ALERT \" << price << \"\\n\";\n    }\n};\n\nclass Subject {\n    std::vector<Observer*> observers;\npublic:\n    void attach(Observer* o) { observers.push_back(o); }\n    void setPrice(int price) {\n        for (Observer* o : observers) o->update(price);\n    }\n};\n\nint main() {\n    Subject stock;\n    Logger logger;\n    Alert alert;\n    stock.attach(&logger);\n    stock.attach(&alert);\n    int p;\n    while (std::cin >> p) stock.setPrice(p);\n    return 0;\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "id": "c-arrays",
+  "hook": "Imagine storing the scores of all 11 batters with 11 separate variables: run1, run2, run3... Nobody does that. One array holds the whole scorecard, and a loop can add it up in two lines.",
+  "lesson": [
+    {
+      "heading": "A row of identical lockers",
+      "text": "An array is a row of lockers, all the same type, sitting side by side in memory. `int runs[5]` gives you 5 int lockers. You open one using its index, and counting starts at 0: the first locker is `runs[0]`, the last is `runs[4]`. Not 1 to 5, but 0 to 4.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int runs[5] = {12, 45, 0, 78, 33};\n    printf(\"%d %d\\n\", runs[0], runs[4]);\n    runs[2] = 99;\n    printf(\"%d\\n\", runs[2]);\n    return 0;\n}"
+    },
+    {
+      "heading": "Loops + arrays = best friends",
+      "text": "The index is just a number, so a `for` loop can visit every locker. The pattern `for (int i = 0; i < n; i++)` is the one you will write a thousand times. Note `<` and not `<=`: with n lockers, the valid indexes are 0 to n-1. Unfilled slots in a partial initialiser like `{1, 2}` become 0.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int runs[5] = {12, 45, 0, 78, 33};\n    int total = 0;\n    for (int i = 0; i < 5; i++) {\n        total += runs[i];\n    }\n    printf(\"%d\\n\", total);\n    return 0;\n}"
+    },
+    {
+      "heading": "Size and the bounds rule",
+      "text": "C does NOT check your index. Writing `runs[5]` on a 5-element array touches memory that isn't yours: undefined behaviour, which may crash or silently corrupt other data. You are the bounds checker. To get the element count, use `sizeof(arr) / sizeof(arr[0])`: total bytes divided by bytes per element.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    double prices[] = {9.5, 20.0, 3.25};\n    int n = sizeof(prices) / sizeof(prices[0]);\n    printf(\"%d items\\n\", n);\n    return 0;\n}"
+    },
+    {
+      "heading": "Passing arrays to functions",
+      "text": "When you pass an array, C does not copy it. The function receives the address of the first element, so it works on your original data and can change it. The function cannot work out the length by itself, so always pass the size as a second parameter. Inside the function, `sizeof` would NOT give the array size.",
+      "code": "#include <stdio.h>\n\nvoid curve(int marks[], int n) {\n    for (int i = 0; i < n; i++) {\n        marks[i] += 5;\n    }\n}\n\nint main(void) {\n    int marks[3] = {60, 71, 48};\n    curve(marks, 3);\n    printf(\"%d %d %d\\n\", marks[0], marks[1], marks[2]);\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {"q": "For `int a[6];`, which index is the LAST valid element?", "options": ["a[6]", "a[5]", "a[7]", "a[0]"], "answer": 1, "why": "Indexes start at 0, so 6 elements live at 0..5. a[6] is the tempting answer because we count 'six' items, but it is one past the end."},
+    {"q": "What happens if you write to `a[10]` on `int a[5];`?", "options": ["C prints an 'index out of range' error", "The array grows automatically", "Undefined behaviour: C does not check bounds", "The index wraps around to a[0]"], "answer": 2, "why": "C trusts you. Python or Java would raise an error, but C just touches memory that is not yours. It does not grow or wrap."},
+    {"q": "A function receives `int arr[]` and changes `arr[0] = 100;`. What does the caller see?", "options": ["The original array is unchanged because it was copied", "The original array's first element is now 100", "A compile error", "Only the function's copy changes, but it is returned automatically"], "answer": 1, "why": "Arrays are passed as the address of their first element, so the function edits the caller's real data. Unlike a plain int parameter, nothing is copied."},
+    {"q": "Why do we usually pass the array length as an extra parameter?", "options": ["Because the function cannot know the length from the array parameter alone", "Because C requires every function to have two parameters", "Because arrays are copied and the length gets lost", "Because sizeof is not allowed in C"], "answer": 0, "why": "The parameter is only an address, so it carries no length information. sizeof is allowed, but inside the function it would give the size of an address, not of the array."}
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int a[5] = {7, 8};\n    int n = sizeof(a) / sizeof(a[0]);\n    printf(\"%d %d %d\\n\", a[1], a[4], n);\n    return 0;\n}",
+      "output": "8 0 5",
+      "why": "a[1] is 8. The three slots you did not fill are set to 0, so a[4] is 0. The array still has 5 elements no matter how many you filled."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nvoid bump(int a[], int n) {\n    for (int i = 0; i < n; i++) a[i] = a[i] + i;\n}\n\nint main(void) {\n    int s[3] = {10, 10, 10};\n    bump(s, 3);\n    printf(\"%d %d %d\\n\", s[0], s[1], s[2]);\n    return 0;\n}",
+      "output": "10 11 12",
+      "why": "The function edits the caller's array itself (no copy). Each element gets its own index added: 10+0, 10+1, 10+2."
+    }
+  ],
+  "bug": {
+    "title": "The missing opening batter",
+    "language": "c",
+    "symptom": "Scores are 10, 20, 30, so the total should be 60, but the program prints 50.",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    int runs[3] = {10, 20, 30};\n    int total = 0;\n    for (int i = 1; i < 3; i++) {\n        total += runs[i];\n    }\n    printf(\"%d\\n\", total);\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nint main(void) {\n    int runs[3] = {10, 20, 30};\n    int total = 0;\n    for (int i = 0; i < 3; i++) {\n        total += runs[i];\n    }\n    printf(\"%d\\n\", total);\n    return 0;\n}",
+    "expected_output": "60",
+    "explanation": "The loop starts at i = 1, as if arrays were 1-based, so runs[0] is never added. Arrays start at index 0: use `i = 0` and keep `i < 3`."
+  },
+  "exercises": [
+    {
+      "id": "c-arrays-1",
+      "title": "Top scorer, and how many tied",
+      "language": "c",
+      "prompt": "First read n (1 to 100), then n scores. Print the highest score and how many players scored exactly that, separated by a space. Example: input `5` then `3 9 2 9 1` prints `9 2`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    int n, scores[100];\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &scores[i]);\n    // find the highest score and how many times it appears, then print \"max count\"\n    return 0;\n}\n",
+      "hints": [
+        "Start with the first element as your best so far, then compare every other element with it.",
+        "Do two passes: pass one finds the max, pass two counts how many elements equal that max.",
+        "int max = scores[0]; for (...) if (scores[i] > max) max = scores[i]; int count = 0; for (...) if (scores[i] == max) count++; printf(\"%d %d\\n\", max, count);"
+      ],
+      "tests": [
+        {"name": "tie", "input": "5\n3 9 2 9 1\n", "expected": "9 2"},
+        {"name": "single player", "input": "1\n42\n", "expected": "42 1"},
+        {"name": "all negative", "input": "3\n-5 -2 -9\n", "expected": "-2 1"},
+        {"name": "all equal", "input": "4\n7 7 7 7\n", "expected": "7 4"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    int n, scores[100];\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &scores[i]);\n    int max = scores[0];\n    for (int i = 1; i < n; i++) if (scores[i] > max) max = scores[i];\n    int count = 0;\n    for (int i = 0; i < n; i++) if (scores[i] == max) count++;\n    printf(\"%d %d\\n\", max, count);\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-arrays-2",
+      "title": "Reverse the over-by-over runs",
+      "language": "c",
+      "prompt": "Read n (1 to 100) and then n integers (runs per over). Print them in reverse order, separated by single spaces, with no trailing space. Example: `4` then `6 0 4 1` prints `1 4 0 6`. Write a function `void print_reverse(int a[], int n)` if you like.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    int n, a[100];\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    // print the array backwards, space separated\n    return 0;\n}\n",
+      "hints": [
+        "Which index holds the last element? Think n minus something.",
+        "Loop i from n - 1 down to 0 (i--). Print a space before every element except the first one printed.",
+        "for (int i = n - 1; i >= 0; i--) { printf(\"%d\", a[i]); if (i > 0) printf(\" \"); } printf(\"\\n\");"
+      ],
+      "tests": [
+        {"name": "basic", "input": "4\n6 0 4 1\n", "expected": "1 4 0 6"},
+        {"name": "one over", "input": "1\n9\n", "expected": "9"},
+        {"name": "with zeros", "input": "5\n0 0 3 0 0\n", "expected": "0 0 3 0 0"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    int n, a[100];\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    for (int i = n - 1; i >= 0; i--) {\n        printf(\"%d\", a[i]);\n        if (i > 0) printf(\" \");\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
+    }
+  ]
+}

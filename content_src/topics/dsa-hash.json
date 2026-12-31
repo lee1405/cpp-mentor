@@ -1,0 +1,85 @@
+{
+  "id": "dsa-hash",
+  "hook": "How does Instagram find your friend's profile among a billion users in a blink? It doesn't scan - it computes where the answer lives. That trick is a hash table, and it's the most useful structure in interviews.",
+  "lesson": [
+    {
+      "heading": "Compute the address instead of searching",
+      "text": "Imagine a hostel with 10 mailboxes. You put each student's letters in box `roll_no % 10`. To find a letter, you don't scan all boxes - you calculate the box. That calculation is the hash function; each box is a bucket. A good hash spreads keys evenly and is quick to compute.",
+      "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint hashOf(const string& s, int buckets) {\n    int sum = 0;\n    for (char c : s) sum += c;\n    return sum % buckets;\n}\n\nint main() {\n    cout << hashOf(\"cat\", 5) << ' ' << hashOf(\"dog\", 5) << endl;\n}"
+    },
+    {
+      "heading": "Collisions are normal, not a bug",
+      "text": "Two different keys can land in the same bucket (12 and 22 with `% 10`). That's a collision - unavoidable, since there are more possible keys than buckets. Chaining: each bucket holds a list of everything that landed there. Open addressing: if the slot is taken, probe the next free slot (linear probing). Overwriting the old key is the mistake to avoid.",
+      "code": "vector<vector<int>> table(10);\ntable[12 % 10].push_back(12);\ntable[22 % 10].push_back(22);   // same bucket, both kept\n// find: scan only that bucket's list"
+    },
+    {
+      "heading": "Why lookup is O(1) on average",
+      "text": "If the hash spreads keys evenly, each bucket holds only about n / buckets items. Keep that load factor small (resize when too full) and a lookup is one hash calculation plus a short scan: O(1) average. The worst case is O(n), when everything collides into one bucket. In C++ use `unordered_map` / `unordered_set` and enjoy it.",
+      "code": "#include <iostream>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    unordered_map<string, int> marks;\n    marks[\"Asha\"] = 91;\n    marks[\"Ravi\"] = 78;\n    cout << marks.count(\"Asha\") << ' ' << marks.count(\"Zoya\") << endl;\n}"
+    },
+    {
+      "heading": "Interview pattern: remember what you've seen",
+      "text": "Whenever you catch yourself writing a nested loop to ask 'have I seen this before?', swap the inner loop for a hash lookup and O(n^2) becomes O(n). Examples: Two Sum, duplicates, counting frequencies, anagrams. Caution: `unordered_map` has no meaningful order, so never rely on its iteration order."
+    }
+  ],
+  "quiz": [
+    {"q": "Keys 3, 6, 9 are inserted into a table with `key % 3` as hash. What happens?", "options": ["Compile error", "They all collide in bucket 0", "They go to buckets 3, 6, 9", "Only the first is stored"], "answer": 1, "why": "3 % 3 = 6 % 3 = 9 % 3 = 0, so all three collide in bucket 0. Collisions are legal; chaining keeps all three. Only the 'overwrite' strategy would store a single key, and that is a bug."},
+    {"q": "What is the average-case time to look up a key in a good hash table?", "options": ["O(n)", "O(log n)", "O(1)", "O(n log n)"], "answer": 2, "why": "One hash computation plus scanning a short bucket. O(n) is the WORST case when every key collides, which a good hash and resizing avoid."},
+    {"q": "What does chaining do on a collision?", "options": ["Rejects the new key", "Stores colliding keys in a list inside the bucket", "Doubles the table immediately", "Replaces the old key"], "answer": 1, "why": "Each bucket is a list so colliding keys live side by side. Replacing the old key would lose data."},
+    {"q": "You loop over an `unordered_map` and print it. Which statement is safe?", "options": ["Keys print in insertion order", "Keys print in sorted order", "The order is unspecified, don't depend on it", "Keys print in reverse insertion order"], "answer": 2, "why": "Order depends on hashing and bucket layout. If you need sorted keys use `map`, which is a balanced tree with O(log n) lookups."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\n#include <string>\nusing namespace std;\nint h(const string& s) {\n    int sum = 0;\n    for (char c : s) sum += c;\n    return sum % 5;\n}\nint main() {\n    cout << h(\"cat\") << ' ' << h(\"act\") << ' ' << h(\"dog\") << endl;\n}", "output": "2 2 4", "why": "'cat' and 'act' have the same letters so the same sum: 99+97+116 = 312, and 312 % 5 = 2 (a collision!). 'dog' = 100+111+103 = 314, and 314 % 5 = 4."},
+    {"language": "cpp", "code": "#include <iostream>\n#include <vector>\nusing namespace std;\nint main() {\n    vector<vector<int>> t(3);\n    for (int k : {3, 6, 9, 4, 7}) t[k % 3].push_back(k);\n    for (auto& b : t) cout << b.size() << ' ';\n    cout << endl;\n}", "output": "3 2 0", "why": "Bucket 0 receives 3, 6, 9 (three items), bucket 1 receives 4 and 7, and bucket 2 stays empty."}
+  ],
+  "bug": {
+    "title": "The key that vanished",
+    "language": "cpp",
+    "symptom": "We insert 12, 22 and 7 then search for each. All three should be found, but 12 is reported missing.",
+    "code": "#include <iostream>\nusing namespace std;\n\nint table[10];\n\nvoid insert(int k) { table[k % 10] = k; }\nbool find(int k) { return table[k % 10] == k; }\n\nint main() {\n    insert(12); insert(22); insert(7);\n    for (int k : {12, 22, 7})\n        cout << (find(k) ? \"yes\" : \"no\") << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<vector<int>> table(10);\n\nvoid insert(int k) { table[k % 10].push_back(k); }\nbool find(int k) {\n    for (int x : table[k % 10]) if (x == k) return true;\n    return false;\n}\n\nint main() {\n    insert(12); insert(22); insert(7);\n    for (int k : {12, 22, 7})\n        cout << (find(k) ? \"yes\" : \"no\") << endl;\n}",
+    "expected_output": "yes\nyes\nyes",
+    "explanation": "12 and 22 both hash to bucket 2. With one int per bucket, inserting 22 silently overwrote 12. The fix is chaining: each bucket is a list, so colliding keys coexist and find() scans only that bucket."
+  },
+  "exercises": [
+    {
+      "id": "dsa-hash-1",
+      "title": "Two Sum",
+      "language": "cpp",
+      "prompt": "Input: `n target`, then `n` integers. Scan left to right; at the first index j for which some EARLIER index i has a[i] + a[j] == target, print `i j` (use the smallest such i). If no pair exists print `none`. Do it in O(n) with an unordered_map. Example: `4 9` / `2 7 11 15` prints `0 1`.",
+      "starter": "#include <iostream>\n#include <unordered_map>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, target;\n    cin >> n >> target;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    // print \"i j\" or \"none\"\n    return 0;\n}\n",
+      "hints": [
+        "For each a[j] you need target - a[j] to have appeared before. How can you remember what appeared before, and where?",
+        "Keep an unordered_map<int,int> from value to its first index. Check the map BEFORE inserting a[j].",
+        "for j: need = target - a[j]; if (seen.count(need)) { print seen[need] << ' ' << j; return 0; } if (!seen.count(a[j])) seen[a[j]] = j;  After the loop print none."
+      ],
+      "tests": [
+        {"name": "sample", "input": "4 9\n2 7 11 15\n", "expected": "0 1"},
+        {"name": "later pair", "input": "3 6\n3 2 4\n", "expected": "1 2"},
+        {"name": "duplicates", "input": "2 6\n3 3\n", "expected": "0 1"},
+        {"name": "no pair", "input": "3 100\n1 2 3\n", "expected": "none"},
+        {"name": "single element", "input": "1 4\n2\n", "expected": "none"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <unordered_map>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, target;\n    cin >> n >> target;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    unordered_map<int, int> seen;\n    for (int j = 0; j < n; j++) {\n        int need = target - a[j];\n        auto it = seen.find(need);\n        if (it != seen.end()) {\n            cout << it->second << ' ' << j << endl;\n            return 0;\n        }\n        if (!seen.count(a[j])) seen[a[j]] = j;\n    }\n    cout << \"none\" << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "dsa-hash-2",
+      "title": "First repeated number",
+      "language": "cpp",
+      "prompt": "Input: `n` then `n` integers. Print the first value (reading left to right) that has already appeared earlier in the list, or `-1` if all values are distinct. Use an unordered_set. Example: `5` / `3 1 4 1 3` prints `1` (the second 1 is the first repeat to be seen).",
+      "starter": "#include <iostream>\n#include <unordered_set>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    // read the numbers one by one and print the first repeat, or -1\n    return 0;\n}\n",
+      "hints": [
+        "You don't even need to store the array: process each number as you read it.",
+        "Keep a set of numbers seen so far. If the new number is already in the set, that's your answer.",
+        "unordered_set<int> seen; for each x: if (seen.count(x)) { cout << x; return 0; } seen.insert(x); After the loop print -1."
+      ],
+      "tests": [
+        {"name": "sample", "input": "5\n3 1 4 1 3\n", "expected": "1"},
+        {"name": "all distinct", "input": "3\n1 2 3\n", "expected": "-1"},
+        {"name": "adjacent", "input": "4\n9 9 1 2\n", "expected": "9"},
+        {"name": "single", "input": "1\n5\n", "expected": "-1"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <unordered_set>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    unordered_set<int> seen;\n    for (int i = 0; i < n; i++) {\n        int x;\n        cin >> x;\n        if (seen.count(x)) { cout << x << endl; return 0; }\n        seen.insert(x);\n    }\n    cout << -1 << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

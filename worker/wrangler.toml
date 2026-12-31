@@ -1,0 +1,13 @@
+name = "cpp-mentor-reports"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+# Create the namespace with:  npx wrangler kv namespace create REPORTS
+# then paste the printed id below.
+[[kv_namespaces]]
+binding = "REPORTS"
+id = "PASTE_KV_NAMESPACE_ID_HERE"
+
+# Weekly email digest, Sundays 09:00 UTC (only sends if RESEND_API_KEY and MAIL_FROM are set).
+[triggers]
+crons = ["0 9 * * 0"]

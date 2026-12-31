@@ -1,0 +1,88 @@
+{
+  "id": "design-solid",
+  "hook": "Interviewers love asking 'explain SOLID', and every team lead wishes juniors knew it. These ideas are how you write code that survives the 50th feature request instead of collapsing at the 5th.",
+  "lesson": [
+    {
+      "heading": "S - Single Responsibility: one reason to change",
+      "text": "A class should do ONE job. A swiss-army `Student` class that stores marks, prints a PDF, and saves to a database has three reasons to change, so edits for one break another. Split it: `Student` (data), `ReportPrinter`, `StudentRepository`. Test: can you describe the class without using the word 'and'?",
+      "code": "class Student { /* name, marks only */ };\n\nclass ReportPrinter {\npublic:\n    void print(const Student& s);   // only formatting\n};"
+    },
+    {
+      "heading": "O - Open/Closed: add features without editing old code",
+      "text": "Code should be open for extension but closed for modification. If adding a new payment type means editing a giant `if / else if` chain, every edit risks breaking old types. Instead use an interface with virtual functions and add a NEW class. The old, tested code is never touched.",
+      "code": "class Shape {\npublic:\n    virtual double area() const = 0;\n    virtual ~Shape() = default;\n};\nclass Circle : public Shape { /* ... */ };\nclass Rect   : public Shape { /* ... */ };  // new shape = new class only\n\ndouble total(const std::vector<Shape*>& v);   // never changes"
+    },
+    {
+      "heading": "D - Dependency Inversion: depend on the idea, not the detail",
+      "text": "High-level code (an `OrderService`) shouldn't hardcode a low-level detail (`SmsSender`). Have it depend on an abstract `Notifier` interface and hand it any concrete one. Now you can switch to email, or use a fake one in tests, without touching `OrderService`. This is the conceptual core of 'dependency injection'.",
+      "code": "class Notifier {\npublic:\n    virtual void send(const std::string& msg) = 0;\n    virtual ~Notifier() = default;\n};\n\nclass OrderService {\n    Notifier& notifier;           // depends on the interface\npublic:\n    OrderService(Notifier& n) : notifier(n) {}\n    void placeOrder() { notifier.send(\"Order placed\"); }\n};"
+    },
+    {
+      "heading": "The L and I, briefly - and don't overdo it",
+      "text": "**L (Liskov)**: a Derived object must work wherever a Base is expected, without surprises (a `Square` that breaks `Rectangle`'s rules is a warning sign). **I (Interface Segregation)**: prefer several small interfaces over one fat one. Remember, SOLID is guidance, not law: a 20-line script doesn't need five classes. Apply it when code starts hurting."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "A class `Invoice` calculates totals, formats a PDF and emails it. Which principle is violated?",
+      "options": ["Open/Closed", "Single Responsibility", "Dependency Inversion", "Liskov"],
+      "answer": 1,
+      "why": "Calculation, formatting and emailing are three jobs, so three different reasons to change the class. Open/Closed is about extending without editing; that's a different problem."
+    },
+    {
+      "q": "You add a new payment method by writing a new class that implements `Payment`, with no edits to existing code. Which principle are you following?",
+      "options": ["Single Responsibility", "Open/Closed", "Interface Segregation", "None - you should edit the old code"],
+      "answer": 1,
+      "why": "Extension by adding, not modifying, is the definition of Open/Closed. Editing the old if-chain is the tempting approach that this principle avoids."
+    },
+    {
+      "q": "What does Dependency Inversion say about `OrderService` and `SmsSender`?",
+      "options": ["OrderService should create SmsSender with `new` inside itself", "OrderService should depend on an abstract Notifier, and SmsSender should implement it", "SmsSender should inherit from OrderService", "They should be in the same file"],
+      "answer": 1,
+      "why": "Both depend on the abstraction, so the concrete sender can be swapped (email, fake for tests). Creating it inside `OrderService` hardwires the detail, the opposite of the principle."
+    },
+    {
+      "q": "Which is a good reason to be careful about applying SOLID everywhere?",
+      "options": ["SOLID makes programs slower to compile only", "Over-engineering: tiny programs don't need many classes and interfaces", "It only works in Java", "Interfaces are illegal in C++"],
+      "answer": 1,
+      "why": "Principles serve readability and change-safety; adding abstraction with no real need just adds noise. C++ handles interfaces fine with pure virtual classes."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <string>\n\nclass Notifier {\npublic:\n    virtual void send(const std::string& m) = 0;\n    virtual ~Notifier() = default;\n};\nclass Sms : public Notifier {\npublic:\n    void send(const std::string& m) override { std::cout << \"SMS: \" << m << \"\\n\"; }\n};\nclass Email : public Notifier {\npublic:\n    void send(const std::string& m) override { std::cout << \"Email: \" << m << \"\\n\"; }\n};\n\nvoid placeOrder(Notifier& n) { n.send(\"order placed\"); }\n\nint main() {\n    Sms s;\n    Email e;\n    placeOrder(s);\n    placeOrder(e);\n    return 0;\n}",
+      "output": "SMS: order placed\nEmail: order placed",
+      "why": "`placeOrder` only knows the Notifier interface, yet virtual dispatch calls whichever real class was passed in. That's dependency inversion: new notifier types need no change to placeOrder."
+    }
+  ],
+  "bug": {
+    "title": "The shape that forgot who it was",
+    "language": "cpp",
+    "symptom": "A Circle is passed to describe(), but it announces itself as a generic shape. Expected: I am a circle",
+    "code": "#include <iostream>\n\nclass Shape {\npublic:\n    virtual void name() const { std::cout << \"I am a shape\\n\"; }\n    virtual ~Shape() = default;\n};\nclass Circle : public Shape {\npublic:\n    void name() const override { std::cout << \"I am a circle\\n\"; }\n};\n\nvoid describe(Shape s) { s.name(); }\n\nint main() {\n    Circle c;\n    describe(c);\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n\nclass Shape {\npublic:\n    virtual void name() const { std::cout << \"I am a shape\\n\"; }\n    virtual ~Shape() = default;\n};\nclass Circle : public Shape {\npublic:\n    void name() const override { std::cout << \"I am a circle\\n\"; }\n};\n\nvoid describe(const Shape& s) { s.name(); }\n\nint main() {\n    Circle c;\n    describe(c);\n    return 0;\n}",
+    "expected_output": "I am a circle",
+    "explanation": "Taking `Shape s` by value copies only the Shape part (object slicing), so the Circle-ness is lost. Polymorphism needs a reference or pointer: `const Shape&`. Without it, the Open/Closed design silently breaks."
+  },
+  "exercises": [
+    {
+      "id": "design-solid-shapes",
+      "title": "Open/Closed shapes",
+      "language": "cpp",
+      "prompt": "An abstract `Shape` with `virtual double area() const = 0` and a `Circle` (pi = 3.14159) are given. Add `Rect` (width, height) and `Square` (side) as new classes. Read n, then n lines: `circle r`, `rect w h` or `square s`. Store them as `std::unique_ptr<Shape>` in a vector and print each area with 2 decimals, one per line. The printing loop must not need to know the concrete types.",
+      "starter": "#include <iostream>\n#include <iomanip>\n#include <memory>\n#include <string>\n#include <vector>\n\nclass Shape {\npublic:\n    virtual double area() const = 0;\n    virtual ~Shape() = default;\n};\n\nclass Circle : public Shape {\n    double r;\npublic:\n    Circle(double r) : r(r) {}\n    double area() const override { return 3.14159 * r * r; }\n};\n\n// add Rect and Square here\n\nint main() {\n    int n;\n    std::cin >> n;\n    std::vector<std::unique_ptr<Shape>> shapes;\n    for (int i = 0; i < n; i++) {\n        std::string kind;\n        std::cin >> kind;\n        // create the right shape and push it\n    }\n    std::cout << std::fixed << std::setprecision(2);\n    // print every area\n    return 0;\n}\n",
+      "hints": [
+        "Rect and Square are just two more classes that inherit from Shape and override area().",
+        "Read the numbers each kind needs: circle reads 1, rect reads 2, square reads 1. Then shapes.push_back(std::make_unique<Rect>(w, h)).",
+        "Print with: for (const auto& s : shapes) std::cout << s->area() << \"\\n\";"
+      ],
+      "tests": [
+        {"name": "mixed", "input": "3\ncircle 1\nrect 2 3\nsquare 4\n", "expected": "3.14\n6.00\n16.00"},
+        {"name": "single", "input": "1\nsquare 2.5\n", "expected": "6.25"},
+        {"name": "none", "input": "0\n", "expected": ""}
+      ],
+      "reference_solution": "#include <iostream>\n#include <iomanip>\n#include <memory>\n#include <string>\n#include <vector>\n\nclass Shape {\npublic:\n    virtual double area() const = 0;\n    virtual ~Shape() = default;\n};\n\nclass Circle : public Shape {\n    double r;\npublic:\n    Circle(double r) : r(r) {}\n    double area() const override { return 3.14159 * r * r; }\n};\n\nclass Rect : public Shape {\n    double w, h;\npublic:\n    Rect(double w, double h) : w(w), h(h) {}\n    double area() const override { return w * h; }\n};\n\nclass Square : public Shape {\n    double s;\npublic:\n    Square(double s) : s(s) {}\n    double area() const override { return s * s; }\n};\n\nint main() {\n    int n;\n    std::cin >> n;\n    std::vector<std::unique_ptr<Shape>> shapes;\n    for (int i = 0; i < n; i++) {\n        std::string kind;\n        std::cin >> kind;\n        if (kind == \"circle\") {\n            double r;\n            std::cin >> r;\n            shapes.push_back(std::make_unique<Circle>(r));\n        } else if (kind == \"rect\") {\n            double w, h;\n            std::cin >> w >> h;\n            shapes.push_back(std::make_unique<Rect>(w, h));\n        } else {\n            double s;\n            std::cin >> s;\n            shapes.push_back(std::make_unique<Square>(s));\n        }\n    }\n    std::cout << std::fixed << std::setprecision(2);\n    for (const auto& s : shapes) std::cout << s->area() << \"\\n\";\n    return 0;\n}\n"
+    }
+  ]
+}

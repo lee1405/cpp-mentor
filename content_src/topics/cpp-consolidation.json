@@ -1,0 +1,82 @@
+{
+  "id": "cpp-consolidation",
+  "hook": "You've covered a lot of C++ in a short time, and some of it is still wobbly - that's normal, not a weakness. Today we revisit the five traps that catch almost every beginner, so they stop costing you marks and interview rounds.",
+  "lesson": [
+    {
+      "heading": "Trap 1: copies vs references",
+      "text": "`for (auto x : v)` gives you a photocopy of each element; edits vanish. `for (auto& x : v)` gives the real thing. Same for functions: `void f(vector<int> v)` copies the whole vector, `void f(vector<int>& v)` works on the original, and `const vector<int>&` reads without copying or changing.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> v = {1, 2, 3};\n    for (auto x : v) x *= 2;\n    for (auto& x : v) x += 1;\n    for (int x : v) cout << x << \" \";\n    cout << endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "Trap 2: cin leaves the newline behind",
+      "text": "After `cin >> n`, the Enter key is still waiting in the buffer. A following `getline` happily reads that leftover empty line. Fix: call `cin.ignore()` (or `cin >> ws`) before getline. Remember: `>>` skips whitespace, `getline` does not.",
+      "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    cin >> ws;\n    string line;\n    getline(cin, line);\n    cout << n << \":\" << line << endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "Trap 3: unsigned sizes",
+      "text": "`v.size()` and `s.size()` are unsigned. Subtract a bigger one from a smaller one and you do not get a negative number - you get a gigantic positive one. Cast to `int` first when you compare or subtract. This is why `a.size() - b.size() < 0` is never true.",
+      "code": "string a = \"hi\", b = \"hello\";\nif ((int)a.size() - (int)b.size() < 0) cout << \"shorter\";"
+    },
+    {
+      "heading": "Trap 4: map [] vs find, and strings vs chars",
+      "text": "`m[key]` inserts when the key is missing; use `find` or `count` to look. And `'a'` is a char (single quotes) while `\"a\"` is a string; `s[0] == 'a'` compares characters. Check yourself on these before moving on: every trap here has cost real candidates real offers."
+    }
+  ],
+  "quiz": [
+    {"q": "What does `vector<int> v = {5,6}; for (auto x : v) x = 0; cout << v[0];` print?", "options": ["0", "5", "6", "Compile error"], "answer": 1, "why": "`auto x` is a copy of each element. Zeroing the copy leaves v untouched. `auto& x` would have changed it."},
+    {"q": "Input is `3\\nhello\\n`. After `int n; cin >> n; string s; getline(cin, s);` what is `s`?", "options": ["\"hello\"", "\"\" (empty)", "\"3\"", "\"\\nhello\""], "answer": 1, "why": "`>>` stops right after the 3 and leaves the newline. getline reads up to that newline and finds nothing before it, so s is empty. People expect \"hello\" because they forget the leftover newline."},
+    {"q": "Why is `if (s.size() - t.size() < 0)` a bug?", "options": ["size() returns a string", "size_t is unsigned, so the subtraction can never be negative", "You cannot subtract sizes", "< 0 is not allowed"], "answer": 1, "why": "Unsigned arithmetic wraps around to a huge number instead of going below zero, so the condition is always false. Cast to int before subtracting."},
+    {"q": "Which parameter type avoids copying a big vector AND stops the function from modifying it?", "options": ["`vector<int> v`", "`vector<int>& v`", "`const vector<int>& v`", "`vector<int>* v`"], "answer": 2, "why": "const& is a read-only reference. Plain & avoids the copy but allows changes; by-value copies the whole thing."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    string s;\n    getline(cin, s);\n    cout << \"[\" << s << \"]\" << endl;\n    return 0;\n}", "input": "5\nhello\n", "output": "[]", "why": "The newline after 5 is still in the buffer, so getline reads an empty line and never reaches 'hello'."},
+    {"language": "cpp", "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> v = {1, 2, 3};\n    for (auto x : v) x *= 2;\n    for (auto& x : v) x += 1;\n    for (int x : v) cout << x << \" \";\n    cout << endl;\n    return 0;\n}", "output": "2 3 4", "why": "The first loop doubles copies and is lost. The second loop adds 1 to the real elements: 1,2,3 become 2,3,4."}
+  ],
+  "bug": {
+    "title": "Is 'hi' shorter than 'hello'?",
+    "language": "cpp",
+    "symptom": "The program should print `shorter` but prints `not shorter`.",
+    "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string a = \"hi\", b = \"hello\";\n    if (a.size() - b.size() < 0) cout << \"shorter\" << endl;\n    else cout << \"not shorter\" << endl;\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string a = \"hi\", b = \"hello\";\n    if ((int)a.size() - (int)b.size() < 0) cout << \"shorter\" << endl;\n    else cout << \"not shorter\" << endl;\n    return 0;\n}",
+    "expected_output": "shorter",
+    "explanation": "size() is unsigned, so 2 - 5 wraps to a huge positive number and `< 0` is never true. Cast to int (or just write `a.size() < b.size()`)."
+  },
+  "exercises": [
+    {
+      "id": "cpp-consolidation-1",
+      "title": "Word counter",
+      "language": "cpp",
+      "prompt": "Read an integer N, then N words. Print each distinct word with how many times it appeared, as `word: count`, one per line in alphabetical order. Then print `Most common: <word>`; if several words tie, choose the alphabetically first.",
+      "starter": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    map<string, int> freq;\n    // count the words, print them in order, then the most common\n    return 0;\n}\n",
+      "hints": [
+        "A `map<string,int>` is perfect: `freq[word]++` counts, and iterating it is already alphabetical.",
+        "Print with `for (const auto& [w, c] : freq) cout << w << \": \" << c << endl;`.",
+        "Track the best: `string best; int bc = 0;` and inside the same loop `if (c > bc) { bc = c; best = w; }` - strict `>` keeps the alphabetically first on ties."
+      ],
+      "tests": [
+        {"name": "basic", "input": "5\nkohli rohit kohli dhoni kohli\n", "expected": "dhoni: 1\nkohli: 3\nrohit: 1\nMost common: kohli"},
+        {"name": "tie", "input": "4\nb a b a\n", "expected": "a: 2\nb: 2\nMost common: a"},
+        {"name": "single", "input": "1\nhello\n", "expected": "hello: 1\nMost common: hello"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    map<string, int> freq;\n    for (int i = 0; i < n; i++) {\n        string w;\n        cin >> w;\n        freq[w]++;\n    }\n    string best;\n    int bc = 0;\n    for (const auto& [w, c] : freq) {\n        cout << w << \": \" << c << endl;\n        if (c > bc) { bc = c; best = w; }\n    }\n    cout << \"Most common: \" << best << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "cpp-consolidation-2",
+      "title": "Double them in place",
+      "language": "cpp",
+      "prompt": "Write a function `void doubleAll(vector<int>& v)` that doubles every element in place (no return value), and a function `int total(const vector<int>& v)`. Read N then N integers, call doubleAll, then print the doubled elements separated by spaces on one line, and on the next line `Sum: <total>`. For N = 0 print an empty line then `Sum: 0`.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\n// write doubleAll (by reference) and total (const reference) here\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> v(n);\n    for (int& x : v) cin >> x;\n    // call your functions and print\n    return 0;\n}\n",
+      "hints": [
+        "doubleAll must take the vector by reference, and loop with `for (int& x : v)`.",
+        "total takes `const vector<int>&` and adds elements into an `int sum = 0;`.",
+        "To print with single spaces, print a space before each element except the first (use an index or a flag)."
+      ],
+      "tests": [
+        {"name": "basic", "input": "3\n1 2 3\n", "expected": "2 4 6\nSum: 12"},
+        {"name": "negative", "input": "2\n-5 10\n", "expected": "-10 20\nSum: 10"},
+        {"name": "empty", "input": "0\n", "expected": "\nSum: 0"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvoid doubleAll(vector<int>& v) {\n    for (int& x : v) x *= 2;\n}\n\nint total(const vector<int>& v) {\n    int sum = 0;\n    for (int x : v) sum += x;\n    return sum;\n}\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> v(n);\n    for (int& x : v) cin >> x;\n    doubleAll(v);\n    for (size_t i = 0; i < v.size(); i++) {\n        if (i) cout << \" \";\n        cout << v[i];\n    }\n    cout << endl;\n    cout << \"Sum: \" << total(v) << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

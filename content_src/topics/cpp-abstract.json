@@ -1,0 +1,65 @@
+{
+  "id": "cpp-abstract",
+  "hook": "A payment app supports UPI, cards and wallets. Rather than guess every future method, it defines one contract - 'anything that can pay(amount)' - and every method must sign it. That contract is an abstract class.",
+  "lesson": [
+    {
+      "heading": "A pure virtual function is a promise",
+      "text": "Sometimes the base class can't give a sensible implementation: what is the area of a generic 'Shape'? Declare it pure virtual with `= 0`: `virtual double area() = 0;`. It means 'every concrete child MUST provide this'.",
+      "code": "class Shape {\npublic:\n    virtual double area() = 0;\n    virtual ~Shape() {}\n};"
+    },
+    {
+      "heading": "Abstract classes can't be instantiated",
+      "text": "A class with at least one pure virtual function is abstract: you can't create an object of it (`Shape s;` is a compile error) - it's an idea, not a thing. But you CAN have `Shape*` pointers and references to concrete children. A child that forgets to implement all pure functions stays abstract too.",
+      "code": "#include <iostream>\nusing namespace std;\n\nclass Shape {\npublic:\n    virtual double area() = 0;\n    virtual ~Shape() {}\n};\nclass Rect : public Shape {\n    double w, h;\npublic:\n    Rect(double a, double b) : w(a), h(b) {}\n    double area() override { return w * h; }\n};\n\nint main() {\n    Rect r(3, 4);\n    Shape* s = &r;\n    cout << s->area() << \"\\n\";\n    return 0;\n}"
+    },
+    {
+      "heading": "Interfaces: designing with contracts",
+      "text": "C++ has no `interface` keyword, but a class with ONLY pure virtual functions (and no data) plays that role. Code is written against the interface - `void checkout(Payment& p)` - so you can add new payment kinds without touching checkout. Think: what must anyone in this role be able to do?",
+      "code": "class Payment {\npublic:\n    virtual void pay(int amount) = 0;\n    virtual ~Payment() {}\n};\n\nclass Upi : public Payment {\npublic:\n    void pay(int amount) override { /* send via UPI */ }\n};"
+    },
+    {
+      "heading": "Common mistakes",
+      "text": "1) Trying `new Shape()` on an abstract class - compile error. 2) Mis-spelling the override signature so the child is still abstract. Using `override` makes the compiler catch it. 3) Forgetting the virtual destructor in the interface."
+    }
+  ],
+  "quiz": [
+    {"q": "What makes a class abstract?", "options": ["Having private members", "Having at least one pure virtual function", "Having no constructor", "Using the keyword abstract"], "answer": 1, "why": "C++ has no `abstract` keyword. One `= 0` function is enough. Having no constructor doesn't matter."},
+    {"q": "Given abstract `Shape`, which line is valid?", "options": ["Shape s;", "Shape* s = new Shape();", "Shape* s = new Circle();  (Circle implements everything)", "Shape s = Circle();"], "answer": 2, "why": "You can't create abstract objects, but a base pointer to a concrete child is the whole point. The last option would try to build a Shape object by value (and slice)."},
+    {"q": "Child class Circle inherits Shape but forgets to implement the pure virtual `area()`. Then...", "options": ["Circle uses an empty area()", "Circle is abstract too, so `Circle c;` fails to compile", "It crashes at runtime", "Shape::area is called"], "answer": 1, "why": "Unimplemented pure virtuals stay pure, making the child abstract as well. The compiler stops you early instead of crashing later."},
+    {"q": "Why code against an interface like `Payment&`?", "options": ["It runs faster", "New payment kinds work without changing the caller", "It avoids constructors", "It lets you instantiate it"], "answer": 1, "why": "The caller only depends on the promised function, so any new implementation plugs in - extending without editing."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nstruct Animal {\n    virtual string sound() = 0;\n    string intro() { return \"I say \" + sound(); }\n};\nstruct Cow : Animal { string sound() override { return \"moo\"; } };\nstruct Duck : Animal { string sound() override { return \"quack\"; } };\n\nint main() {\n    Cow c; Duck d;\n    Animal* a[] = {&c, &d};\n    for (Animal* p : a) cout << p->intro() << \"\\n\";\n    return 0;\n}", "output": "I say moo\nI say quack", "why": "intro() lives in the abstract base but calls the virtual sound(), which dispatches to the real object. Abstract classes can hold real, shared code that relies on the promised pieces."},
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nstruct Task {\n    virtual int cost() = 0;\n    virtual ~Task() {}\n};\nstruct Easy : Task { int cost() override { return 1; } };\nstruct Hard : Task { int cost() override { return 10; } };\n\nint total(Task& a, Task& b) { return a.cost() + b.cost(); }\n\nint main() {\n    Easy e; Hard h;\n    cout << total(e, h) << \" \" << total(h, h) << \"\\n\";\n    return 0;\n}", "output": "11 20", "why": "total only knows the Task interface; references let each argument keep its real type. Easy+Hard = 1+10 = 11 and Hard+Hard = 20."}
+  ],
+  "bug": {
+    "title": "A Shape you cannot make",
+    "language": "cpp",
+    "symptom": "Compile error: cannot declare variable 'c' to be of abstract type 'Circle'",
+    "compile_error": true,
+    "code": "#include <iostream>\nusing namespace std;\n\nclass Shape {\npublic:\n    virtual double area() const = 0;\n    virtual ~Shape() {}\n};\n\nclass Circle : public Shape {\n    double r;\npublic:\n    Circle(double x) : r(x) {}\n    double area() { return 3.0 * r * r; }\n};\n\nint main() {\n    Circle c(2);\n    cout << c.area() << \"\\n\";\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\nusing namespace std;\n\nclass Shape {\npublic:\n    virtual double area() const = 0;\n    virtual ~Shape() {}\n};\n\nclass Circle : public Shape {\n    double r;\npublic:\n    Circle(double x) : r(x) {}\n    double area() const override { return 3.0 * r * r; }\n};\n\nint main() {\n    Circle c(2);\n    cout << c.area() << \"\\n\";\n    return 0;\n}",
+    "expected_output": "12",
+    "explanation": "The base area() is const, but Circle's area() isn't - a different signature, so it does NOT implement the pure virtual and Circle stays abstract. Adding `const override` makes the match exact (and would have flagged the mistake immediately)."
+  },
+  "exercises": [
+    {
+      "id": "cpp-abstract-1",
+      "title": "Shape area report",
+      "language": "cpp",
+      "prompt": "Abstract class `Shape` has pure virtual `double area()` and virtual `string name()`. Implement `Rect` (w, h) and `Tri` (base, height, area = 0.5*b*h). Input: n, then n lines: `R w h` or `T b h`. Print each as `<name>: <area>` with 1 decimal, then `Largest: <name>` for the shape with the biggest area (first one wins ties).",
+      "starter": "#include <iostream>\n#include <iomanip>\n#include <string>\n#include <vector>\nusing namespace std;\n\nclass Shape {\npublic:\n    virtual double area() = 0;\n    virtual string name() = 0;\n    virtual ~Shape() {}\n};\n\n// write Rect and Tri (name() returns \"Rect\" / \"Tri\")\n\nint main() {\n    int n;\n    cin >> n;\n    cout << fixed << setprecision(1);\n    vector<Shape*> v;\n    for (int i = 0; i < n; i++) {\n        char t; double a, b;\n        cin >> t >> a >> b;\n        // create the right shape with new\n    }\n    // print each, find the largest, delete all\n    return 0;\n}\n",
+      "hints": [
+        "Each child needs both `double area() override` and `string name() override`.",
+        "Keep a best index: start at 0 and update when v[i]->area() > v[best]->area() (strict > keeps the first on ties).",
+        "Print `v[i]->name() << \": \" << v[i]->area()` in a loop; after it print \"Largest: \" << v[best]->name(); then delete each pointer."
+      ],
+      "tests": [
+        {"name": "mix", "input": "3\nR 3 4\nT 10 5\nR 2 2\n", "expected": "Rect: 12.0\nTri: 25.0\nRect: 4.0\nLargest: Tri"},
+        {"name": "tie first wins", "input": "2\nR 2 5\nT 4 5\n", "expected": "Rect: 10.0\nTri: 10.0\nLargest: Rect"},
+        {"name": "single", "input": "1\nT 3 3\n", "expected": "Tri: 4.5\nLargest: Tri"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <iomanip>\n#include <string>\n#include <vector>\nusing namespace std;\n\nclass Shape {\npublic:\n    virtual double area() = 0;\n    virtual string name() = 0;\n    virtual ~Shape() {}\n};\n\nclass Rect : public Shape {\n    double w, h;\npublic:\n    Rect(double a, double b) : w(a), h(b) {}\n    double area() override { return w * h; }\n    string name() override { return \"Rect\"; }\n};\n\nclass Tri : public Shape {\n    double b, h;\npublic:\n    Tri(double x, double y) : b(x), h(y) {}\n    double area() override { return 0.5 * b * h; }\n    string name() override { return \"Tri\"; }\n};\n\nint main() {\n    int n;\n    cin >> n;\n    cout << fixed << setprecision(1);\n    vector<Shape*> v;\n    for (int i = 0; i < n; i++) {\n        char t; double a, b;\n        cin >> t >> a >> b;\n        if (t == 'R') v.push_back(new Rect(a, b));\n        else v.push_back(new Tri(a, b));\n    }\n    int best = 0;\n    for (int i = 0; i < n; i++) {\n        cout << v[i]->name() << \": \" << v[i]->area() << \"\\n\";\n        if (v[i]->area() > v[best]->area()) best = i;\n    }\n    cout << \"Largest: \" << v[best]->name() << \"\\n\";\n    for (Shape* s : v) delete s;\n    return 0;\n}\n"
+    }
+  ]
+}

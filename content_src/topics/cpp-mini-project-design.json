@@ -1,0 +1,63 @@
+{
+  "id": "cpp-mini-project-design",
+  "hook": "Anyone can solve a 10-line problem. Interviewers love asking \"tell me about a project you built\" - so let's build a real Library Manager and have a story to tell. Today is the blueprint day, and it's the part that separates coders from engineers.",
+  "lesson": [
+    {
+      "heading": "Start with requirements, not code",
+      "text": "Before typing, write down what the program must do, in plain words. Ours: add a book, list all books, borrow a book, return a book. Each action is a command typed by the user: `ADD`, `LIST`, `BORROW`, `RETURN`. Five minutes of writing saves an hour of rewriting. Common mistake: opening the editor first and discovering halfway that you forgot what 'borrowed' even means."
+    },
+    {
+      "heading": "The data model: what does a Book know?",
+      "text": "Ask: what facts describe one book? An id, a title, and whether it is available. That is a `struct`: a bundle of related variables. Default member initializers (`= true`) make every new book start available, so nothing is left uninitialised.",
+      "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nstruct Book {\n    int id;\n    string title;\n    bool available = true;\n};\n\nint main() {\n    Book b{1, \"Wings of Fire\"};\n    cout << b.id << \" \" << b.title << \" \" << b.available << endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "Class design: who is responsible for what?",
+      "text": "A `Library` class owns the books and offers actions: `add`, `list`, `borrow`, `giveBack`. Data lives in `private` members, so outsiders can only change it through your methods - that is how you protect rules like 'a borrowed book cannot be borrowed twice'. We store books in a `map<int, Book>` keyed by id: fast lookup and sorted listing for free.",
+      "code": "#include <iostream>\n#include <map>\n#include <string>\nusing namespace std;\n\nstruct Book { int id; string title; bool available = true; };\n\nclass Library {\n    map<int, Book> books;\npublic:\n    void add(int id, const string& title) { books[id] = Book{id, title}; }\n    size_t count() const { return books.size(); }\n};\n\nint main() {\n    Library lib;\n    lib.add(1, \"Dune\");\n    cout << lib.count() << endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "Plan the file structure",
+      "text": "Real projects split code: `book.h` (the struct), `library.h` / `library.cpp` (the class), `main.cpp` (reads commands, calls the library). The idea is separation: input/output in main, rules in Library. Here in the browser we keep one file, but we will still keep those three parts visibly separate, so moving them out later is copy-paste."
+    }
+  ],
+  "quiz": [
+    {"q": "Why is `available` given a default value of `true` inside `struct Book`?", "options": ["Because bool must always be true", "So every new Book starts in a known, sensible state", "Because structs cannot hold false", "It makes the program faster"], "answer": 1, "why": "A default member initializer guarantees the field is never uninitialised. bool can be false; we simply choose true as the natural starting state for a new book."},
+    {"q": "Why keep `books` private inside Library?", "options": ["Private members use less memory", "So only Library's methods can change it and enforce the rules", "Because map cannot be public", "Private is required for every member"], "answer": 1, "why": "Privacy is about control, not speed or memory. Forcing changes through borrow()/giveBack() means rules can never be bypassed. Members can be public; we choose not to."},
+    {"q": "Why a `map<int, Book>` instead of a `vector<Book>`?", "options": ["map is always faster for everything", "Looking up a book by id is direct and the listing comes out sorted by id", "vector cannot store structs", "map prevents duplicates of titles"], "answer": 1, "why": "map finds by key quickly and iterates in key order. vector can store structs fine - but finding an id needs a scan. map prevents duplicate ids (keys), not duplicate titles."},
+    {"q": "What belongs in `main()` in a well-separated design?", "options": ["All the borrowing rules", "Reading commands and printing results, delegating the work to Library", "The definition of Book only", "Nothing - main must be empty"], "answer": 1, "why": "main is the user interface layer. Rules live in Library so they can be reused and tested without any typing."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nstruct Book { int id; string title; bool available = true; };\n\nint main() {\n    Book a{1, \"Dune\"};\n    Book b = a;\n    b.title = \"Emma\";\n    b.available = false;\n    cout << a.title << \" \" << a.available << \" \" << b.title << \" \" << b.available << endl;\n    return 0;\n}", "output": "Dune 1 Emma 0", "why": "`Book b = a` makes an independent copy. Changing b never touches a. (bool prints as 1/0 with cout.)"},
+    {"language": "cpp", "code": "#include <iostream>\n#include <vector>\n#include <string>\nusing namespace std;\n\nstruct Book { int id; string title; bool available = true; };\n\nint main() {\n    vector<Book> books = {{1, \"A\"}, {2, \"B\"}, {3, \"C\"}};\n    for (auto b : books) b.available = false;\n    int n = 0;\n    for (const auto& b : books) n += b.available;\n    cout << n << endl;\n    return 0;\n}", "output": "3", "why": "`auto b` copies each element, so the loop only edits throwaway copies. All three books stay available. You need `auto& b` to modify the originals."}
+  ],
+  "bug": {
+    "title": "Borrowed... but still on the shelf",
+    "language": "cpp",
+    "symptom": "After borrowing book 2, the program should say 'borrowed' but says 'available'.",
+    "code": "#include <iostream>\n#include <vector>\n#include <string>\nusing namespace std;\n\nstruct Book { int id; string title; bool available = true; };\n\nvoid borrow(vector<Book>& books, int id) {\n    for (Book b : books)\n        if (b.id == id) b.available = false;\n}\n\nint main() {\n    vector<Book> books = {{1, \"A\"}, {2, \"B\"}};\n    borrow(books, 2);\n    cout << (books[1].available ? \"available\" : \"borrowed\") << endl;\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\n#include <string>\nusing namespace std;\n\nstruct Book { int id; string title; bool available = true; };\n\nvoid borrow(vector<Book>& books, int id) {\n    for (Book& b : books)\n        if (b.id == id) b.available = false;\n}\n\nint main() {\n    vector<Book> books = {{1, \"A\"}, {2, \"B\"}};\n    borrow(books, 2);\n    cout << (books[1].available ? \"available\" : \"borrowed\") << endl;\n    return 0;\n}",
+    "expected_output": "borrowed",
+    "explanation": "`for (Book b : books)` gives each iteration a copy, so the change is thrown away. Write `Book& b` to work on the real element. The vector parameter was already a reference - the loop variable needed one too."
+  },
+  "exercises": [
+    {
+      "id": "cpp-mini-project-design-1",
+      "title": "Catalogue skeleton",
+      "language": "cpp",
+      "prompt": "Build the first version of the catalogue. Read commands until `END`. `ADD <id> <title>` (title is one word) stores a book, available by default. `LIST` prints every book in the order added, one per line, as `[id] title`. After `END`, print `Total: N` where N is the number of books.\n\nExample: `ADD 1 Dune`, `LIST`, `END` prints `[1] Dune` then `Total: 1`.",
+      "starter": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nstruct Book {\n    int id;\n    string title;\n    bool available = true;\n};\n\nint main() {\n    vector<Book> books;\n    string cmd;\n    // read commands until END; handle ADD and LIST; then print the total\n    return 0;\n}\n",
+      "hints": [
+        "Loop with `while (cin >> cmd && cmd != \"END\")` and use if / else if for each command.",
+        "For ADD, read `int id; string title; cin >> id >> title;` then `books.push_back(Book{id, title});`. For LIST, loop over `books` with `const auto&`.",
+        "Print with `cout << \"[\" << b.id << \"] \" << b.title << endl;` and finish with `cout << \"Total: \" << books.size() << endl;`."
+      ],
+      "tests": [
+        {"name": "add and list", "input": "ADD 1 Dune\nADD 2 Emma\nLIST\nEND\n", "expected": "[1] Dune\n[2] Emma\nTotal: 2"},
+        {"name": "empty library", "input": "LIST\nEND\n", "expected": "Total: 0"},
+        {"name": "list twice", "input": "ADD 7 Ikigai\nLIST\nADD 3 Gitanjali\nLIST\nEND\n", "expected": "[7] Ikigai\n[7] Ikigai\n[3] Gitanjali\nTotal: 2"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nstruct Book {\n    int id;\n    string title;\n    bool available = true;\n};\n\nint main() {\n    vector<Book> books;\n    string cmd;\n    while (cin >> cmd && cmd != \"END\") {\n        if (cmd == \"ADD\") {\n            int id;\n            string title;\n            cin >> id >> title;\n            books.push_back(Book{id, title});\n        } else if (cmd == \"LIST\") {\n            for (const auto& b : books)\n                cout << \"[\" << b.id << \"] \" << b.title << endl;\n        }\n    }\n    cout << \"Total: \" << books.size() << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

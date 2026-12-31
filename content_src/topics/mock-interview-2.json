@@ -1,0 +1,97 @@
+{
+  "id": "mock-interview-2",
+  "hook": "Stacks, linked lists and trees are the bread and butter of placement tests - the same dozen patterns show up at every company. Today you learn to recognise them in thirty seconds.",
+  "lesson": [
+    {
+      "heading": "Recognise the pattern first",
+      "text": "Good candidates match the problem to a pattern before coding. 'Most recent thing first' (brackets, undo, nested structure) means a stack. 'Oldest first' (level by level, shortest path) means a queue. 'Order and fast insert/search' means a BST or a map. Saying 'this smells like a stack because the last open bracket must close first' impresses more than silent typing."
+    },
+    {
+      "heading": "Stack: balanced brackets",
+      "text": "Walk the string. Push every opener. On a closer, the top of the stack must be its matching opener; pop it. At the end the stack must be empty. Edge cases to announce: a closer with an empty stack (no opener) and leftover openers at the end. O(n) time, O(n) space.",
+      "code": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    string s = \"{[()]}\";\n    vector<char> st;\n    bool ok = true;\n    for (char c : s) {\n        if (c == '(' || c == '[' || c == '{') {\n            st.push_back(c);\n        } else {\n            char open = c == ')' ? '(' : c == ']' ? '[' : '{';\n            if (st.empty() || st.back() != open) { ok = false; break; }\n            st.pop_back();\n        }\n    }\n    if (!st.empty()) ok = false;\n    cout << (ok ? \"YES\" : \"NO\") << \"\\n\";\n}"
+    },
+    {
+      "heading": "Trees: think recursively",
+      "text": "A binary tree is a root plus two smaller trees. So most tree questions are one recursive idea: solve for the left, solve for the right, combine. Height = 1 + max(height(left), height(right)), and an empty tree has height 0. State the base case first - it is where recursion bugs live.",
+      "code": "struct Node {\n    int val;\n    Node* left = nullptr;\n    Node* right = nullptr;\n    explicit Node(int v) : val(v) {}\n};\n\nint height(const Node* n) {\n    if (!n) return 0;\n    int l = height(n->left), r = height(n->right);\n    return 1 + (l > r ? l : r);\n}\n\nint main() {\n    Node root(1);\n    Node child(2);\n    root.left = &child;\n    return height(&root) == 2 ? 0 : 1;\n}"
+    },
+    {
+      "heading": "Linked lists: pointers, carefully",
+      "text": "Draw boxes and arrows on paper (or say it aloud). For reversing a list keep three pointers: `prev`, `cur`, `next`. Save `next`, flip `cur->next = prev`, step both forward. Mention the empty list and one-node list as test cases. And ask: should I free nodes? In C++ interviews, ownership is a talking point."
+    }
+  ],
+  "quiz": [
+    {"q": "Where do local variables live, and where does `new` allocate?", "options": ["Both on the heap", "Locals on the stack, `new` on the heap", "Locals on the heap, `new` on the stack", "Both in the registers"], "answer": 1, "why": "Locals live in stack frames and vanish at scope end. `new` allocates on the heap and lives until you delete it (or a smart pointer does)."},
+    {"q": "You allocated with `new int[10]`. How must you free it?", "options": ["delete p;", "delete[] p;", "free(p);", "p = nullptr;"], "answer": 1, "why": "Memory from new[] must be released with delete[]. Using plain delete is undefined behaviour."},
+    {"q": "`unique_ptr` vs `shared_ptr`?", "options": ["unique_ptr has one owner and can't be copied; shared_ptr uses reference counting for shared ownership", "They are identical", "shared_ptr is faster", "unique_ptr can only point to arrays"], "answer": 0, "why": "unique_ptr models exclusive ownership at zero overhead (move only). shared_ptr counts owners and deletes when the last one goes."},
+    {"q": "Access the 500th element: array/vector vs linked list?", "options": ["List is O(1), vector O(n)", "Vector is O(1), list must walk 500 nodes", "Both O(1)", "Both O(n)"], "answer": 1, "why": "Contiguous storage allows indexing arithmetic. A linked list has to follow pointers from the head."},
+    {"q": "What is the worst-case height of a BST built by inserting 1, 2, 3, 4, 5 in order?", "options": ["3", "log2(5)", "5 - it degenerates into a linked list", "2"], "answer": 2, "why": "Sorted insertions make every node go right, so the tree is a chain and operations become O(n). Balanced trees (like std::map's red-black tree) avoid this."}
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <queue>\n#include <stack>\nusing namespace std;\n\nint main() {\n    stack<int> s;\n    queue<int> q;\n    for (int i = 1; i <= 3; i++) {\n        s.push(i);\n        q.push(i);\n    }\n    cout << s.top() << \" \" << q.front() << \"\\n\";\n}",
+      "output": "3 1",
+      "why": "A stack is last-in-first-out so top() is 3. A queue is first-in-first-out so front() is 1."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <memory>\n#include <string>\nusing namespace std;\n\nstruct A {\n    virtual string f() { return \"A\"; }\n    string g() { return \"A\"; }\n    virtual ~A() = default;\n};\nstruct B : A {\n    string f() override { return \"B\"; }\n    string g() { return \"B\"; }\n};\n\nint main() {\n    unique_ptr<A> p = make_unique<B>();\n    cout << p->f() << \" \" << p->g() << \"\\n\";\n}",
+      "output": "B A",
+      "why": "`f` is virtual, so the call goes to the real type B. `g` is not virtual, so the static type A decides and A::g runs. Classic interview trap."
+    }
+  ],
+  "bug": {
+    "title": "Brackets in the wrong order",
+    "language": "cpp",
+    "symptom": "The checker says `([)]` is balanced (YES), but the brackets close in the wrong order. Expected NO.",
+    "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s = \"([)]\";\n    int paren = 0, square = 0;\n    for (char c : s) {\n        if (c == '(') paren++;\n        else if (c == ')') paren--;\n        else if (c == '[') square++;\n        else if (c == ']') square--;\n    }\n    cout << (paren == 0 && square == 0 ? \"YES\" : \"NO\") << \"\\n\";\n}",
+    "fixed_code": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    string s = \"([)]\";\n    vector<char> st;\n    bool ok = true;\n    for (char c : s) {\n        if (c == '(' || c == '[') {\n            st.push_back(c);\n        } else {\n            char open = c == ')' ? '(' : '[';\n            if (st.empty() || st.back() != open) { ok = false; break; }\n            st.pop_back();\n        }\n    }\n    if (!st.empty()) ok = false;\n    cout << (ok ? \"YES\" : \"NO\") << \"\\n\";\n}",
+    "expected_output": "NO",
+    "explanation": "Counting only checks that opens and closes match in number. Order matters: the most recent opener must close first, which is exactly what a stack models."
+  },
+  "exercises": [
+    {
+      "id": "mock-interview-2-a",
+      "title": "Interview: Balanced brackets",
+      "language": "cpp",
+      "prompt": "Interview question: read one line made of the characters `()[]{}`. Print `YES` if the brackets are balanced and correctly nested, otherwise `NO`. An empty line is balanced. Narrate: which structure fits? What are the two ways to fail?\nExamples: `{[()]}` prints `YES`; `([)]` prints `NO`.",
+      "starter": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    string s;\n    getline(cin, s);\n    // use a stack\n    return 0;\n}\n",
+      "hints": [
+        "Which bracket must be closed first - the oldest opener or the most recent one?",
+        "Push every opener onto a vector<char> used as a stack. On a closer, check the stack is non-empty and its top is the matching opener, then pop.",
+        "At the end, the answer is YES only if no mismatch happened AND the stack is empty (otherwise there are unclosed openers like `((`)."
+      ],
+      "tests": [
+        {"name": "balanced", "input": "{[()]}\n", "expected": "YES"},
+        {"name": "wrong order", "input": "([)]\n", "expected": "NO"},
+        {"name": "unclosed", "input": "((\n", "expected": "NO"},
+        {"name": "closer first", "input": ")(\n", "expected": "NO"},
+        {"name": "empty line", "input": "\n", "expected": "YES"},
+        {"name": "sequence", "input": "()[]{}\n", "expected": "YES"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    string s;\n    getline(cin, s);\n    vector<char> st;\n    bool ok = true;\n    for (char c : s) {\n        if (c == '(' || c == '[' || c == '{') {\n            st.push_back(c);\n        } else if (c == ')' || c == ']' || c == '}') {\n            char open = c == ')' ? '(' : c == ']' ? '[' : '{';\n            if (st.empty() || st.back() != open) {\n                ok = false;\n                break;\n            }\n            st.pop_back();\n        }\n    }\n    if (!st.empty()) ok = false;\n    cout << (ok ? \"YES\" : \"NO\") << \"\\n\";\n    return 0;\n}\n"
+    },
+    {
+      "id": "mock-interview-2-b",
+      "title": "Interview: BST height and inorder",
+      "language": "cpp",
+      "prompt": "Interview question: read `n`, then n integers. Insert them one by one into an (unbalanced) binary search tree, ignoring a value that is already present. Print `height=<H>` where H is the number of nodes on the longest root-to-leaf path (0 for an empty tree), then on the next line `inorder:` followed by ` <value>` for each value in inorder (so an empty tree prints just `inorder:`).\nExample: `3 / 2 1 3` prints `height=2` then `inorder: 1 2 3`.",
+      "starter": "#include <iostream>\nusing namespace std;\n\nstruct Node {\n    int val;\n    Node* left = nullptr;\n    Node* right = nullptr;\n    explicit Node(int v) : val(v) {}\n};\n\n// insert, height, inorder, destroy\n\nint main() {\n    int n;\n    cin >> n;\n    Node* root = nullptr;\n    // read and insert\n    // print\n    return 0;\n}\n",
+      "hints": [
+        "Write `Node* insert(Node* r, int v)` recursively: if r is null return a new node; go left if v < r->val, right if v > r->val; equal means do nothing.",
+        "height(r) = r ? 1 + max(height(left), height(right)) : 0. inorder visits left, then prints the node, then right.",
+        "Remember to `cin >> v; root = insert(root, v);` n times. Free the nodes with a recursive destroy (post-order) before returning - interviewers notice."
+      ],
+      "tests": [
+        {"name": "small", "input": "3\n2 1 3\n", "expected": "height=2\ninorder: 1 2 3"},
+        {"name": "chain", "input": "5\n1 2 3 4 5\n", "expected": "height=5\ninorder: 1 2 3 4 5"},
+        {"name": "empty", "input": "0\n", "expected": "height=0\ninorder:"},
+        {"name": "duplicates", "input": "5\n5 3 8 3 5\n", "expected": "height=2\ninorder: 3 5 8"},
+        {"name": "mixed", "input": "7\n50 30 70 20 40 60 80\n", "expected": "height=3\ninorder: 20 30 40 50 60 70 80"}
+      ],
+      "reference_solution": "#include <algorithm>\n#include <iostream>\nusing namespace std;\n\nstruct Node {\n    int val;\n    Node* left = nullptr;\n    Node* right = nullptr;\n    explicit Node(int v) : val(v) {}\n};\n\nNode* insert(Node* r, int v) {\n    if (!r) return new Node(v);\n    if (v < r->val) r->left = insert(r->left, v);\n    else if (v > r->val) r->right = insert(r->right, v);\n    return r;\n}\n\nint height(const Node* r) {\n    return r ? 1 + max(height(r->left), height(r->right)) : 0;\n}\n\nvoid inorder(const Node* r) {\n    if (!r) return;\n    inorder(r->left);\n    cout << \" \" << r->val;\n    inorder(r->right);\n}\n\nvoid destroy(Node* r) {\n    if (!r) return;\n    destroy(r->left);\n    destroy(r->right);\n    delete r;\n}\n\nint main() {\n    int n;\n    cin >> n;\n    Node* root = nullptr;\n    for (int i = 0; i < n; i++) {\n        int v;\n        cin >> v;\n        root = insert(root, v);\n    }\n    cout << \"height=\" << height(root) << \"\\n\";\n    cout << \"inorder:\";\n    inorder(root);\n    cout << \"\\n\";\n    destroy(root);\n    return 0;\n}\n"
+    }
+  ]
+}

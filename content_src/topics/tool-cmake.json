@@ -1,0 +1,65 @@
+{
+  "id": "tool-cmake",
+  "hook": "Every real project - a game engine, a company backend - is dozens of files, and nobody types a giant g++ command by hand. CMake is how you tell the computer 'build all this' with one line.",
+  "note": "These run on your real computer, not in the browser - try the snippets in the terminal / on a machine with g++ when you can; the quiz still counts.",
+  "lesson": [
+    {
+      "heading": "Why we split code into files",
+      "text": "One 5000-line `main.cpp` is a nightmare. Real projects split into **headers** (`.h`: declarations - the menu) and **sources** (`.cpp`: definitions - the kitchen). Each `.cpp` is compiled separately into an object file, then the linker glues them into one program. Change one file and only that one needs recompiling.",
+      "code": "// mathutil.h\n#pragma once\nint square(int x);\n\n// mathutil.cpp\n#include \"mathutil.h\"\nint square(int x) { return x * x; }\n\n// main.cpp\n#include <iostream>\n#include \"mathutil.h\"\nint main() { std::cout << square(7) << \"\\n\"; }",
+      "display_only": true
+    },
+    {
+      "heading": "What CMake is",
+      "text": "CMake is not a compiler. It's a **build-system generator**: you describe your project in a file called `CMakeLists.txt`, and CMake produces the right build files (Makefiles, Ninja, Visual Studio projects) for whichever OS you use. Same description works on Linux, Windows and Mac, which is why almost every C++ job uses it."
+    },
+    {
+      "heading": "A minimal CMakeLists.txt",
+      "text": "Say the minimum version, name the project, set the C++ standard, then list your source files for an executable. Then, in the terminal: `cmake -S . -B build` (configure), `cmake --build build` (compile), `./build/app` (run). Keeping build output in a `build/` folder keeps your source tidy.",
+      "code": "cmake_minimum_required(VERSION 3.16)\nproject(MyApp LANGUAGES CXX)\n\nset(CMAKE_CXX_STANDARD 17)\nset(CMAKE_CXX_STANDARD_REQUIRED ON)\n\nadd_executable(app\n    src/main.cpp\n    src/mathutil.cpp\n)\ntarget_include_directories(app PRIVATE include)",
+      "display_only": true
+    },
+    {
+      "heading": "Organising a real project",
+      "text": "A common layout: `include/` for headers, `src/` for sources, `tests/` for tests, `CMakeLists.txt` at the top, and `build/` (never committed to Git). When code grows, move shared code into a `add_library(core ...)` and link it with `target_link_libraries(app PRIVATE core)`. Common mistake: forgetting to add a new `.cpp` to the list, giving 'undefined reference' linker errors.",
+      "code": "myproject/\n  CMakeLists.txt\n  include/mathutil.h\n  src/main.cpp\n  src/mathutil.cpp\n  tests/test_math.cpp\n  build/        <- generated, add to .gitignore",
+      "display_only": true
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is CMake?",
+      "options": ["A C++ compiler", "A tool that generates build files from a description of your project", "A debugger", "A C++ library"],
+      "answer": 1,
+      "why": "CMake doesn't compile code itself; it generates Makefiles/Ninja/IDE projects, which then call the real compiler (g++, clang, MSVC)."
+    },
+    {
+      "q": "You added `utils.cpp` to your project but get 'undefined reference to square(int)' when linking. Most likely cause?",
+      "options": ["The header has a typo in its name", "utils.cpp was never added to add_executable / the sources list", "g++ is too old", "You need more RAM"],
+      "answer": 1,
+      "why": "The header made the compiler happy (the function is declared) but the definition never got compiled and linked in, so the linker can't find it. It is a build-list mistake, not a hardware or compiler-age problem."
+    },
+    {
+      "q": "What does `add_executable(app src/main.cpp src/mathutil.cpp)` do?",
+      "options": ["Runs app immediately", "Declares a program called app built from those source files", "Copies the files into a folder named app", "Installs app on the system"],
+      "answer": 1,
+      "why": "It defines a build target named `app`. Building and running are separate later steps."
+    },
+    {
+      "q": "Why do people build into a separate `build/` directory?",
+      "options": ["The compiler requires it", "To keep generated files out of the source tree and easy to delete or ignore in Git", "It makes the program run faster", "CMake can't write to the source folder"],
+      "answer": 1,
+      "why": "Out-of-source builds keep the repo clean: deleting `build/` is a safe reset. It's a convention for tidiness, not a speed or technical requirement."
+    }
+  ],
+  "bug": {
+    "title": "Used before declared (what a header fixes)",
+    "language": "cpp",
+    "compile_error": true,
+    "symptom": "Compile error: 'area' was not declared in this scope. Expected output once fixed: 20",
+    "code": "#include <iostream>\n\nint main() {\n    std::cout << area(4, 5) << \"\\n\";\n    return 0;\n}\n\nint area(int w, int h) {\n    return w * h;\n}",
+    "fixed_code": "#include <iostream>\n\nint area(int w, int h);\n\nint main() {\n    std::cout << area(4, 5) << \"\\n\";\n    return 0;\n}\n\nint area(int w, int h) {\n    return w * h;\n}",
+    "expected_output": "20",
+    "explanation": "The compiler reads top to bottom and must know `area` exists before it's called. A declaration (prototype) is that promise; in multi-file projects you put it in a header and `#include` it everywhere it's used."
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "id": "phase2-assessment",
+  "hook": "Checkpoint time - think of it as the semester-end match where you find out how strong your C++ really is. No stress: the goal is to discover gaps while they're cheap to fix.",
+  "lesson": [
+    {
+      "heading": "What to expect",
+      "text": "The assessment mixes everything from C++ Core: classes and objects, references, vectors, maps, strings, streams and input handling. You'll answer four quiz questions, predict a program's output, and solve two small programs that read from stdin. Nothing is a trick question - but several test whether you notice details, like copies versus references."
+    },
+    {
+      "heading": "Strategy for quiz and predict",
+      "text": "Read the code line by line like the compiler, and track variables on paper. Ask: is this a copy or a reference? Is it integer division? Is anything inserted by `map[]`? Eliminate options you can prove wrong before choosing. If two options look alike, the difference between them is usually the whole point of the question."
+    },
+    {
+      "heading": "Strategy for the exercises",
+      "text": "First read the output format twice - most lost marks are spaces and wording. Then solve a tiny example by hand. Write the skeleton (read input, loop, print), run it on the sample, and only then handle edge cases like empty input or ties. If you're stuck for 10 minutes, use a hint: hints are for learning, not shame.",
+      "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    // 1) read  2) compute  3) print exactly the format asked\n    cout << n << endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "After you finish",
+      "text": "Treat the result as a map, not a grade. For every miss, write one sentence: 'I thought X, but actually Y.' Then revisit that lesson. Two or three of those sentences are worth more than another hour of random practice."
+    }
+  ],
+  "quiz": [
+    {"q": "What is printed by `map<string,int> m; m[\"a\"]++; m[\"a\"]++; m[\"b\"]; cout << m.size() << m[\"a\"];`?", "options": ["12", "22", "21", "11"], "answer": 1, "why": "`m[\"b\"]` inserts key b with value 0, so there are 2 keys; m[\"a\"] was incremented twice to 2. The tempting answer 12 forgets that just mentioning m[\"b\"] creates it."},
+    {"q": "A class has a `private` data member. Who can directly access it?", "options": ["Any code in the program", "Only the class's own member functions (and friends)", "Only main()", "Only derived classes"], "answer": 1, "why": "private means class members only. Derived classes need `protected`. main() has no special access."},
+    {"q": "`void f(vector<int> v) { v.push_back(1); }` is called as `f(a);`. What happens to `a`?", "options": ["It gains an element", "Nothing - f works on a copy", "Compile error", "a becomes empty"], "answer": 1, "why": "Pass by value copies the vector, so the push_back affects only the copy. Use `vector<int>&` to modify the caller's vector."},
+    {"q": "What does `string s = \"abc\"; s[1] = 'X'; cout << s;` print?", "options": ["abc", "aXc", "Xbc", "Compile error: strings are immutable"], "answer": 1, "why": "std::string is mutable and indexes from 0, so s[1] is 'b' which becomes 'X'. Immutability is a Java/Python habit, not C++."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvoid bump(vector<int> v, vector<int>& w) {\n    v[0] += 10;\n    w[0] += 10;\n}\n\nint main() {\n    vector<int> a = {1}, b = {1};\n    bump(a, b);\n    cout << a[0] << \" \" << b[0] << endl;\n    return 0;\n}", "output": "1 11", "why": "The first parameter is a copy, so a is unchanged; the second is a reference so b really changes."},
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nclass Counter {\n    int n = 0;\npublic:\n    void hit() { n++; }\n    int get() const { return n; }\n};\n\nint main() {\n    Counter a;\n    Counter b = a;\n    a.hit();\n    a.hit();\n    b.hit();\n    cout << a.get() << \" \" << b.get() << endl;\n    return 0;\n}", "output": "2 1", "why": "b is a separate copy made before any hits, so each object counts on its own."}
+  ],
+  "bug": {
+    "title": "The average that is always whole",
+    "language": "cpp",
+    "symptom": "Average of marks 7, 8 and 8 should print 7.67 but prints 7.00.",
+    "code": "#include <iostream>\n#include <vector>\n#include <iomanip>\nusing namespace std;\n\nint main() {\n    vector<int> marks = {7, 8, 8};\n    int sum = 0;\n    for (int m : marks) sum += m;\n    double avg = sum / marks.size();\n    cout << fixed << setprecision(2) << avg << endl;\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\n#include <iomanip>\nusing namespace std;\n\nint main() {\n    vector<int> marks = {7, 8, 8};\n    int sum = 0;\n    for (int m : marks) sum += m;\n    double avg = (double)sum / marks.size();\n    cout << fixed << setprecision(2) << avg << endl;\n    return 0;\n}",
+    "expected_output": "7.67",
+    "explanation": "`sum / marks.size()` is integer division (23 / 3 = 7) and only afterwards converted to double. Cast one operand to double first."
+  },
+  "exercises": [
+    {
+      "id": "phase2-assessment-1",
+      "title": "Bank account commands",
+      "language": "cpp",
+      "prompt": "Create a class `Account` with a private balance (starts at 0) and methods to deposit and withdraw. Read commands until `END`:\n- `DEP x`: add x, print `Balance: <b>`\n- `WD x`: if x is more than the balance print `Insufficient funds`, otherwise subtract and print `Balance: <b>`\n- `BAL`: print `Balance: <b>`\nAll amounts are non-negative integers.",
+      "starter": "#include <iostream>\n#include <string>\nusing namespace std;\n\n// define class Account here\n\nint main() {\n    string cmd;\n    // read commands until END and use an Account object\n    return 0;\n}\n",
+      "hints": [
+        "Make `int balance = 0;` private, with public methods like `void deposit(int x)`, `bool withdraw(int x)` and `int get() const`.",
+        "withdraw returns false and changes nothing when `x > balance`; main prints `Insufficient funds` in that case.",
+        "Loop: `while (cin >> cmd && cmd != \"END\") { if (cmd == \"DEP\") { int x; cin >> x; acc.deposit(x); cout << \"Balance: \" << acc.get() << endl; } ... }`"
+      ],
+      "tests": [
+        {"name": "normal", "input": "DEP 100\nWD 30\nBAL\nEND\n", "expected": "Balance: 100\nBalance: 70\nBalance: 70"},
+        {"name": "insufficient", "input": "DEP 50\nWD 80\nBAL\nEND\n", "expected": "Balance: 50\nInsufficient funds\nBalance: 50"},
+        {"name": "exact withdraw", "input": "DEP 20\nWD 20\nBAL\nEND\n", "expected": "Balance: 20\nBalance: 0\nBalance: 0"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\nusing namespace std;\n\nclass Account {\n    int balance = 0;\npublic:\n    void deposit(int x) { balance += x; }\n    bool withdraw(int x) {\n        if (x > balance) return false;\n        balance -= x;\n        return true;\n    }\n    int get() const { return balance; }\n};\n\nint main() {\n    Account acc;\n    string cmd;\n    while (cin >> cmd && cmd != \"END\") {\n        if (cmd == \"DEP\") {\n            int x;\n            cin >> x;\n            acc.deposit(x);\n            cout << \"Balance: \" << acc.get() << endl;\n        } else if (cmd == \"WD\") {\n            int x;\n            cin >> x;\n            if (acc.withdraw(x)) cout << \"Balance: \" << acc.get() << endl;\n            else cout << \"Insufficient funds\" << endl;\n        } else if (cmd == \"BAL\") {\n            cout << \"Balance: \" << acc.get() << endl;\n        }\n    }\n    return 0;\n}\n"
+    },
+    {
+      "id": "phase2-assessment-2",
+      "title": "Class topper report",
+      "language": "cpp",
+      "prompt": "Read N, then N lines `<name> <marks>` (name one word, marks an integer). Store them in a `vector` of a struct. Print `Topper: <name> (<marks>)` (if tied, the one who appeared first), then `Average: <avg>` with exactly 2 decimals, then `Above average: <count>` - the number of students with marks strictly greater than the average. N is at least 1.",
+      "starter": "#include <iostream>\n#include <iomanip>\n#include <string>\n#include <vector>\nusing namespace std;\n\nstruct Student {\n    string name;\n    int marks;\n};\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Student> s(n);\n    // read, then print topper, average (2 decimals) and the above-average count\n    return 0;\n}\n",
+      "hints": [
+        "Read with `for (auto& st : s) cin >> st.name >> st.marks;` and keep a running sum as an int.",
+        "Average must be a double: `double avg = (double)sum / n;`. For the topper keep the index of the best, updating only on strictly greater.",
+        "Print the average with `cout << fixed << setprecision(2) << avg;`, then loop again counting `st.marks > avg`."
+      ],
+      "tests": [
+        {"name": "basic", "input": "3\nAsha 90\nRavi 70\nMeena 80\n", "expected": "Topper: Asha (90)\nAverage: 80.00\nAbove average: 1"},
+        {"name": "tie topper", "input": "2\nA 50\nB 50\n", "expected": "Topper: A (50)\nAverage: 50.00\nAbove average: 0"},
+        {"name": "fraction", "input": "3\nX 7\nY 8\nZ 8\n", "expected": "Topper: Y (8)\nAverage: 7.67\nAbove average: 2"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <iomanip>\n#include <string>\n#include <vector>\nusing namespace std;\n\nstruct Student {\n    string name;\n    int marks;\n};\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Student> s(n);\n    int sum = 0, best = 0;\n    for (int i = 0; i < n; i++) {\n        cin >> s[i].name >> s[i].marks;\n        sum += s[i].marks;\n        if (s[i].marks > s[best].marks) best = i;\n    }\n    double avg = (double)sum / n;\n    int above = 0;\n    for (const auto& st : s) if (st.marks > avg) above++;\n    cout << \"Topper: \" << s[best].name << \" (\" << s[best].marks << \")\" << endl;\n    cout << fixed << setprecision(2) << \"Average: \" << avg << endl;\n    cout << \"Above average: \" << above << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

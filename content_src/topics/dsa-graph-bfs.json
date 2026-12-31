@@ -1,0 +1,84 @@
+{
+  "id": "dsa-graph-bfs",
+  "hook": "How does LinkedIn say 'You're 2nd-degree connected' and how does Google Maps count the fewest stops? Both are graphs and a breadth-first search. 'Shortest path in an unweighted graph' is BFS's party trick.",
+  "lesson": [
+    {
+      "heading": "A graph is just dots and lines",
+      "text": "A graph is a set of nodes (people, cities, rooms) connected by edges (friendships, roads, doors). Two ways to store it: an adjacency matrix (n x n table, `m[u][v] = 1` if connected: O(1) edge check but n^2 memory) or an adjacency list (each node keeps a vector of neighbours: memory O(n + edges), best for most problems).",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n = 4;\n    vector<vector<int>> adj(n);\n    adj[0] = {1, 2};\n    adj[1] = {3};\n    adj[2] = {3};\n    for (int v : adj[0]) cout << v << ' ';\n    cout << endl;\n}"
+    },
+    {
+      "heading": "BFS: ripples in a pond",
+      "text": "Drop a stone in water: the ripple reaches everything 1 step away, then 2 steps, then 3. BFS does that with a queue. Start: push the source and mark it visited. Repeat: pop u, and for each unvisited neighbour mark it visited THEN push it. Marking when you push stops a node entering the queue twice.",
+      "code": "vector<bool> vis(n, false);\nqueue<int> q;\nvis[s] = true; q.push(s);\nwhile (!q.empty()) {\n    int u = q.front(); q.pop();\n    cout << u << ' ';\n    for (int v : adj[u])\n        if (!vis[v]) { vis[v] = true; q.push(v); }\n}"
+    },
+    {
+      "heading": "Shortest path for free",
+      "text": "Because BFS visits nodes in order of distance (all distance-1 nodes before distance-2 nodes), the first time you reach a node is via a path with the fewest edges. Store `dist[v] = dist[u] + 1` when you discover v, with -1 meaning unreached. This works ONLY when all edges count equally; weighted roads need Dijkstra.",
+      "code": "vector<int> dist(n, -1);\ndist[s] = 0; q.push(s);\nwhile (!q.empty()) {\n    int u = q.front(); q.pop();\n    for (int v : adj[u])\n        if (dist[v] == -1) { dist[v] = dist[u] + 1; q.push(v); }\n}"
+    },
+    {
+      "heading": "Cost and common slip-ups",
+      "text": "BFS is O(V + E): every node is dequeued once and every edge looked at once or twice. Slip-ups: forgetting the visited array (infinite loops on cycles), forgetting to add both directions for an undirected edge, and marking visited when popping instead of when pushing (duplicates in the queue)."
+    }
+  ],
+  "quiz": [
+    {"q": "For a graph with 1000 nodes and only 1500 edges, which representation is the better choice?", "options": ["Adjacency matrix", "Adjacency list", "They use the same memory", "Neither works"], "answer": 1, "why": "A matrix needs 1000 x 1000 = 1,000,000 cells, mostly zeros. An adjacency list stores only about 3000 entries. The matrix wins only for dense graphs or when you must test 'is there an edge u-v' instantly."},
+    {"q": "Which data structure drives BFS?", "options": ["Stack", "Queue", "Heap", "Hash set only"], "answer": 1, "why": "A queue (FIFO) processes nodes in the order discovered, which gives level-by-level ripples. A stack would go deep first - that is DFS."},
+    {"q": "BFS from node s reaches node t for the first time using 3 edges. What does this tell you?", "options": ["A path of 3 edges exists but a shorter one might too", "3 is the fewest possible edges", "t is exactly 3 nodes away in sorted order", "Nothing about distance"], "answer": 1, "why": "BFS explores in increasing distance, so the first discovery is via the shortest path (in edge count). The first option is the tempting doubt, but it is wrong for BFS in unweighted graphs."},
+    {"q": "What is the time complexity of BFS using an adjacency list?", "options": ["O(V)", "O(V + E)", "O(V * E)", "O(E^2)"], "answer": 1, "why": "Each vertex is processed once and each edge examined a constant number of times: V + E. With a matrix it would be O(V^2) as every row must be scanned."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\nint main() {\n    vector<vector<int>> adj = {{1, 2}, {3}, {3}, {}};\n    vector<bool> vis(4, false);\n    queue<int> q;\n    vis[0] = true; q.push(0);\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        cout << u << ' ';\n        for (int v : adj[u]) if (!vis[v]) { vis[v] = true; q.push(v); }\n    }\n    cout << endl;\n}", "output": "0 1 2 3", "why": "0 is visited first, then both its neighbours 1 and 2 (level 1), and finally 3 (level 2) - reached once even though two nodes point to it."},
+    {"language": "cpp", "code": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\nint main() {\n    vector<vector<int>> adj = {{1, 3}, {0, 2}, {1, 3}, {2, 0}};\n    vector<int> dist(4, -1);\n    queue<int> q;\n    dist[0] = 0; q.push(0);\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        for (int v : adj[u]) if (dist[v] == -1) { dist[v] = dist[u] + 1; q.push(v); }\n    }\n    for (int d : dist) cout << d << ' ';\n    cout << endl;\n}", "output": "0 1 2 1", "why": "This is a 4-cycle 0-1-2-3-0. Nodes 1 and 3 are both one step from 0. Node 2 is two steps away whichever way you go."}
+  ],
+  "bug": {
+    "title": "Node 3 shows up twice",
+    "language": "cpp",
+    "symptom": "On a square 0-1-3-2-0 BFS should print each node once (0 1 2 3) but node 3 is printed twice.",
+    "code": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<vector<int>> adj = {{1, 2}, {0, 3}, {0, 3}, {1, 2}};\n    vector<bool> vis(4, false);\n    queue<int> q;\n    q.push(0);\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        vis[u] = true;\n        cout << u << ' ';\n        for (int v : adj[u])\n            if (!vis[v]) q.push(v);\n    }\n    cout << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<vector<int>> adj = {{1, 2}, {0, 3}, {0, 3}, {1, 2}};\n    vector<bool> vis(4, false);\n    queue<int> q;\n    vis[0] = true;\n    q.push(0);\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        cout << u << ' ';\n        for (int v : adj[u])\n            if (!vis[v]) { vis[v] = true; q.push(v); }\n    }\n    cout << endl;\n}",
+    "expected_output": "0 1 2 3",
+    "explanation": "The node was marked visited only when popped. Both 1 and 2 saw 3 as unvisited, so 3 was pushed twice. Mark a node visited at the moment you push it so it can enter the queue only once."
+  },
+  "exercises": [
+    {
+      "id": "dsa-graph-bfs-1",
+      "title": "Fewest hops",
+      "language": "cpp",
+      "prompt": "Input: `n m`, then m lines `u v` (undirected edge between nodes u and v, nodes numbered 0..n-1), then a line `s t`. Print the minimum number of edges on a path from s to t, or `-1` if t cannot be reached. Example: `4 3` / `0 1` / `1 2` / `2 3` / `0 3` prints `3`.",
+      "starter": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, m;\n    cin >> n >> m;\n    vector<vector<int>> adj(n);\n    for (int i = 0; i < m; i++) {\n        int u, v;\n        cin >> u >> v;\n        // store the edge in BOTH directions\n    }\n    int s, t;\n    cin >> s >> t;\n    // BFS from s, print dist to t (or -1)\n    return 0;\n}\n",
+      "hints": [
+        "An undirected edge means adj[u] gets v AND adj[v] gets u.",
+        "Run BFS from s with dist[] initialised to -1. When you discover v from u, set dist[v] = dist[u] + 1.",
+        "dist[s] = 0; q.push(s); while (!q.empty()) { u = front; pop; for v in adj[u] if (dist[v] == -1) { dist[v] = dist[u] + 1; q.push(v); } } then print dist[t]."
+      ],
+      "tests": [
+        {"name": "path graph", "input": "4 3\n0 1\n1 2\n2 3\n0 3\n", "expected": "3"},
+        {"name": "shortcut", "input": "5 5\n0 1\n1 2\n2 3\n3 4\n0 4\n0 4\n", "expected": "1"},
+        {"name": "disconnected", "input": "4 1\n0 1\n0 3\n", "expected": "-1"},
+        {"name": "same node", "input": "3 2\n0 1\n1 2\n2 2\n", "expected": "0"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, m;\n    cin >> n >> m;\n    vector<vector<int>> adj(n);\n    for (int i = 0; i < m; i++) {\n        int u, v;\n        cin >> u >> v;\n        adj[u].push_back(v);\n        adj[v].push_back(u);\n    }\n    int s, t;\n    cin >> s >> t;\n    vector<int> dist(n, -1);\n    queue<int> q;\n    dist[s] = 0; q.push(s);\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        for (int v : adj[u])\n            if (dist[v] == -1) { dist[v] = dist[u] + 1; q.push(v); }\n    }\n    cout << dist[t] << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "dsa-graph-bfs-2",
+      "title": "Escape the maze",
+      "language": "cpp",
+      "prompt": "Input: `r c`, then r rows of c characters: `.` is open, `#` is a wall. You start at the top-left cell and want the bottom-right cell, moving up/down/left/right one open cell per step. Print the minimum number of steps, or `-1` if impossible. (Both corners are guaranteed to be `.`.) Example: `3 3` / `...` / `.#.` / `...` prints `4`.",
+      "starter": "#include <iostream>\n#include <queue>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int r, c;\n    cin >> r >> c;\n    vector<string> g(r);\n    for (auto& row : g) cin >> row;\n    // BFS over cells; each cell (i, j) is a graph node\n    return 0;\n}\n",
+      "hints": [
+        "A grid is a hidden graph: each open cell is connected to its 4 open neighbours.",
+        "Use a queue of pairs (row, col) and a dist grid initialised to -1. Check bounds before indexing.",
+        "int dr[] = {1,-1,0,0}, dc[] = {0,0,1,-1}; for each direction compute nr, nc; if inside, g[nr][nc]=='.' and dist==-1, set dist = dist[cur]+1 and push. Print dist[r-1][c-1]."
+      ],
+      "tests": [
+        {"name": "around the wall", "input": "3 3\n...\n.#.\n...\n", "expected": "4"},
+        {"name": "one cell", "input": "1 1\n.\n", "expected": "0"},
+        {"name": "blocked", "input": "2 2\n.#\n#.\n", "expected": "-1"},
+        {"name": "detour", "input": "3 4\n...#\n.#..\n....\n", "expected": "5"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <queue>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int r, c;\n    cin >> r >> c;\n    vector<string> g(r);\n    for (auto& row : g) cin >> row;\n    vector<vector<int>> dist(r, vector<int>(c, -1));\n    queue<pair<int, int>> q;\n    dist[0][0] = 0;\n    q.push({0, 0});\n    int dr[] = {1, -1, 0, 0}, dc[] = {0, 0, 1, -1};\n    while (!q.empty()) {\n        auto [i, j] = q.front(); q.pop();\n        for (int d = 0; d < 4; d++) {\n            int ni = i + dr[d], nj = j + dc[d];\n            if (ni < 0 || nj < 0 || ni >= r || nj >= c) continue;\n            if (g[ni][nj] != '.' || dist[ni][nj] != -1) continue;\n            dist[ni][nj] = dist[i][j] + 1;\n            q.push({ni, nj});\n        }\n    }\n    cout << dist[r - 1][c - 1] << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

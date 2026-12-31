@@ -2,11 +2,27 @@
 import * as store from './store.js';
 import * as gm from './gamify.js';
 import { loadContent } from './progress.js';
+import * as rp from './report.js';
+import { REPORT_API } from './config.js';
 
 export const $ = (id) => document.getElementById(id);
 
 export const state = store.load();
-export const persist = () => store.save(state);
+export const persist = () => {
+  store.save(state);
+  autoSync();
+};
+
+// Push a parent-report snapshot at most every 5 minutes, only when the student opted in.
+let contentCache = null;
+function autoSync() {
+  if (!REPORT_API || !state.report?.enabled) return;
+  contentCache ||= loadContent('./content/');
+  contentCache
+    .then(({ curriculum }) => rp.sync(state, curriculum, REPORT_API))
+    .then((r) => { if (r.ok) store.save(state); })
+    .catch(() => {});
+}
 
 export function toast(messages) {
   const box = $('toasts');

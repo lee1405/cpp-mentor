@@ -1,0 +1,95 @@
+{
+  "id": "c-review",
+  "hook": "Placement season is coming, and interviewers love two questions: 'What is a pointer?' and 'What happens in memory when this runs?'. If you can explain them in your own words, you're already ahead of most of the room.",
+  "lesson": [
+    {
+      "heading": "Pointers in one picture",
+      "text": "Memory is a long street of numbered houses. A variable is a house; its address is the house number. A pointer is a variable whose VALUE is a house number. `&x` gives x's address, `*p` walks to that house. And `p[i]` is just `*(p + i)`: walk i houses down, scaled by the type's size.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int a[4] = {10, 20, 30, 40};\n    int *p = a + 1;\n    printf(\"%d %d %d\\n\", *p, p[1], *(p + 2));\n    int x = 5;\n    int *q = &x;\n    *q = 6;\n    printf(\"%d\\n\", x);\n    return 0;\n}"
+    },
+    {
+      "heading": "Where does everything live?",
+      "text": "Three places: **stack** (locals and parameters, auto-cleaned), **heap** (`malloc`, you free), and **static** (globals and string literals, alive for the whole run). Most beginner crashes are one of: using the stack after the function ended, forgetting that heap blocks need a `free`, or running off the end of an array.",
+      "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(void) {\n    char *a = malloc(4);\n    strcpy(a, \"cat\");\n    char *b = a;\n    b[0] = 'b';\n    printf(\"%s %s\\n\", a, b);\n    free(a);\n    return 0;\n}"
+    },
+    {
+      "heading": "The self-check: explain it out loud",
+      "text": "Try saying these without notes: (1) Why does `a == b` on two strings not compare text? (2) What does a function receive when you pass an array? (3) Why can't a function change your `int` without a pointer? (4) What does `free` actually do? Whichever one you stumble on, go back to that topic and redo its exercises - that's the efficient way to review."
+    },
+    {
+      "heading": "Common mistake: comparing with ==",
+      "text": "`==` on two `char` arrays or pointers compares ADDRESSES, not contents. Two different arrays that hold \"hi\" live at different addresses, so `==` says false. For strings use `strcmp(a, b) == 0`; for structs compare member by member.",
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[] = \"hi\";\n    char b[] = \"hi\";\n    printf(\"%d %d\\n\", a == b, strcmp(a, b) == 0);\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {"q": "What does `int *p = &x; *p = 9;` do to `x`?", "options": ["Nothing, p is a copy", "Sets x to 9", "Sets p to 9", "Compile error"], "answer": 1, "why": "p holds x's address; *p follows it to x itself, so the write changes x. A copy would only happen if you passed x by value, not through its address."},
+    {"q": "Which of these is correct for comparing two strings' text?", "options": ["a == b", "a = b", "strcmp(a, b) == 0", "a.equals(b)"], "answer": 2, "why": "strcmp returns 0 when the contents are equal. `==` compares addresses, and `.equals` doesn't exist in C (it's a Java habit)."},
+    {"q": "Which memory region needs you to call `free`?", "options": ["Stack", "Heap", "Both", "Static data"], "answer": 1, "why": "Only malloc/calloc/realloc blocks on the heap are your responsibility. Stack variables are cleaned automatically when their function ends."},
+    {"q": "A function receives `Student s` by value and changes `s.marks`. The caller's marks:", "options": ["Change", "Stay the same", "Become 0", "Cause a compile error"], "answer": 1, "why": "By-value means a copy. To change the caller's struct, pass a pointer and use ->."},
+    {"q": "If `int a[5]`, what is `a[2]` equivalent to?", "options": ["*(a + 2)", "*a + 2", "&a + 2", "a + 2"], "answer": 0, "why": "Indexing is pointer arithmetic plus dereference: *(a + 2). `*a + 2` is the first element plus 2 (precedence trap), and `a + 2` is an address, not a value."}
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int a[4] = {10, 20, 30, 40};\n    int *p = a + 1;\n    printf(\"%d %d %d\\n\", *p, p[1], *(p + 2));\n    return 0;\n}",
+      "output": "20 30 40",
+      "why": "p points at a[1] (20). p[1] is the next one (30) and *(p + 2) is two past p (40). Indexing starts from wherever the pointer currently points."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(void) {\n    char *a = malloc(4);\n    strcpy(a, \"cat\");\n    char *b = a;\n    b[0] = 'b';\n    printf(\"%s %s\\n\", a, b);\n    free(a);\n    return 0;\n}",
+      "output": "bat bat",
+      "why": "`b = a` copies the address, not the text. One block, two names - so editing through b changes what a shows."
+    }
+  ],
+  "bug": {
+    "title": "Same text, but 'different'",
+    "language": "c",
+    "symptom": "Both players are named Kohli, but the program prints \"different\".",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    char p1[] = \"Kohli\";\n    char p2[] = \"Kohli\";\n    if (p1 == p2)\n        printf(\"same\\n\");\n    else\n        printf(\"different\\n\");\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char p1[] = \"Kohli\";\n    char p2[] = \"Kohli\";\n    if (strcmp(p1, p2) == 0)\n        printf(\"same\\n\");\n    else\n        printf(\"different\\n\");\n    return 0;\n}",
+    "expected_output": "same",
+    "explanation": "p1 == p2 compares the two arrays' ADDRESSES, which are always different for two separate arrays. strcmp compares the characters and returns 0 when they match."
+  },
+  "exercises": [
+    {
+      "id": "c-review-1",
+      "title": "Reverse in place",
+      "language": "c",
+      "prompt": "Read `n` (1 <= n <= 1000) and then `n` integers into a `malloc`'d array. Reverse the array IN PLACE using two pointers (one from each end, swapping until they meet - no second array). Print the result separated by single spaces on one line, then free the array. Example: `5` / `1 2 3 4 5` prints `5 4 3 2 1`.",
+      "starter": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    // malloc, read, reverse with two pointers, print, free\n    return 0;\n}\n",
+      "hints": [
+        "Make `int *lo = a;` and `int *hi = a + n - 1;`. Swap *lo and *hi, then move both inward.",
+        "Loop while (lo < hi): int t = *lo; *lo = *hi; *hi = t; lo++; hi--;",
+        "Print with for (int i = 0; i < n; i++) printf(\"%d%c\", a[i], i == n - 1 ? '\\n' : ' '); then free(a);"
+      ],
+      "tests": [
+        {"name": "odd", "input": "5\n1 2 3 4 5\n", "expected": "5 4 3 2 1"},
+        {"name": "even", "input": "4\n10 20 30 40\n", "expected": "40 30 20 10"},
+        {"name": "single", "input": "1\n7\n", "expected": "7"},
+        {"name": "negatives", "input": "3\n-1 0 5\n", "expected": "5 0 -1"}
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    int *a = malloc(n * sizeof(int));\n    if (a == NULL) return 1;\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    int *lo = a, *hi = a + n - 1;\n    while (lo < hi) {\n        int t = *lo;\n        *lo = *hi;\n        *hi = t;\n        lo++;\n        hi--;\n    }\n    for (int i = 0; i < n; i++) printf(\"%d%c\", a[i], i == n - 1 ? '\\n' : ' ');\n    free(a);\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-review-2",
+      "title": "Vowel counter with a pointer walk",
+      "language": "c",
+      "prompt": "Read one line of text with `fgets` (at most 200 chars). Walk through it with a `char *` pointer (no indexing) and count vowels (a, e, i, o, u - upper or lower case) and total letters (a-z or A-Z). Print `vowels=<v> letters=<l>`. Example: `Hello World` prints `vowels=3 letters=10`.",
+      "starter": "#include <stdio.h>\n#include <ctype.h>\n\nint main(void) {\n    char line[256];\n    if (fgets(line, sizeof line, stdin) == NULL) return 0;\n    // walk with a char * pointer until '\\0'\n    return 0;\n}\n",
+      "hints": [
+        "Use `for (char *p = line; *p != '\\0'; p++)`. *p is the current character.",
+        "isalpha((unsigned char)*p) tells you it's a letter. For vowels, use tolower(*p) and compare with 'a', 'e', ...",
+        "Inside: if (isalpha(c)) { letters++; char l = tolower(c); if (l=='a'||l=='e'||l=='i'||l=='o'||l=='u') vowels++; } then print both counts."
+      ],
+      "tests": [
+        {"name": "hello", "input": "Hello World\n", "expected": "vowels=3 letters=10"},
+        {"name": "digits and punctuation", "input": "IPL 2025!!\n", "expected": "vowels=1 letters=3"},
+        {"name": "all caps", "input": "AEIOU\n", "expected": "vowels=5 letters=5"},
+        {"name": "empty", "input": "\n", "expected": "vowels=0 letters=0"}
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <ctype.h>\n\nint main(void) {\n    char line[256];\n    if (fgets(line, sizeof line, stdin) == NULL) return 0;\n    int vowels = 0, letters = 0;\n    for (char *p = line; *p != '\\0'; p++) {\n        if (isalpha((unsigned char)*p)) {\n            letters++;\n            char l = (char)tolower((unsigned char)*p);\n            if (l == 'a' || l == 'e' || l == 'i' || l == 'o' || l == 'u') vowels++;\n        }\n    }\n    printf(\"vowels=%d letters=%d\\n\", vowels, letters);\n    return 0;\n}\n"
+    }
+  ]
+}

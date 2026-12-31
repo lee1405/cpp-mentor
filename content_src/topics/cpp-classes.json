@@ -1,0 +1,66 @@
+{
+  "id": "cpp-classes",
+  "hook": "Your Instagram profile is an object: it has data (username, followers) and actions (post, follow). Classes let you build your own custom types like that instead of juggling loose variables.",
+  "lesson": [
+    {
+      "heading": "A class is a blueprint, an object is the house",
+      "text": "An architect's plan isn't a house; you build houses from it. A `class` is the plan: it lists the data (members) and functions (member functions) every object will have. An object is one actual instance, with its own copy of the data.",
+      "code": "#include <iostream>\nusing namespace std;\n\nclass Player {\npublic:\n    string name;\n    int score;\n    void show() { cout << name << \": \" << score << \"\\n\"; }\n};\n\nint main() {\n    Player p;\n    p.name = \"Kohli\";\n    p.score = 82;\n    p.show();\n    return 0;\n}"
+    },
+    {
+      "heading": "public and private: the bank counter",
+      "text": "At a bank you talk to the cashier; you don't walk into the vault. `private` members can only be touched by the class's own functions; `public` ones are the counter. In a `class`, members are private by default. Keep data private, expose safe functions.",
+      "code": "class Account {\n    int balance = 0;       // private\npublic:\n    void deposit(int amt) {\n        if (amt > 0) balance += amt;   // rule enforced\n    }\n    int get() { return balance; }\n};"
+    },
+    {
+      "heading": "Creating objects",
+      "text": "Declare an object like a variable: `Account a;` - each object has its own data. Use the dot to reach members: `a.deposit(500)`. Two objects never share balances. Don't forget the semicolon after the closing brace of a class - the classic first-day error.",
+      "code": "#include <iostream>\nusing namespace std;\n\nclass Account {\n    int balance = 0;\npublic:\n    void deposit(int amt) { if (amt > 0) balance += amt; }\n    int get() { return balance; }\n};\n\nint main() {\n    Account a, b;\n    a.deposit(500);\n    b.deposit(-20);\n    cout << a.get() << \" \" << b.get() << \"\\n\";\n    return 0;\n}"
+    },
+    {
+      "heading": "Why bother with private?",
+      "text": "If balance were public, any code could write `a.balance = -999999`. With private data, the only way in is through your functions, which can check rules. That idea - bundling data with the code that guards it - is called encapsulation."
+    }
+  ],
+  "quiz": [
+    {"q": "What is the difference between a class and an object?", "options": ["They are the same thing", "A class is a blueprint; an object is one instance built from it", "An object is a blueprint; a class is an instance", "A class can only have functions, an object only data"], "answer": 1, "why": "The class describes the shape; objects are the actual things in memory, each with its own data. Mixing these up is the most common beginner confusion."},
+    {"q": "In a `class`, what is the access level of members if you write nothing?", "options": ["public", "private", "protected", "It is a compile error"], "answer": 1, "why": "class members default to private. (In a struct the default is public - that's the only difference.) Many people assume public because C structs behaved that way."},
+    {"q": "Given `class A { int x; }; A obj; obj.x = 5;` what happens?", "options": ["x becomes 5", "Compile error: x is private", "x becomes 0", "It compiles but prints nothing"], "answer": 1, "why": "x is private by default, so code outside the class can't touch it. The compiler stops you - that protection is the point of private."},
+    {"q": "What's missing? `class Car { public: int speed; }`", "options": ["A constructor", "A semicolon after the closing brace", "The keyword struct", "Nothing, it's fine"], "answer": 1, "why": "A class definition must end with `};`. Functions don't need it, which is why people forget."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nclass Counter {\npublic:\n    int n = 0;\n    void inc() { n++; }\n};\n\nint main() {\n    Counter a, b;\n    a.inc(); a.inc(); b.inc();\n    cout << a.n << \" \" << b.n << \"\\n\";\n    return 0;\n}", "output": "2 1", "why": "Each object has its own n. a was incremented twice, b once. They never share data (unlike a static member)."},
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nclass Wallet {\n    int money = 100;\npublic:\n    void spend(int x) { if (x <= money) money -= x; }\n    int get() { return money; }\n};\n\nint main() {\n    Wallet w;\n    w.spend(30);\n    w.spend(90);\n    cout << w.get() << \"\\n\";\n    return 0;\n}", "output": "70", "why": "First spend: 100 -> 70. Second spend asks for 90 but only 70 is left, so the guard rejects it silently and money stays 70."}
+  ],
+  "bug": {
+    "title": "Locked out of my own class",
+    "language": "cpp",
+    "symptom": "Compile error: 'int Student::marks' is private within this context",
+    "compile_error": true,
+    "code": "#include <iostream>\nusing namespace std;\n\nclass Student {\n    int marks = 0;\npublic:\n    void show() { cout << marks << \"\\n\"; }\n};\n\nint main() {\n    Student s;\n    s.marks = 88;\n    s.show();\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\nusing namespace std;\n\nclass Student {\n    int marks = 0;\npublic:\n    void set(int m) { marks = m; }\n    void show() { cout << marks << \"\\n\"; }\n};\n\nint main() {\n    Student s;\n    s.set(88);\n    s.show();\n    return 0;\n}",
+    "expected_output": "88",
+    "explanation": "marks is private, so main() can't write to it directly. Add a public setter (set) so the class controls how its data changes. (Making marks public would compile but throws away encapsulation.)"
+  },
+  "exercises": [
+    {
+      "id": "cpp-classes-1",
+      "title": "Bank account with rules",
+      "language": "cpp",
+      "prompt": "Finish the `BankAccount` class. Start with balance 0. Input: an integer n, then n lines each `D amount` (deposit) or `W amount` (withdraw). Withdraw is ignored if amount exceeds the balance. Deposits of 0 or less are ignored. After all operations print `Balance: X`.",
+      "starter": "#include <iostream>\nusing namespace std;\n\nclass BankAccount {\n    int balance = 0;\npublic:\n    // write deposit(int), withdraw(int) and get() here\n};\n\nint main() {\n    BankAccount acc;\n    int n;\n    cin >> n;\n    while (n--) {\n        char op;\n        int amt;\n        cin >> op >> amt;\n        // call deposit or withdraw\n    }\n    cout << \"Balance: \" << acc.get() << \"\\n\";\n    return 0;\n}\n",
+      "hints": [
+        "balance is private, so main must go through public member functions.",
+        "deposit adds only if amt > 0; withdraw subtracts only if amt <= balance. Choose with `if (op == 'D')`.",
+        "void deposit(int a){ if(a>0) balance+=a; }  void withdraw(int a){ if(a<=balance) balance-=a; }  int get(){ return balance; }"
+      ],
+      "tests": [
+        {"name": "basic", "input": "3\nD 500\nW 200\nD 50\n", "expected": "Balance: 350"},
+        {"name": "overdraw ignored", "input": "2\nD 100\nW 500\n", "expected": "Balance: 100"},
+        {"name": "no ops", "input": "0\n", "expected": "Balance: 0"},
+        {"name": "bad deposit", "input": "2\nD -50\nD 0\n", "expected": "Balance: 0"}
+      ],
+      "reference_solution": "#include <iostream>\nusing namespace std;\n\nclass BankAccount {\n    int balance = 0;\npublic:\n    void deposit(int a) { if (a > 0) balance += a; }\n    void withdraw(int a) { if (a <= balance) balance -= a; }\n    int get() { return balance; }\n};\n\nint main() {\n    BankAccount acc;\n    int n;\n    cin >> n;\n    while (n--) {\n        char op;\n        int amt;\n        cin >> op >> amt;\n        if (op == 'D') acc.deposit(amt);\n        else acc.withdraw(amt);\n    }\n    cout << \"Balance: \" << acc.get() << \"\\n\";\n    return 0;\n}\n"
+    }
+  ]
+}

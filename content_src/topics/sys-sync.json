@@ -1,0 +1,96 @@
+{
+  "id": "sys-sync",
+  "hook": "Two people book the last IRCTC seat at the same instant - who gets it? Race conditions are how real apps sell one seat twice, and mutexes are how you stop it.",
+  "note": "These run on your real computer, not in the browser - try the snippets in the terminal / on a machine with g++ when you can; the quiz still counts.",
+  "lesson": [
+    {
+      "heading": "What a race condition is",
+      "text": "`counter++` looks like one step but is really three: read it, add 1, write it back. If two threads both read 5, both add 1, and both write 6, one increment is lost. When the result depends on lucky timing between threads touching shared data, that's a **race condition**. It may pass 1000 runs and fail on demo day.",
+      "code": "int counter = 0;           // shared\nvoid work() {\n    for (int i = 0; i < 100000; i++)\n        counter++;         // read, add, write: NOT atomic\n}\n// two threads running work() -> often prints less than 200000",
+      "display_only": true
+    },
+    {
+      "heading": "Mutex: one key to the room",
+      "text": "A `std::mutex` is a key to a room holding the shared data. `lock()` takes the key (waiting if someone else has it); `unlock()` returns it. Only one thread is inside at a time. The code between lock and unlock is the **critical section** - keep it small, since everyone else queues outside."
+    },
+    {
+      "heading": "lock_guard: never forget to unlock",
+      "text": "Manual unlock is dangerous: an early `return` or exception skips it and the whole program freezes (deadlock). `std::lock_guard` takes the lock in its constructor and releases it in its destructor, so leaving the scope in ANY way unlocks. This pattern is called RAII, and it's the default choice.",
+      "code": "#include <mutex>\n\nstd::mutex m;\nint counter = 0;\n\nvoid work() {\n    for (int i = 0; i < 100000; i++) {\n        std::lock_guard<std::mutex> lock(m);\n        counter++;          // protected: one thread at a time\n    }\n}",
+      "display_only": true
+    },
+    {
+      "heading": "Protect the data, not just the code",
+      "text": "Rule: EVERY access to the shared variable (reads too) must hold the same mutex. Locking in one function but not another gives no protection. Also, check-then-act must be inside one lock: 'if seats > 0' and 'seats--' separated by a gap is exactly how a seat gets sold twice. Two mutexes locked in opposite orders can also deadlock."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why can `counter++` from two threads lose updates?",
+      "options": ["The compiler removes it", "It's really read-modify-write, and the threads can interleave between those steps", "Integers can't be shared between threads", "++ is slow so threads skip it"],
+      "answer": 1,
+      "why": "Even a one-line statement compiles to several CPU steps. If another thread slips in between the read and the write, its update gets overwritten. It's not about speed or the type."
+    },
+    {
+      "q": "What is the main advantage of `std::lock_guard` over calling `m.lock()` / `m.unlock()` yourself?",
+      "options": ["It makes the code run faster", "It unlocks automatically when the scope ends, even on early return or exception", "It allows many threads inside at once", "It avoids needing a mutex"],
+      "answer": 1,
+      "why": "The destructor releases the lock no matter how the scope is left. It doesn't speed anything up and it still allows only ONE thread in."
+    },
+    {
+      "q": "Thread A locks mutex `m1` then `m2`; thread B locks `m2` then `m1`. What can go wrong?",
+      "options": ["Nothing, mutexes are independent", "Deadlock: each waits forever for the lock the other holds", "A data race on the mutexes", "The compiler rejects it"],
+      "answer": 1,
+      "why": "A holds m1 and waits for m2 while B holds m2 and waits for m1 - a circular wait. Fix: always lock in the same order, or use `std::scoped_lock(m1, m2)`."
+    },
+    {
+      "q": "You lock a mutex when WRITING `balance`, but read `balance` without locking. Is this safe?",
+      "options": ["Yes, only writes can race", "No - a read concurrent with a write is still a data race", "Yes, if balance is an int", "Only on single-core CPUs"],
+      "answer": 1,
+      "why": "A reader can see a half-updated or stale value. All accesses to shared data must use the same lock; 'reads are harmless' is a tempting but wrong assumption."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n\nint main() {\n    int counter = 0;\n    // two 'threads' interleaved step by step\n    int t1 = counter;\n    int t2 = counter;\n    t1 = t1 + 1;\n    t2 = t2 + 1;\n    counter = t1;\n    counter = t2;\n    std::cout << counter << \"\\n\";\n    return 0;\n}",
+      "output": "1",
+      "why": "Both 'threads' read 0 before either wrote. Each computed 1 and wrote 1, so one increment was lost. This is exactly the lost update a mutex prevents."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <queue>\n\nint main() {\n    std::queue<int> q;\n    int produced = 0, consumed = 0;\n    for (int step = 1; step <= 5; step++) {\n        if (step % 2 == 1) {\n            q.push(step * 10);\n            produced++;\n        } else if (!q.empty()) {\n            consumed += q.front();\n            q.pop();\n        }\n    }\n    std::cout << produced << \" \" << consumed << \" \" << q.size() << \"\\n\";\n    return 0;\n}",
+      "output": "3 40 1",
+      "why": "Steps 1,3,5 produce 10, 30, 50. Steps 2 and 4 consume the front of the queue (FIFO): 10 then 30, so consumed = 40. One item (50) is still waiting: size 1."
+    }
+  ],
+  "bug": {
+    "title": "The last seat sold twice",
+    "language": "cpp",
+    "symptom": "Two customers book when only 1 seat is left, so sold = 2 and seats = -1. Expected: sold=1 seats=0",
+    "code": "#include <iostream>\n\nint main() {\n    int seats = 1, sold = 0;\n    // both customers check availability at the same moment...\n    bool aSees = seats > 0;\n    bool bSees = seats > 0;\n    // ...then both act on stale information\n    if (aSees) { seats--; sold++; }\n    if (bSees) { seats--; sold++; }\n    std::cout << \"sold=\" << sold << \" seats=\" << seats << \"\\n\";\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n\nint main() {\n    int seats = 1, sold = 0;\n    // check and book happen together, as inside one lock\n    if (seats > 0) { seats--; sold++; }\n    if (seats > 0) { seats--; sold++; }\n    std::cout << \"sold=\" << sold << \" seats=\" << seats << \"\\n\";\n    return 0;\n}",
+    "expected_output": "sold=1 seats=0",
+    "explanation": "This is check-then-act with a gap between the check and the action, so the second booking uses an outdated answer. Make the check and the update one atomic step (in real code: hold a mutex around both)."
+  },
+  "exercises": [
+    {
+      "id": "sys-sync-queue",
+      "title": "Safe consumer",
+      "language": "cpp",
+      "prompt": "Simulate a work queue. Read n, then n commands, each either `push X` (X an integer) or `pop`. For `pop` print `got X` for the front item and remove it, or print `empty` if the queue has nothing (a safe consumer never pops an empty queue). Use std::queue.",
+      "starter": "#include <iostream>\n#include <queue>\n#include <string>\n\nint main() {\n    int n;\n    std::cin >> n;\n    std::queue<int> q;\n    for (int i = 0; i < n; i++) {\n        std::string cmd;\n        std::cin >> cmd;\n        // handle push / pop\n    }\n    return 0;\n}\n",
+      "hints": [
+        "For 'push' you must read one more number after the command word.",
+        "For 'pop', test q.empty() BEFORE touching q.front().",
+        "if (cmd == \"push\") { int x; std::cin >> x; q.push(x); } else if (q.empty()) std::cout << \"empty\\n\"; else { ... q.front(); q.pop(); }"
+      ],
+      "tests": [
+        {"name": "basic", "input": "4\npush 5\npush 7\npop\npop\n", "expected": "got 5\ngot 7"},
+        {"name": "empty pop", "input": "3\npop\npush 1\npop\n", "expected": "empty\ngot 1"},
+        {"name": "fifo order", "input": "5\npush 1\npush 2\npush 3\npop\npop\n", "expected": "got 1\ngot 2"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <queue>\n#include <string>\n\nint main() {\n    int n;\n    std::cin >> n;\n    std::queue<int> q;\n    for (int i = 0; i < n; i++) {\n        std::string cmd;\n        std::cin >> cmd;\n        if (cmd == \"push\") {\n            int x;\n            std::cin >> x;\n            q.push(x);\n        } else if (q.empty()) {\n            std::cout << \"empty\\n\";\n        } else {\n            std::cout << \"got \" << q.front() << \"\\n\";\n            q.pop();\n        }\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

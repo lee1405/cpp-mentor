@@ -1,0 +1,115 @@
+{
+  "id": "stl-vectors",
+  "hook": "Your Instagram feed grows every time you refresh - nobody told the app how many posts to expect. A `vector` is the list that grows on demand, and it's the container you'll use in 90% of placement coding rounds.",
+  "lesson": [
+    {
+      "heading": "An array that grows by itself",
+      "text": "Think of a vector as a train: you can attach a new coach at the back any time. A raw array has a fixed size forever, but `vector<int>` lets you `push_back` a value and it finds the room. `size()` tells you how many items it holds right now.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> scores;\n    scores.push_back(45);\n    scores.push_back(82);\n    scores.push_back(17);\n    cout << scores.size() << \"\\n\";\n}"
+    },
+    {
+      "heading": "Indexing and looping",
+      "text": "Use `v[i]` to read or change the i-th item, starting from 0, just like arrays. `v.back()` is the last item. Note that `size()` returns an unsigned number, so loop with `size_t i` or use a range-for: `for (int x : v)`. Both are clean and safe.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> v = {10, 20, 30};\n    v[1] = 25;\n    int total = 0;\n    for (int x : v) total += x;\n    cout << total << \" \" << v.back() << \"\\n\";\n}"
+    },
+    {
+      "heading": "The sizing trap: vector<int> v(5)",
+      "text": "`vector<int> v(5)` does not mean 'room for 5 later'. It means 'start with 5 zeros'. A following `push_back` adds a 6th element. If you only want to pre-allocate room, call `v.reserve(5)`, which leaves size at 0. When unsure, start with an empty `vector<int> v;` and push_back.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> v(5);\n    v.push_back(9);\n    cout << v.size() << \"\\n\";\n}"
+    },
+    {
+      "heading": "Why vector beats a raw array",
+      "text": "A vector knows its own size, can grow, can be copied with `=`, and cleans up its memory automatically when it goes out of scope. A raw array decays to a pointer when passed to a function and forgets its length. Use arrays only for tiny fixed tables; default to `vector`."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "After `vector<int> v(3); v.push_back(8);` what is `v.size()`?",
+      "options": ["1", "3", "4", "It is an error"],
+      "answer": 2,
+      "why": "`v(3)` already creates three zeros, then push_back adds a fourth. Answering 1 assumes the vector started empty, which is only true for `vector<int> v;`."
+    },
+    {
+      "q": "What is the index of the last element in a vector with 6 elements?",
+      "options": ["6", "5", "7", "0"],
+      "answer": 1,
+      "why": "Indexing starts at 0, so valid indexes are 0..5. Index 6 is one past the end and is out of range."
+    },
+    {
+      "q": "Which is a real advantage of vector over a raw array?",
+      "options": ["It is always faster", "It can grow and knows its size", "It uses no memory", "It stores any mix of types"],
+      "answer": 1,
+      "why": "Vector grows with push_back and tracks size(). It is not magically faster, and all elements must be the same type."
+    },
+    {
+      "q": "`vector<int> a = {1,2}; vector<int> b = a; b.push_back(3);` - what is a.size()?",
+      "options": ["3, they share data", "2, b is an independent copy", "0", "Compile error"],
+      "answer": 1,
+      "why": "Assigning a vector copies all its elements. They don't share storage like pointers to an array would, so a is unaffected."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> v(3);\n    v.push_back(5);\n    cout << v.size() << \" \" << v[0] << \" \" << v[3] << endl;\n}",
+      "output": "4 0 5",
+      "why": "`v(3)` makes three zeros, so push_back puts 5 at index 3 and the size becomes 4."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> a = {1, 2, 3};\n    vector<int> b = a;\n    b.push_back(4);\n    b[0] = 99;\n    cout << a.size() << \" \" << a[0] << \" \" << b.size() << endl;\n}",
+      "output": "3 1 4",
+      "why": "`b = a` copies the data. Changing b never touches a, so a stays {1,2,3}."
+    }
+  ],
+  "bug": {
+    "title": "The class average that is too low",
+    "language": "cpp",
+    "symptom": "Marks are 10 20 30, so the average should be 20, but the program prints 10.",
+    "input": "3\n10 20 30\n",
+    "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> marks(n);\n    for (int i = 0; i < n; i++) {\n        int x;\n        cin >> x;\n        marks.push_back(x);\n    }\n    int total = 0;\n    for (int m : marks) total += m;\n    cout << \"Average: \" << total / marks.size() << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> marks;\n    for (int i = 0; i < n; i++) {\n        int x;\n        cin >> x;\n        marks.push_back(x);\n    }\n    int total = 0;\n    for (int m : marks) total += m;\n    cout << \"Average: \" << total / marks.size() << endl;\n}",
+    "expected_output": "Average: 20",
+    "explanation": "`vector<int> marks(n)` already contains n zeros, so push_back added the real marks after them and the size became 2n. Dividing by 6 gave 10. Declare an empty `vector<int> marks;` (or use marks[i] = x) instead."
+  },
+  "exercises": [
+    {
+      "id": "stl-vectors-1",
+      "title": "Above the class average",
+      "language": "cpp",
+      "prompt": "Read an integer n, then n exam marks. Print how many students scored strictly above the class average, in the format `Above average: K`. Hint: to avoid decimals, compare `mark * n > total`. Example: input `4` then `10 20 30 40` prints `Above average: 2`.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    // read n marks into a vector, then count those above the average\n    // print: Above average: K\n    return 0;\n}\n",
+      "hints": [
+        "Start with an empty vector and push_back each mark as you read it. You'll also want a running total.",
+        "Average = total / n, but integer division loses decimals. A mark is above average exactly when mark * n > total.",
+        "After reading, loop `for (int m : marks) if (m * n > total) count++;` and print `Above average: ` followed by count."
+      ],
+      "tests": [
+        {"name": "basic", "input": "4\n10 20 30 40\n", "expected": "Above average: 2"},
+        {"name": "all equal", "input": "3\n50 50 50\n", "expected": "Above average: 0"},
+        {"name": "single student", "input": "1\n77\n", "expected": "Above average: 0"},
+        {"name": "fraction average", "input": "3\n1 1 2\n", "expected": "Above average: 1"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> marks;\n    int total = 0;\n    for (int i = 0; i < n; i++) {\n        int x;\n        cin >> x;\n        marks.push_back(x);\n        total += x;\n    }\n    int count = 0;\n    for (int m : marks)\n        if (m * n > total) count++;\n    cout << \"Above average: \" << count << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "stl-vectors-2",
+      "title": "Best over of the match",
+      "language": "cpp",
+      "prompt": "Read runs scored in each over until the input ends (unknown count, at least one number). Print the highest value and the 1-based over number where it first happened, as `Best over: R runs in over N`. Example: input `6 12 4 12` prints `Best over: 12 runs in over 2`.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> runs;\n    int x;\n    // read until input ends: while (cin >> x) ...\n    // print: Best over: R runs in over N\n    return 0;\n}\n",
+      "hints": [
+        "`while (cin >> x)` keeps reading until there is no more input. Push each x into the vector.",
+        "Track the best index: start at 0 and update only when runs[i] is strictly greater than runs[best], so ties keep the first.",
+        "Loop i from 1 to runs.size()-1: `if (runs[i] > runs[best]) best = i;` then print runs[best] and best + 1."
+      ],
+      "tests": [
+        {"name": "tie goes to first", "input": "6 12 4 12\n", "expected": "Best over: 12 runs in over 2"},
+        {"name": "one over", "input": "7\n", "expected": "Best over: 7 runs in over 1"},
+        {"name": "last is best", "input": "1 2 3 4 5\n", "expected": "Best over: 5 runs in over 5"},
+        {"name": "all zeros", "input": "0 0 0\n", "expected": "Best over: 0 runs in over 1"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> runs;\n    int x;\n    while (cin >> x) runs.push_back(x);\n    size_t best = 0;\n    for (size_t i = 1; i < runs.size(); i++)\n        if (runs[i] > runs[best]) best = i;\n    cout << \"Best over: \" << runs[best] << \" runs in over \" << best + 1 << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "id": "c-mini-project-finish",
+  "hook": "A demo that works only when you type perfect input is a demo that dies in front of the interviewer. Today you make your student manager tough, tidy, and explainable - the difference between 'I made something' and 'I built something'.",
+  "lesson": [
+    {
+      "heading": "Validate at the door",
+      "text": "Never trust input. Check every value the moment it arrives: did the parse succeed, is it in range, is there room, is it a duplicate? Reject with a clear message and leave your data unchanged. A bad value you let in once will corrupt every later calculation.",
+      "code": "#include <stdio.h>\n\nint valid_marks(int m) {\n    return m >= 0 && m <= 100;\n}\n\nint main(void) {\n    printf(\"%d %d %d\\n\", valid_marks(-1), valid_marks(0), valid_marks(101));\n    return 0;\n}"
+    },
+    {
+      "heading": "Delete by shifting",
+      "text": "Removing element `i` from an array means sliding everything after it one step left, then shrinking the count. Walk from `i` up to `count - 2`, copying `db[j + 1]` into `db[j]`. Structs copy whole with `=`, so this is a one-liner inside the loop.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int a[5] = {10, 20, 30, 40, 50};\n    int count = 5, i = 1;\n    for (int j = i; j < count - 1; j++) a[j] = a[j + 1];\n    count--;\n    for (int j = 0; j < count; j++) printf(\"%d \", a[j]);\n    printf(\"\\n\");\n    return 0;\n}"
+    },
+    {
+      "heading": "Search helper and one source of truth",
+      "text": "Both 'duplicate check' and 'delete' need 'where is this name?'. Write ONE function `find(db, count, name)` that returns an index or -1, and reuse it. Duplicated logic means duplicated bugs. Using -1 as 'not found' is a common C convention because -1 can never be a valid index.",
+      "code": "#include <stdio.h>\n#include <string.h>\n\ntypedef struct { char name[20]; int marks; } Student;\n\nint find(const Student *db, int count, const char *name) {\n    for (int i = 0; i < count; i++)\n        if (strcmp(db[i].name, name) == 0) return i;\n    return -1;\n}\n\nint main(void) {\n    Student db[2] = {{\"Asha\", 78}, {\"Ravi\", 64}};\n    printf(\"%d %d\\n\", find(db, 2, \"Ravi\"), find(db, 2, \"Kabir\"));\n    return 0;\n}"
+    },
+    {
+      "heading": "Present it: explain your design",
+      "text": "Prepare a 60-second story: 'Data is a Student struct in a fixed array with a counter. Each command is a function. Input is validated before it touches the data. Deleting shifts the array. If I had more time: use malloc/realloc so there's no limit, and save to a file.' Being able to name trade-offs - not just show features - is exactly what interviewers reward."
+    }
+  ],
+  "quiz": [
+    {"q": "When deleting index i from an array of `count` items, which loop is right?", "options": ["for j = i; j < count - 1; j++: a[j] = a[j+1]", "for j = i; j < count; j++: a[j] = a[j+1]", "for j = 0; j < i; j++: a[j] = a[j+1]", "a[i] = 0 is enough"], "answer": 0, "why": "Stopping at count-1 means a[j+1] is always a real element; the second loop reads one slot past the used part. Setting a[i] = 0 leaves a hole in the list rather than removing the item."},
+    {"q": "Why return -1 from a find function when nothing is found?", "options": ["-1 is a valid index in C", "-1 can never be a real array index, so it's an unambiguous 'not found'", "Because returning 0 is slower", "It's required by the compiler"], "answer": 1, "why": "0 would be ambiguous (it's the first element's index). Negative indices aren't valid positions, so -1 safely means 'no such item'."},
+    {"q": "Which is the best way to handle marks = 150?", "options": ["Store it anyway and fix later", "Print an error and do not change the data", "Clamp it silently to 100", "Crash the program"], "answer": 1, "why": "Reject and tell the user. Silently clamping hides a mistake and stores data the user never gave you; storing it breaks averages."},
+    {"q": "How should you check a mark is between 0 and 100?", "options": ["m >= 0 && m <= 100", "m >= 0 || m <= 100", "0 <= m <= 100", "m > 0 && m < 100"], "answer": 0, "why": "Both conditions must hold, so use &&. `||` is true for every number. `0 <= m <= 100` compiles in C but is always true because (0 <= m) is 0 or 1, which is <= 100. The last version wrongly rejects 0 and 100."}
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int a[5] = {10, 20, 30, 40, 50};\n    int count = 5;\n    for (int j = 2; j < count - 1; j++) a[j] = a[j + 1];\n    count--;\n    for (int j = 0; j < count; j++) printf(\"%d \", a[j]);\n    printf(\"| %d\\n\", a[4]);\n    return 0;\n}",
+      "output": "10 20 40 50 | 50",
+      "why": "Deleting index 2 shifts 40 and 50 left. The old last slot a[4] is not erased - it still holds 50 - but it's now outside the live count, so it's ignored."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int m = 150;\n    printf(\"%d %d\\n\", 0 <= m <= 100, m >= 0 && m <= 100);\n    return 0;\n}",
+      "output": "1 0",
+      "why": "`0 <= m <= 100` is parsed as `(0 <= m) <= 100`, i.e. `1 <= 100`, which is true for ANY m. Chained comparisons don't work like in maths; use &&."
+    }
+  ],
+  "bug": {
+    "title": "The validator that approves everything",
+    "language": "c",
+    "symptom": "Marks of 150 are accepted (\"Added\"), but they should be rejected with \"Invalid marks\".",
+    "input": "150",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    int marks;\n    scanf(\"%d\", &marks);\n    if (marks < 0 && marks > 100)\n        printf(\"Invalid marks\\n\");\n    else\n        printf(\"Added\\n\");\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nint main(void) {\n    int marks;\n    scanf(\"%d\", &marks);\n    if (marks < 0 || marks > 100)\n        printf(\"Invalid marks\\n\");\n    else\n        printf(\"Added\\n\");\n    return 0;\n}",
+    "expected_output": "Invalid marks",
+    "explanation": "No number is both below 0 AND above 100, so `&&` makes the check always false. 'Out of range' means too low OR too high: use `||`."
+  },
+  "exercises": [
+    {
+      "id": "c-mini-project-finish-1",
+      "title": "Student marks manager v2 (validated)",
+      "language": "c",
+      "prompt": "Upgrade the manager. Keep up to 3 students. Read commands line by line until end of input (blank lines ignored). Exact outputs:\n`add <name> <marks>`: bad/missing fields -> `Usage: add <name> <marks>`; marks outside 0..100 -> `Invalid marks`; name already stored -> `Duplicate`; already 3 stored -> `Full`; otherwise `Added <name>` (check in that order).\n`del <name>`: `Deleted <name>` (remove it, keep the others in order) or `Not found`.\n`list`: `<i>. <name> - <marks>` per student, or `No students`.\n`top`: `Top: <name> (<marks>)` for the highest marks (first one on ties) or `No students`.\nanything else -> `Unknown command`.",
+      "starter": "#include <stdio.h>\n#include <string.h>\n\n#define MAX 3\n\ntypedef struct {\n    char name[20];\n    int marks;\n} Student;\n\n// write: int find(const Student *db, int count, const char *name)  -> index or -1\n\nint main(void) {\n    Student db[MAX];\n    int count = 0;\n    char line[100], cmd[10];\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        if (sscanf(line, \"%9s\", cmd) != 1) continue;\n        // handle add / del / list / top / unknown\n    }\n    return 0;\n}\n",
+      "hints": [
+        "Write find() once and reuse it for both Duplicate (add) and Not found (del).",
+        "add: parse with sscanf(line, \"%*s %19s %d\", name, &m) == 2, then check in order: range -> find() >= 0 -> count == MAX. del: idx = find(...); if idx < 0 print Not found.",
+        "Delete by shifting: for (int j = idx; j < count - 1; j++) db[j] = db[j + 1]; count--; For top, keep best = 0 and update when db[i].marks > db[best].marks."
+      ],
+      "tests": [
+        {"name": "validation", "input": "add Asha 78\nadd Asha 50\nadd Ravi 150\nadd Ravi -1\nadd Ravi\nlist\n", "expected": "Added Asha\nDuplicate\nInvalid marks\nInvalid marks\nUsage: add <name> <marks>\n1. Asha - 78"},
+        {"name": "full then delete", "input": "add A 10\nadd B 20\nadd C 30\nadd D 40\ndel B\nadd D 40\nlist\n", "expected": "Added A\nAdded B\nAdded C\nFull\nDeleted B\nAdded D\n1. A - 10\n2. C - 30\n3. D - 40"},
+        {"name": "top and ties", "input": "top\nadd X 90\nadd Y 90\nadd Z 10\ntop\ndel X\ntop\n", "expected": "No students\nAdded X\nAdded Y\nAdded Z\nTop: X (90)\nDeleted X\nTop: Y (90)"},
+        {"name": "not found and unknown", "input": "del Q\nfoo\nlist\n", "expected": "Not found\nUnknown command\nNo students"},
+        {"name": "boundary marks", "input": "add Z 0\nadd H 100\ntop\n", "expected": "Added Z\nAdded H\nTop: H (100)"}
+      ],
+      "reference_solution": "#include <stdio.h>\n#include <string.h>\n\n#define MAX 3\n\ntypedef struct {\n    char name[20];\n    int marks;\n} Student;\n\nint find(const Student *db, int count, const char *name) {\n    for (int i = 0; i < count; i++)\n        if (strcmp(db[i].name, name) == 0) return i;\n    return -1;\n}\n\nint main(void) {\n    Student db[MAX];\n    int count = 0;\n    char line[100], cmd[10];\n    while (fgets(line, sizeof line, stdin) != NULL) {\n        if (sscanf(line, \"%9s\", cmd) != 1) continue;\n        char name[20];\n        int m;\n        if (strcmp(cmd, \"add\") == 0) {\n            if (sscanf(line, \"%*s %19s %d\", name, &m) != 2) {\n                printf(\"Usage: add <name> <marks>\\n\");\n            } else if (m < 0 || m > 100) {\n                printf(\"Invalid marks\\n\");\n            } else if (find(db, count, name) >= 0) {\n                printf(\"Duplicate\\n\");\n            } else if (count == MAX) {\n                printf(\"Full\\n\");\n            } else {\n                strcpy(db[count].name, name);\n                db[count].marks = m;\n                count++;\n                printf(\"Added %s\\n\", name);\n            }\n        } else if (strcmp(cmd, \"del\") == 0) {\n            int idx = -1;\n            if (sscanf(line, \"%*s %19s\", name) == 1) idx = find(db, count, name);\n            if (idx < 0) {\n                printf(\"Not found\\n\");\n            } else {\n                for (int j = idx; j < count - 1; j++) db[j] = db[j + 1];\n                count--;\n                printf(\"Deleted %s\\n\", name);\n            }\n        } else if (strcmp(cmd, \"list\") == 0) {\n            if (count == 0) printf(\"No students\\n\");\n            for (int i = 0; i < count; i++)\n                printf(\"%d. %s - %d\\n\", i + 1, db[i].name, db[i].marks);\n        } else if (strcmp(cmd, \"top\") == 0) {\n            if (count == 0) {\n                printf(\"No students\\n\");\n            } else {\n                int best = 0;\n                for (int i = 1; i < count; i++)\n                    if (db[i].marks > db[best].marks) best = i;\n                printf(\"Top: %s (%d)\\n\", db[best].name, db[best].marks);\n            }\n        } else {\n            printf(\"Unknown command\\n\");\n        }\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "id": "dsa-sorting-adv",
+  "hook": "Bubble sort will get you laughed out of an interview. Merge sort and quick sort are what `std::sort` is built on - and 'explain quick sort' is one of the most asked placement questions ever.",
+  "lesson": [
+    {
+      "heading": "Divide, conquer, combine",
+      "text": "Sorting 1,000,000 cards is hard. Sorting 1 card is free. Divide and conquer exploits that: split the pile in half, sort each half the same way (recursion!), then combine. The recursion stops when a pile has 0 or 1 items - it is already sorted. Both merge sort and quick sort follow this idea; they differ in where the real work happens."
+    },
+    {
+      "heading": "Merge sort: split blindly, merge cleverly",
+      "text": "Split at the middle, sort both halves, then merge: keep one finger on each sorted half and repeatedly copy the smaller front item. Merging two sorted lists is linear. The array halves about log n times and every level does O(n) merge work, so merge sort is always O(n log n) - but needs O(n) extra memory. Common mistake: forgetting to copy the leftovers once one half runs out.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvoid mergeSort(vector<int>& a, int l, int r) { // sorts [l, r)\n    if (r - l < 2) return;\n    int m = (l + r) / 2;\n    mergeSort(a, l, m);\n    mergeSort(a, m, r);\n    vector<int> tmp;\n    int i = l, j = m;\n    while (i < m && j < r) tmp.push_back(a[i] <= a[j] ? a[i++] : a[j++]);\n    while (i < m) tmp.push_back(a[i++]);\n    while (j < r) tmp.push_back(a[j++]);\n    for (int k = 0; k < (int)tmp.size(); k++) a[l + k] = tmp[k];\n}\n\nint main() {\n    vector<int> a = {5, 2, 9, 1, 7};\n    mergeSort(a, 0, (int)a.size());\n    for (int x : a) cout << x << ' ';\n    cout << endl;\n}"
+    },
+    {
+      "heading": "Quick sort: work first, recurse after",
+      "text": "Pick a pivot, then partition: everything smaller goes left, everything else right, and the pivot lands in its final position. Now recurse on both sides - no merging needed, and it sorts in place. On average O(n log n). Worst case O(n^2): if you always pick the last element as pivot and the array is already sorted, one side is always empty. Random or median-of-three pivots avoid this.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint partition(vector<int>& a, int lo, int hi) {\n    int pivot = a[hi], i = lo;\n    for (int j = lo; j < hi; j++)\n        if (a[j] < pivot) swap(a[i++], a[j]);\n    swap(a[i], a[hi]);\n    return i;\n}\n\nvoid quickSort(vector<int>& a, int lo, int hi) { // inclusive\n    if (lo >= hi) return;\n    int p = partition(a, lo, hi);\n    quickSort(a, lo, p - 1);\n    quickSort(a, p + 1, hi);\n}\n\nint main() {\n    vector<int> a = {5, 2, 9, 1, 7};\n    quickSort(a, 0, (int)a.size() - 1);\n    for (int x : a) cout << x << ' ';\n    cout << endl;\n}"
+    },
+    {
+      "heading": "Which one when?",
+      "text": "Merge sort: guaranteed O(n log n), stable (equal items keep their order), needs extra memory - great for linked lists and huge data. Quick sort: usually fastest in practice thanks to cache-friendly in-place work, but worst case O(n^2) and not stable. In C++, `std::sort` is a quick-sort hybrid (introsort, worst case O(n log n)) and `std::stable_sort` is merge-based."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the worst-case time complexity of merge sort?",
+      "options": ["O(n^2)", "O(n log n)", "O(n)", "O(log n)"],
+      "answer": 1,
+      "why": "The array is halved about log n times and each level does O(n) merging, regardless of the input order. O(n^2) is quick sort's worst case, not merge sort's."
+    },
+    {
+      "q": "Quick sort always picks the LAST element as pivot. Which input makes it slowest?",
+      "options": ["A random array", "An array with all different values", "An already sorted array", "An array of size 2"],
+      "answer": 2,
+      "why": "On sorted input the last element is the maximum, so every partition puts n-1 items on one side and 0 on the other: n levels of O(n) work = O(n^2). It feels like sorted input should be the easiest, but a fixed pivot choice is exactly what breaks."
+    },
+    {
+      "q": "Which statement about merge sort vs quick sort is TRUE?",
+      "options": ["Quick sort needs O(n) extra memory, merge sort sorts in place", "Merge sort (the usual array version) needs O(n) extra memory; quick sort partitions in place", "Both are in place", "Both always run in O(n log n)"],
+      "answer": 1,
+      "why": "Merging needs a temporary buffer, while partitioning just swaps inside the array. Quick sort's weakness is time in the worst case, not memory."
+    },
+    {
+      "q": "Where does the real 'sorting work' happen in each algorithm?",
+      "options": ["Both: while splitting", "Merge sort: while merging; quick sort: while partitioning", "Merge sort: while partitioning; quick sort: while merging", "Both: only in the base case"],
+      "answer": 1,
+      "why": "Merge sort splits blindly and does its work on the way back up (merge). Quick sort works on the way down (partition) and has nothing to do afterwards."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> a = {4, 7, 2, 9, 5};\n    int lo = 0, hi = 4, pivot = a[hi], i = lo;\n    for (int j = lo; j < hi; j++)\n        if (a[j] < pivot) swap(a[i++], a[j]);\n    swap(a[i], a[hi]);\n    cout << i << \":\";\n    for (int x : a) cout << ' ' << x;\n    cout << endl;\n}",
+      "output": "2: 4 2 5 9 7",
+      "why": "Pivot is 5. 4 and 2 are smaller and get swapped to the front; 7 and 9 are not. Finally the pivot swaps into index 2, its final sorted position. Note the right side (9 7) is NOT sorted yet - partition only guarantees 'smaller left, larger right'."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> a = {1, 4, 6}, b = {2, 3, 7};\n    size_t i = 0, j = 0;\n    while (i < a.size() && j < b.size()) {\n        if (a[i] <= b[j]) { cout << 'L'; i++; }\n        else { cout << 'R'; j++; }\n    }\n    cout << ' ' << (a.size() - i) << ' ' << (b.size() - j) << endl;\n}",
+      "output": "LRRLL 0 1",
+      "why": "Picks are 1(L) 2(R) 3(R) 4(L) 6(L). Then the left list is empty, so the loop stops with 7 still waiting in the right list - that leftover must be copied by a separate loop in a real merge."
+    }
+  ],
+  "bug": {
+    "title": "The merge that lost an element",
+    "language": "cpp",
+    "symptom": "Sorting {3, 1, 2} prints `1 2 2` instead of `1 2 3` - a number vanished and another got duplicated.",
+    "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvoid mergeSort(vector<int>& a, int l, int r) {\n    if (r - l < 2) return;\n    int m = (l + r) / 2;\n    mergeSort(a, l, m);\n    mergeSort(a, m, r);\n    vector<int> tmp;\n    int i = l, j = m;\n    while (i < m && j < r) tmp.push_back(a[i] <= a[j] ? a[i++] : a[j++]);\n    while (j < r) tmp.push_back(a[j++]);\n    for (int k = 0; k < (int)tmp.size(); k++) a[l + k] = tmp[k];\n}\n\nint main() {\n    vector<int> a = {3, 1, 2};\n    mergeSort(a, 0, 3);\n    for (int x : a) cout << x << ' ';\n    cout << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvoid mergeSort(vector<int>& a, int l, int r) {\n    if (r - l < 2) return;\n    int m = (l + r) / 2;\n    mergeSort(a, l, m);\n    mergeSort(a, m, r);\n    vector<int> tmp;\n    int i = l, j = m;\n    while (i < m && j < r) tmp.push_back(a[i] <= a[j] ? a[i++] : a[j++]);\n    while (i < m) tmp.push_back(a[i++]);\n    while (j < r) tmp.push_back(a[j++]);\n    for (int k = 0; k < (int)tmp.size(); k++) a[l + k] = tmp[k];\n}\n\nint main() {\n    vector<int> a = {3, 1, 2};\n    mergeSort(a, 0, 3);\n    for (int x : a) cout << x << ' ';\n    cout << endl;\n}",
+    "expected_output": "1 2 3",
+    "explanation": "Left half [3], right half [1, 2]. The main loop takes 1 and 2 and stops because the right side is empty - but 3 is still in the left half and was never copied. tmp had only 2 items, so a[2] kept its old value 2. After the main loop, BOTH leftovers must be flushed: add `while (i < m) tmp.push_back(a[i++]);`."
+  },
+  "exercises": [
+    {
+      "id": "dsa-sorting-adv-1",
+      "title": "Count the inversions",
+      "language": "cpp",
+      "prompt": "An inversion is a pair of positions i < j with a[i] > a[j]. It measures how far an array is from sorted (it is also how 'similar' two rankings are). Read n, then n integers, and print the number of inversions. Brute force is O(n^2) - try to do it in O(n log n) by counting while merging. Print just the number (use `long long`). Example: `5` then `2 4 1 3 5` prints `3`.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\n// Write a merge-sort style function that returns the inversion count.\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    // print the number of inversions\n    return 0;\n}\n",
+      "hints": [
+        "When you merge two sorted halves, think about what it means when you pick an element from the RIGHT half before some elements of the left half are used up.",
+        "If a[i] (left) > a[j] (right) while merging, then a[i] and EVERY remaining left element (they are all >= a[i]) form an inversion with a[j]. That is (m - i) inversions at once.",
+        "Write long long count(vector<int>& a, int l, int r): base case r-l<2 returns 0; result = count(left)+count(right); in the merge loop, when you take from the right, add (m - i). Then copy tmp back."
+      ],
+      "tests": [
+        {"name": "example", "input": "5\n2 4 1 3 5\n", "expected": "3"},
+        {"name": "reversed", "input": "5\n5 4 3 2 1\n", "expected": "10"},
+        {"name": "sorted", "input": "6\n1 2 3 4 5 6\n", "expected": "0"},
+        {"name": "single", "input": "1\n7\n", "expected": "0"},
+        {"name": "duplicates", "input": "4\n2 2 1 1\n", "expected": "4"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nlong long countInv(vector<int>& a, int l, int r) {\n    if (r - l < 2) return 0;\n    int m = (l + r) / 2;\n    long long c = countInv(a, l, m) + countInv(a, m, r);\n    vector<int> tmp;\n    int i = l, j = m;\n    while (i < m && j < r) {\n        if (a[i] <= a[j]) tmp.push_back(a[i++]);\n        else { c += m - i; tmp.push_back(a[j++]); }\n    }\n    while (i < m) tmp.push_back(a[i++]);\n    while (j < r) tmp.push_back(a[j++]);\n    for (int k = 0; k < (int)tmp.size(); k++) a[l + k] = tmp[k];\n    return c;\n}\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    cout << countInv(a, 0, n) << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "dsa-sorting-adv-2",
+      "title": "Quick sort it yourself",
+      "language": "cpp",
+      "prompt": "Read n and then n integers. Sort them with YOUR OWN quick sort (partition + recursion) and print them in ascending order separated by single spaces on one line. Example: `5` then `5 2 9 1 7` prints `1 2 5 7 9`.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\n// Write partition and quickSort here.\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    // sort a with your quick sort, then print it\n    return 0;\n}\n",
+      "hints": [
+        "Recursion needs a base case: a range with fewer than 2 elements is already sorted.",
+        "Partition: take pivot = a[hi]; keep an index i of the next 'small' slot; for each j in [lo, hi) if a[j] < pivot swap(a[i++], a[j]). Finally swap(a[i], a[hi]) and return i.",
+        "void quickSort(vector<int>& a,int lo,int hi){ if(lo>=hi) return; int p=partition(a,lo,hi); quickSort(a,lo,p-1); quickSort(a,p+1,hi); } - call it with (0, n-1)."
+      ],
+      "tests": [
+        {"name": "example", "input": "5\n5 2 9 1 7\n", "expected": "1 2 5 7 9"},
+        {"name": "duplicates", "input": "6\n3 1 3 1 2 2\n", "expected": "1 1 2 2 3 3"},
+        {"name": "sorted", "input": "4\n1 2 3 4\n", "expected": "1 2 3 4"},
+        {"name": "single", "input": "1\n42\n", "expected": "42"},
+        {"name": "negatives", "input": "5\n0 -5 3 -1 -5\n", "expected": "-5 -5 -1 0 3"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint partition(vector<int>& a, int lo, int hi) {\n    int pivot = a[hi], i = lo;\n    for (int j = lo; j < hi; j++)\n        if (a[j] < pivot) swap(a[i++], a[j]);\n    swap(a[i], a[hi]);\n    return i;\n}\n\nvoid quickSort(vector<int>& a, int lo, int hi) {\n    if (lo >= hi) return;\n    int p = partition(a, lo, hi);\n    quickSort(a, lo, p - 1);\n    quickSort(a, p + 1, hi);\n}\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    quickSort(a, 0, n - 1);\n    for (int i = 0; i < n; i++) cout << (i ? \" \" : \"\") << a[i];\n    cout << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

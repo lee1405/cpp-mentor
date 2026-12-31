@@ -1,0 +1,65 @@
+{
+  "id": "cpp-setup",
+  "hook": "Every IPL scoreboard, game engine and trading system you've heard of runs on C++. Today you write your very first C++ program - and it will feel familiar if you know C.",
+  "lesson": [
+    {
+      "heading": "From file to running program",
+      "text": "Think of g++ as a translator: you write human-readable `.cpp` text, and g++ converts it into a machine-code program the computer can run. Command: `g++ -std=c++17 hello.cpp -o hello`, then run `./hello`. The `-std=c++17` flag picks the language version; `-o` names the output.",
+      "code": "#include <iostream>\n\nint main() {\n    std::cout << \"Hello, future engineer!\" << std::endl;\n    return 0;\n}"
+    },
+    {
+      "heading": "cout and cin: the stream way",
+      "text": "Picture a pipe. `std::cout << x` pushes x into the output pipe; `std::cin >> x` pulls the next word out of the input pipe. The arrows point where data flows. No `%d` needed - C++ knows the type of x. `std::endl` ends the line (so does `\"\\n\"`).",
+      "code": "#include <iostream>\n\nint main() {\n    int runs;\n    std::cin >> runs;\n    std::cout << \"You scored \" << runs << \" runs\\n\";\n    return 0;\n}"
+    },
+    {
+      "heading": "The std:: prefix",
+      "text": "`cout` lives inside a namespace called `std` - like a surname that avoids mix-ups between two people named Rahul. Write `std::cout`, or put `using namespace std;` at the top for short programs. Common mistake: writing `cout` with neither - the compiler says `'cout' was not declared`.",
+      "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << 7 / 2 << \" \" << 7 / 2.0 << \"\\n\";\n    return 0;\n}"
+    },
+    {
+      "heading": "C vs C++: what changes",
+      "text": "Good news: almost all your C still works. Changes you'll notice: `<iostream>` instead of `<stdio.h>`, `cout/cin` instead of `printf/scanf`, a real `bool` type, `string` instead of char arrays, and classes. Integer division still truncates - 7 / 2 is 3 in both languages."
+    }
+  ],
+  "quiz": [
+    {"q": "Which command compiles `game.cpp` into a program called `game`?", "options": ["gcc game.cpp -o game", "g++ -std=c++17 game.cpp -o game", "run game.cpp", "g++ game -o game.cpp"], "answer": 1, "why": "g++ is the C++ compiler driver; -o names the output. The last option swaps input and output, which would overwrite your source file. gcc is built for C and treats .cpp less happily."},
+    {"q": "In `std::cout << a << b;`, what do the arrows `<<` mean?", "options": ["Shift a left by b bits", "Data flows from the values into the output stream", "Compare a and b", "Data flows from cout into a"], "answer": 1, "why": "Here << is the stream insertion operator: values go INTO cout. Bit shifting is the same symbol on integers, which is the tempting answer, but with a stream on the left it means output."},
+    {"q": "What does `cout << 9 / 2;` print?", "options": ["4.5", "4", "5", "4.0"], "answer": 1, "why": "Both are ints, so integer division gives 4 - same as C. cout does not magically make it 4.5; one side must be a double."},
+    {"q": "Which line is NOT valid C++ for reading an int `n`?", "options": ["std::cin >> n;", "scanf(\"%d\", &n);", "std::cin << n;", "using namespace std; cin >> n;"], "answer": 2, "why": "Arrows point the way data flows: cin >> n. `cin << n` points the wrong way and fails to compile. scanf is also still legal with <cstdio>, which surprises many people."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << 7 / 2 << \" \" << 7 / 2.0 << \" \" << 7 % 2 << \"\\n\";\n    return 0;\n}", "output": "3 3.5 1", "why": "7 / 2 is integer division (3), 7 / 2.0 uses a double (3.5), 7 % 2 is the remainder (1). cout prints each with the right format automatically."},
+    {"language": "cpp", "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string name;\n    int age;\n    cin >> name >> age;\n    cout << name << \" is \" << age + 1 << \" next year\\n\";\n    return 0;\n}", "output": "Asha is 20 next year", "input": "Asha 19", "why": "cin >> skips whitespace and reads one word per >>. So name is Asha and age is 19. age + 1 is computed before printing: 20."}
+  ],
+  "bug": {
+    "title": "cout was not declared",
+    "language": "cpp",
+    "symptom": "The program refuses to compile with: 'cout' was not declared in this scope",
+    "compile_error": true,
+    "code": "#include <iostream>\n\nint main() {\n    cout << \"Hello, IPL!\" << endl;\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n\nint main() {\n    std::cout << \"Hello, IPL!\" << std::endl;\n    return 0;\n}",
+    "expected_output": "Hello, IPL!",
+    "explanation": "cout and endl live in the std namespace. Either write std::cout and std::endl, or add `using namespace std;` after the includes."
+  },
+  "exercises": [
+    {
+      "id": "cpp-setup-1",
+      "title": "Strike rate calculator",
+      "language": "cpp",
+      "prompt": "Read a batter's runs and balls faced (two integers). Print the strike rate = runs * 100 / balls with exactly 2 decimal places, like `150.00`. Balls will always be at least 1. Hint: `#include <iomanip>` gives `fixed` and `setprecision(2)`.",
+      "starter": "#include <iostream>\n#include <iomanip>\nusing namespace std;\n\nint main() {\n    int runs, balls;\n    cin >> runs >> balls;\n    // print runs * 100 / balls with 2 decimals\n    return 0;\n}\n",
+      "hints": [
+        "Integer division would lose decimals. Which operand can you make a double?",
+        "Use `cout << fixed << setprecision(2)` before printing the value. Compute with `runs * 100.0 / balls`.",
+        "cout << fixed << setprecision(2) << runs * 100.0 / balls << \"\\n\";"
+      ],
+      "tests": [
+        {"name": "classic", "input": "45 30\n", "expected": "150.00"},
+        {"name": "rounding", "input": "100 60\n", "expected": "166.67"},
+        {"name": "duck", "input": "0 5\n", "expected": "0.00"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <iomanip>\nusing namespace std;\n\nint main() {\n    int runs, balls;\n    cin >> runs >> balls;\n    cout << fixed << setprecision(2) << runs * 100.0 / balls << \"\\n\";\n    return 0;\n}\n"
+    }
+  ]
+}

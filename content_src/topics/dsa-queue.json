@@ -1,0 +1,65 @@
+{
+  "id": "dsa-queue",
+  "hook": "Ever stood in the tatkal ticket line or waited in a Zomato order queue? First come, first served - that fairness rule is a data structure, and it quietly powers BFS, printers and every message system.",
+  "lesson": [
+    {
+      "heading": "FIFO: a queue at the canteen",
+      "text": "A queue is the opposite of a stack: first in, first out (FIFO). New people join at the back (`push`/enqueue); service happens at the front (`pop`/dequeue). You can peek at `front()` and `back()`. Nobody cuts in. If you push 10, 20, 30, the first pop removes 10.",
+      "code": "#include <iostream>\n#include <queue>\nusing namespace std;\n\nint main() {\n    queue<int> q;\n    q.push(10); q.push(20); q.push(30);\n    q.pop();\n    q.push(40);\n    cout << q.front() << ' ' << q.back() << ' ' << q.size() << endl;\n}"
+    },
+    {
+      "heading": "Implementing it - and why naive arrays waste space",
+      "text": "With an array keep `head` (next to serve) and `tail` (next free slot). Enqueue writes at `tail++`, dequeue reads `head++`. Problem: head only moves right, so the front of the array becomes dead space and you run out of room even when it is mostly empty. Both operations are O(1), but the space is wasted.",
+      "code": "int a[100], head = 0, tail = 0;\nvoid enqueue(int x) { a[tail++] = x; }\nint  dequeue()      { return a[head++]; }\nbool empty()        { return head == tail; }"
+    },
+    {
+      "heading": "Circular queue: wrap around with %",
+      "text": "Fix the waste by treating the array as a ring: after the last slot, go back to slot 0. The index math is `(i + 1) % capacity`. Track `count` too, so you can tell full from empty (both look like head == tail otherwise). Next free slot is `(head + count) % cap`. Mistake: forgetting `% cap` runs off the array.",
+      "code": "const int CAP = 4;\nint buf[CAP], head = 0, count = 0;\nbool enqueue(int x) {\n    if (count == CAP) return false;\n    buf[(head + count) % CAP] = x;\n    count++;\n    return true;\n}\nbool dequeue(int& x) {\n    if (count == 0) return false;\n    x = buf[head];\n    head = (head + 1) % CAP;\n    count--;\n    return true;\n}"
+    },
+    {
+      "heading": "Where queues appear",
+      "text": "Breadth-first search, print jobs, CPU scheduling, buffering a live stream, and 'sliding window' interview problems. Enqueue, dequeue and front are all O(1). Remember: stack = undo (latest first); queue = fairness (earliest first)."
+    }
+  ],
+  "quiz": [
+    {"q": "Elements are pushed 1, 2, 3 into a queue and `pop()` is called once. What is `front()`?", "options": ["1", "2", "3", "Queue is empty"], "answer": 1, "why": "FIFO removes the oldest element (1) so 2 becomes the front. Answer 3 would be a stack's top."},
+    {"q": "In a circular queue of capacity 5 the head is at index 4 and one element is stored. Where does the next enqueue go?", "options": ["Index 5", "Index 0", "Index 4", "It is full"], "answer": 1, "why": "Next slot = (head + count) % cap = (4 + 1) % 5 = 0. Index 5 does not exist: that is the classic forgot-the-wraparound bug."},
+    {"q": "Why do circular queues usually keep a separate `count` (or leave one slot unused)?", "options": ["To make dequeue O(1)", "Because head == tail looks the same for empty and full", "To sort the elements", "Because arrays cannot wrap"], "answer": 1, "why": "In a ring, an empty and a completely full queue can have head == tail. A count removes the ambiguity. Dequeue is O(1) either way."},
+    {"q": "Which is the best fit for a queue?", "options": ["Undo button", "Matching brackets", "Serving customers in order of arrival", "Function call tracking"], "answer": 2, "why": "Order of arrival = FIFO. Undo, bracket matching and call tracking all need the most recent item first, which is a stack."}
+  ],
+  "predict": [
+    {"language": "cpp", "code": "#include <iostream>\n#include <queue>\nusing namespace std;\nint main() {\n    queue<int> q;\n    q.push(10); q.push(20); q.push(30);\n    q.pop();\n    q.push(40);\n    cout << q.front() << ' ' << q.back() << ' ' << q.size() << endl;\n}", "output": "20 40 3", "why": "Queue starts 10 20 30, pop removes 10, then 40 joins the back: 20 30 40. Front 20, back 40, size 3."},
+    {"language": "cpp", "code": "#include <iostream>\nusing namespace std;\nint main() {\n    const int CAP = 4;\n    int head = 3;\n    for (int count = 0; count < 3; count++)\n        cout << (head + count) % CAP << ' ';\n    cout << endl;\n}", "output": "3 0 1", "why": "(3+0)%4 = 3, (3+1)%4 = 0 (wrapped!), (3+2)%4 = 1. This is how a ring buffer reuses the start of the array."}
+  ],
+  "bug": {
+    "title": "Serving the wrong customer",
+    "language": "cpp",
+    "symptom": "Asha, Ravi and Meera join the line in that order. We should serve Asha, Ravi, Meera - but the output is the same name three times.",
+    "code": "#include <iostream>\n#include <queue>\n#include <string>\nusing namespace std;\n\nint main() {\n    queue<string> line;\n    line.push(\"Asha\"); line.push(\"Ravi\"); line.push(\"Meera\");\n    while (!line.empty()) {\n        cout << line.back() << endl;\n        line.pop();\n    }\n}",
+    "fixed_code": "#include <iostream>\n#include <queue>\n#include <string>\nusing namespace std;\n\nint main() {\n    queue<string> line;\n    line.push(\"Asha\"); line.push(\"Ravi\"); line.push(\"Meera\");\n    while (!line.empty()) {\n        cout << line.front() << endl;\n        line.pop();\n    }\n}",
+    "expected_output": "Asha\nRavi\nMeera",
+    "explanation": "`pop()` always removes the FRONT, but the code read `back()` - the newest person. So it printed Meera every time while removing someone else. Read front(), then pop() it."
+  },
+  "exercises": [
+    {
+      "id": "dsa-queue-1",
+      "title": "Circular queue simulator",
+      "language": "cpp",
+      "prompt": "Input: capacity `c`, number of commands `q`, then q commands. `E x` enqueues x: print `OK`, or `FULL` if the queue already holds c items. `D` dequeues: print the removed value, or `EMPTY` if nothing is stored. One output line per command. Implement it with a fixed array of size c using wrap-around indexing. Example: `2 3` then `E 1`, `E 2`, `E 3` prints `OK`, `OK`, `FULL`.",
+      "starter": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int c, q;\n    cin >> c >> q;\n    vector<int> buf(c);\n    int head = 0, count = 0;\n    // read q commands and print one line for each\n    return 0;\n}\n",
+      "hints": [
+        "Read the command with `cin >> op;` and only read a number `x` when op is \"E\".",
+        "Enqueue: if count == c print FULL; else buf[(head + count) % c] = x; count++.",
+        "Dequeue: if count == 0 print EMPTY; else print buf[head]; head = (head + 1) % c; count--."
+      ],
+      "tests": [
+        {"name": "full then wrap", "input": "2 8\nE 1\nE 2\nE 3\nD\nE 4\nD\nD\nD\n", "expected": "OK\nOK\nFULL\n1\nOK\n2\n4\nEMPTY"},
+        {"name": "capacity one", "input": "1 4\nE 9\nE 8\nD\nD\n", "expected": "OK\nFULL\n9\nEMPTY"},
+        {"name": "dequeue first", "input": "3 2\nD\nE 5\n", "expected": "EMPTY\nOK"},
+        {"name": "many wraps", "input": "3 9\nE 1\nE 2\nD\nE 3\nE 4\nD\nD\nD\nD\n", "expected": "OK\nOK\n1\nOK\nOK\n2\n3\n4\nEMPTY"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int c, q;\n    cin >> c >> q;\n    vector<int> buf(c);\n    int head = 0, count = 0;\n    while (q--) {\n        string op;\n        cin >> op;\n        if (op == \"E\") {\n            int x;\n            cin >> x;\n            if (count == c) cout << \"FULL\" << endl;\n            else { buf[(head + count) % c] = x; count++; cout << \"OK\" << endl; }\n        } else {\n            if (count == 0) cout << \"EMPTY\" << endl;\n            else { cout << buf[head] << endl; head = (head + 1) % c; count--; }\n        }\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

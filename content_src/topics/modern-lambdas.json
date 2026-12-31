@@ -1,0 +1,116 @@
+{
+  "id": "modern-lambdas",
+  "hook": "On the IPL points table, ties are broken by net run rate; on your college rank list, by roll number. 'Sort by MY rule' is a daily need, and a lambda lets you write that rule right where you use it.",
+  "lesson": [
+    {
+      "heading": "A lambda is a tiny nameless function",
+      "text": "Syntax: `[captures](parameters) { body }`. Think of it as a sticky note with instructions you can hand to `sort` or `count_if`. You can store it in an `auto` variable and call it like a function. The return type is deduced.",
+      "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    auto square = [](int x) { return x * x; };\n    cout << square(7) << \"\\n\";\n}"
+    },
+    {
+      "heading": "Captures: what the lambda may see",
+      "text": "A lambda can't see local variables unless you list them in `[ ]`. `[x]` captures a copy (frozen at creation time). `[&x]` captures a reference (sees and changes the real x). `[=]` and `[&]` capture everything by copy or by reference. Capture only what you need.",
+      "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int count = 0;\n    auto inc = [&count]() { ++count; };\n    inc(); inc(); inc();\n    cout << count << \"\\n\";\n}"
+    },
+    {
+      "heading": "Lambdas with algorithms",
+      "text": "This is where they shine: custom sorting and counting. `sort(v.begin(), v.end(), [](int a, int b){ return a > b; })` sorts by your rule: return true when `a` should come before `b`. `count_if` takes a lambda returning true or false per element. A common mistake is using an outside variable without capturing it, which is a compile error.",
+      "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    vector<int> v = {35, 72, 40, 90};\n    int pass = 40;\n    int n = count_if(v.begin(), v.end(), [pass](int m) { return m >= pass; });\n    cout << n << \"\\n\";\n}"
+    },
+    {
+      "heading": "std::move: hand over, don't copy (concept)",
+      "text": "Copying a huge vector is like photocopying a 500-page book. `std::move(x)` says 'I'm done with x, you may take its insides'. The new owner gets the data in an instant, and the old one is left empty and shouldn't be used again, except to reassign it. Moving is how unique_ptr changes owners.",
+      "code": "#include <iostream>\n#include <vector>\n#include <utility>\nusing namespace std;\n\nint main() {\n    vector<int> a = {1, 2, 3};\n    vector<int> b = move(a);\n    cout << b.size() << \"\\n\";\n}"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What does `[x]` in a lambda's capture list mean?",
+      "options": ["x is captured by reference", "x is captured by copy", "x is a parameter", "x is deleted"],
+      "answer": 1,
+      "why": "`[x]` copies x when the lambda is created; `[&x]` is the reference form. A later change to x outside won't be seen by the copy."
+    },
+    {
+      "q": "`int x = 10; auto f = [x]{ return x; }; x = 20;` What does `f()` return?",
+      "options": ["20", "10", "0", "Compile error"],
+      "answer": 1,
+      "why": "The copy was taken when f was created (x was 10), so changes made later don't affect it. 20 would be right for `[&x]`."
+    },
+    {
+      "q": "In a sort comparator lambda `(a, b)`, what should returning true mean?",
+      "options": ["a and b are equal", "a should come before b", "b should come before a", "swap them"],
+      "answer": 1,
+      "why": "The comparator answers 'does a go before b?'. Returning true for equal elements is invalid for sort and can cause problems."
+    },
+    {
+      "q": "What is the idea behind `std::move(v)`?",
+      "options": ["Copies v faster", "Lets another object take v's contents instead of copying", "Deletes v", "Moves v to the stack"],
+      "answer": 1,
+      "why": "It marks v as safe to steal from. Nothing is deleted by the move call itself, and the point is to avoid copying."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int x = 10;\n    auto byCopy = [x]() { return x; };\n    auto byRef = [&x]() { return x; };\n    x = 20;\n    cout << byCopy() << \" \" << byRef() << endl;\n}",
+      "output": "10 20",
+      "why": "byCopy froze x at 10 when it was created. byRef looks at the real x, which is now 20."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\n#include <cstdlib>\nusing namespace std;\n\nint main() {\n    vector<int> v = {-5, 2, -1, 4};\n    sort(v.begin(), v.end(), [](int a, int b) { return abs(a) < abs(b); });\n    for (int x : v) cout << x << \" \";\n    cout << endl;\n}",
+      "output": "-1 2 4 -5",
+      "why": "The lambda sorts by absolute value: 1, 2, 4, 5, so the original numbers appear as -1 2 4 -5."
+    }
+  ],
+  "bug": {
+    "title": "The cutoff the lambda can't see",
+    "language": "cpp",
+    "symptom": "The compiler says 'cutoff is not captured' inside the lambda.",
+    "compile_error": true,
+    "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    vector<int> marks = {35, 72, 40, 90, 12};\n    int cutoff = 40;\n    int passed = count_if(marks.begin(), marks.end(), [](int m) { return m >= cutoff; });\n    cout << passed << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    vector<int> marks = {35, 72, 40, 90, 12};\n    int cutoff = 40;\n    int passed = count_if(marks.begin(), marks.end(), [cutoff](int m) { return m >= cutoff; });\n    cout << passed << endl;\n}",
+    "expected_output": "3",
+    "explanation": "An empty `[]` captures nothing, so the lambda can't see the local variable `cutoff`. List it in the brackets: `[cutoff]` (copy) or `[&cutoff]` (reference)."
+  },
+  "exercises": [
+    {
+      "id": "modern-lambdas-1",
+      "title": "Rank list with a custom rule",
+      "language": "cpp",
+      "prompt": "Read n, then n lines `name marks`. Sort by marks descending; if marks tie, by name ascending. Print each as `name marks`, one per line. Use a lambda comparator. Example: `3` with `zoya 80`, `amit 90`, `anu 80` prints `amit 90`, `anu 80`, `zoya 80`.",
+      "starter": "#include <iostream>\n#include <string>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nstruct Student {\n    string name;\n    int marks;\n};\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Student> v(n);\n    for (auto& s : v) cin >> s.name >> s.marks;\n    // sort with a lambda: marks descending, then name ascending, then print\n    return 0;\n}\n",
+      "hints": [
+        "sort takes a third argument: a lambda `[](const Student& a, const Student& b) { ... }` that returns true if a goes first.",
+        "If the marks differ, a goes first when `a.marks > b.marks`. Only when marks are equal do you look at names.",
+        "Body: `if (a.marks != b.marks) return a.marks > b.marks; return a.name < b.name;`"
+      ],
+      "tests": [
+        {"name": "tie break", "input": "3\nzoya 80\namit 90\nanu 80\n", "expected": "amit 90\nanu 80\nzoya 80"},
+        {"name": "single", "input": "1\nravi 55\n", "expected": "ravi 55"},
+        {"name": "all tie", "input": "3\nc 1\nb 1\na 1\n", "expected": "a 1\nb 1\nc 1"},
+        {"name": "already ordered", "input": "2\nx 9\ny 3\n", "expected": "x 9\ny 3"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nstruct Student {\n    string name;\n    int marks;\n};\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Student> v(n);\n    for (auto& s : v) cin >> s.name >> s.marks;\n    sort(v.begin(), v.end(), [](const Student& a, const Student& b) {\n        if (a.marks != b.marks) return a.marks > b.marks;\n        return a.name < b.name;\n    });\n    for (const auto& s : v) cout << s.name << \" \" << s.marks << \"\\n\";\n    return 0;\n}\n"
+    },
+    {
+      "id": "modern-lambdas-2",
+      "title": "How many cleared the cutoff?",
+      "language": "cpp",
+      "prompt": "Read a cutoff value, then n, then n marks. Use `count_if` with a lambda that captures the cutoff to count marks that are greater than or equal to it. Print `Cleared: K`. Example: `40`, `5`, `35 72 40 90 12` prints `Cleared: 3`.",
+      "starter": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int cutoff, n;\n    cin >> cutoff >> n;\n    vector<int> marks(n);\n    for (int& m : marks) cin >> m;\n    // count_if with a lambda that captures cutoff; print Cleared: K\n    return 0;\n}\n",
+      "hints": [
+        "count_if(begin, end, predicate) returns how many elements make the predicate true.",
+        "The predicate is a lambda taking one int. It needs to see `cutoff`, so put it in the capture brackets.",
+        "`int k = count_if(marks.begin(), marks.end(), [cutoff](int m) { return m >= cutoff; });` then print it."
+      ],
+      "tests": [
+        {"name": "basic", "input": "40\n5\n35 72 40 90 12\n", "expected": "Cleared: 3"},
+        {"name": "none", "input": "50\n2\n10 20\n", "expected": "Cleared: 0"},
+        {"name": "all", "input": "0\n3\n0 1 2\n", "expected": "Cleared: 3"},
+        {"name": "no students", "input": "40\n0\n", "expected": "Cleared: 0"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int cutoff, n;\n    cin >> cutoff >> n;\n    vector<int> marks(n);\n    for (int& m : marks) cin >> m;\n    int k = count_if(marks.begin(), marks.end(), [cutoff](int m) { return m >= cutoff; });\n    cout << \"Cleared: \" << k << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

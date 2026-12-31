@@ -1,0 +1,114 @@
+{
+  "id": "c-functions",
+  "hook": "At a chai stall you say 'one cutting' and the order gets made - you never see the steps. Functions are that: name a job once, then call it whenever you like, like a UPI 'pay' button you reuse in every app.",
+  "lesson": [
+    {
+      "heading": "Declaration vs definition",
+      "text": "A definition is the full recipe: return type, name, parameters, and body. A declaration (prototype) is just the menu entry: `int square(int x);` - it promises the compiler that the function exists. C reads top to bottom, so a function must be declared before it's called. Put prototypes above `main` and definitions below.",
+      "code": "#include <stdio.h>\n\nint square(int x);\n\nint main(void) {\n    printf(\"%d\\n\", square(7));\n    return 0;\n}\n\nint square(int x) {\n    return x * x;\n}"
+    },
+    {
+      "heading": "Parameters and return values",
+      "text": "Parameters are the function's inputs; `return` hands one value back and ends the function. `void` means 'returns nothing'. Crucial rule: C passes COPIES. The function gets its own copy of each argument, so changing a parameter inside never changes the caller's variable.",
+      "code": "#include <stdio.h>\n\nint addBonus(int marks) {\n    marks += 5;\n    return marks;\n}\n\nint main(void) {\n    int m = 70;\n    int result = addBonus(m);\n    printf(\"%d %d\\n\", m, result);\n    return 0;\n}"
+    },
+    {
+      "heading": "The call stack",
+      "text": "When you call a function, the computer stacks a new 'plate' holding its parameters and local variables on top of the pile. When it returns, the plate is removed and you continue where you left off. `main` is the bottom plate. Each call gets fresh plates, which is why locals vanish after return."
+    },
+    {
+      "heading": "Scope: who can see what",
+      "text": "A variable declared inside a function (or `{ }` block) is local: it exists only there. Two functions can each have their own `x` without clashing. A variable declared outside every function is global and visible everywhere, but too many globals make bugs hard to find. If a local shares a name with a global, the local hides it.",
+      "code": "#include <stdio.h>\n\nint x = 100;\n\nvoid show(void) {\n    int x = 5;\n    printf(\"%d \", x);\n}\n\nint main(void) {\n    show();\n    printf(\"%d\\n\", x);\n    return 0;\n}"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What does a function prototype like `int add(int a, int b);` do?",
+      "options": ["Runs add", "Tells the compiler add exists and its signature", "Defines the body of add", "Creates two variables a and b in main"],
+      "answer": 1,
+      "why": "A prototype declares the name, parameter types and return type so the call can be checked. It has no body, so it's a declaration, not the definition."
+    },
+    {
+      "q": "A function does `void bump(int x) { x = x + 1; }`. After `int n = 5; bump(n);` what is n?",
+      "options": ["6", "5", "0", "Compile error"],
+      "answer": 1,
+      "why": "The function receives a copy of n. Changing the copy doesn't touch the original, so n stays 5. The tempting 6 assumes the function edits main's variable."
+    },
+    {
+      "q": "What happens to a local variable when its function returns?",
+      "options": ["It stays forever", "It is removed along with the function's stack frame", "It becomes global", "It is saved in main"],
+      "answer": 1,
+      "why": "Locals live in the call's stack frame, which is discarded on return. They don't survive to the next call."
+    },
+    {
+      "q": "A global `int x = 100;` and a local `int x = 5;` in function f. Inside f, `x` means:",
+      "options": ["100", "5", "105", "A compile error"],
+      "answer": 1,
+      "why": "The nearer (local) declaration hides the global one inside f. It's legal, which is why it can be confusing; the global is untouched."
+    }
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nvoid bump(int x) {\n    x += 10;\n    printf(\"%d \", x);\n}\n\nint main(void) {\n    int s = 5;\n    bump(s);\n    printf(\"%d\\n\", s);\n    return 0;\n}",
+      "output": "15 5",
+      "why": "bump changes only its own copy (5 becomes 15 and is printed there). main's s was never touched, so it's still 5."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint g = 10;\n\nvoid f(void) {\n    int g = 20;\n    g++;\n    printf(\"%d \", g);\n}\n\nint main(void) {\n    f();\n    f();\n    printf(\"%d\\n\", g);\n    return 0;\n}",
+      "output": "21 21 10",
+      "why": "Inside f, g is a fresh local that starts at 20 on every call and hides the global. So g++ gives 21 both times, and the global stays 10."
+    }
+  ],
+  "bug": {
+    "title": "The bonus marks that never arrived",
+    "language": "c",
+    "symptom": "A student has 70 marks and gets 5 bonus marks, but the program still prints 70 instead of 75.",
+    "code": "#include <stdio.h>\n\nvoid addBonus(int marks) {\n    marks += 5;\n}\n\nint main(void) {\n    int marks = 70;\n    addBonus(marks);\n    printf(\"%d\\n\", marks);\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nint addBonus(int marks) {\n    return marks + 5;\n}\n\nint main(void) {\n    int marks = 70;\n    marks = addBonus(marks);\n    printf(\"%d\\n\", marks);\n    return 0;\n}",
+    "expected_output": "75",
+    "explanation": "C passes arguments by value: addBonus edits a private copy that disappears when it returns. Return the new value and store it back with marks = addBonus(marks)."
+  },
+  "exercises": [
+    {
+      "id": "c-functions-1",
+      "title": "GST bill",
+      "language": "c",
+      "prompt": "Write a function `double withGst(int price, int percent)` that returns the price plus GST. Read price and GST percent (integers) and print the total with exactly 2 decimals. Example: `100 18` prints `118.00`.",
+      "starter": "#include <stdio.h>\n\n// write withGst here\n\nint main(void) {\n    int price, percent;\n    scanf(\"%d %d\", &price, &percent);\n    // call withGst and print with 2 decimals\n    return 0;\n}\n",
+      "hints": [
+        "The function takes two ints and returns a double.",
+        "total = price * (100 + percent) / 100.0 - the 100.0 keeps it a decimal division.",
+        "double withGst(int price, int percent) { return price * (100 + percent) / 100.0; }  then printf(\"%.2f\\n\", withGst(price, percent));"
+      ],
+      "tests": [
+        {"name": "eighteen", "input": "100 18\n", "expected": "118.00"},
+        {"name": "half rupee", "input": "250 5\n", "expected": "262.50"},
+        {"name": "free", "input": "0 18\n", "expected": "0.00"},
+        {"name": "cents", "input": "999 12\n", "expected": "1118.88"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\ndouble withGst(int price, int percent) {\n    return price * (100 + percent) / 100.0;\n}\n\nint main(void) {\n    int price, percent;\n    scanf(\"%d %d\", &price, &percent);\n    printf(\"%.2f\\n\", withGst(price, percent));\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-functions-2",
+      "title": "Greatest common divisor",
+      "language": "c",
+      "prompt": "Write a function `int gcd(int a, int b)` that returns the greatest common divisor using Euclid's idea: repeatedly replace (a, b) with (b, a % b) until b is 0. Read two non-negative integers (not both zero) and print `GCD: <value>`. Example: `12 18` prints `GCD: 6`.",
+      "starter": "#include <stdio.h>\n\n// write gcd here\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    // print the result\n    return 0;\n}\n",
+      "hints": [
+        "Euclid: gcd(a, b) = gcd(b, a % b), and when b is 0 the answer is a.",
+        "Use a while loop with b != 0. You need a temporary variable to hold a % b before overwriting.",
+        "while (b != 0) { int t = a % b; a = b; b = t; } return a;"
+      ],
+      "tests": [
+        {"name": "classic", "input": "12 18\n", "expected": "GCD: 6"},
+        {"name": "coprime", "input": "17 5\n", "expected": "GCD: 1"},
+        {"name": "zero", "input": "0 9\n", "expected": "GCD: 9"},
+        {"name": "same", "input": "42 42\n", "expected": "GCD: 42"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint gcd(int a, int b) {\n    while (b != 0) {\n        int t = a % b;\n        a = b;\n        b = t;\n    }\n    return a;\n}\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    printf(\"GCD: %d\\n\", gcd(a, b));\n    return 0;\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "id": "capstone-finish",
+  "hook": "Recruiters spend about thirty seconds on a resume project. A clear README and a two-minute demo are what turn 'built an inventory app' into 'I'd like to talk to this person'.",
+  "lesson": [
+    {
+      "heading": "Today's slice: the final report",
+      "text": "Add one last feature - a neat report. Aligned columns make output feel professional, and `<iomanip>` does it: `setw(n)` sets the width of the NEXT output only, `left` / `right` choose alignment (and stay set), `setfill` changes the padding character (also stays).",
+      "code": "#include <iomanip>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << left << setw(8) << \"Item\" << right << setw(5) << \"Qty\" << \"\\n\";\n    cout << left << setw(8) << \"pen\" << right << setw(5) << 10 << \"\\n\";\n}"
+    },
+    {
+      "heading": "A README in five parts",
+      "text": "1) One-line pitch: what it is and who it's for. 2) How to build and run (`g++ -std=c++17 main.cpp -o tracker`). 3) Example session - paste real input and output. 4) Design notes: why a `map`, why exceptions. 5) What you'd improve next. Write it for a stranger who has 30 seconds.",
+      "code": "# Inventory Tracker\nA command-line stock manager for small shops, written in C++17.\n\n## Build\ng++ -std=c++17 main.cpp -o tracker\n\n## Example\nADD pen 10 5\nSHOW pen   ->  pen: qty=10 price=5",
+      "display_only": true
+    },
+    {
+      "heading": "Present it in two minutes",
+      "text": "Structure: the problem (10 s), a live demo of three commands (40 s), one design decision you're proud of and why (40 s), one bug that taught you something (20 s), what's next (10 s). Interviewers love hearing 'I tried X, it broke because Y, so I switched to Z'. That story is honest and memorable."
+    },
+    {
+      "heading": "Push it to GitHub",
+      "text": "On your own machine: `git init`, commit with clear messages, push to a public repo, pin it on your profile. Copy the five days of code in; make sure it compiles from a clean clone. Put the link on your resume right under the project title."
+    }
+  ],
+  "quiz": [
+    {"q": "After `cout << setw(6) << 7 << 8;` how is the 8 printed?", "options": ["With width 6 too", "With no extra width - setw only affects the next item", "It is an error", "In a new line"], "answer": 1, "why": "setw applies only to the very next output item. left/right/setfill, in contrast, stay until changed."},
+    {"q": "Which belongs in a good README?", "options": ["Only a title", "How to build/run plus a real example session", "Your full source code pasted in", "A list of every bug you ever had"], "answer": 1, "why": "A reader wants to know what it is, how to run it, and see it work - in under a minute."},
+    {"q": "What makes a project talk memorable to interviewers?", "options": ["Reading the code aloud line by line", "A decision you made, the trade-off, and a bug you learnt from", "Saying it was easy", "Listing all the libraries"], "answer": 1, "why": "Decisions and lessons show how you think, which is what hiring is really about."},
+    {"q": "You set `cout << left;` once at the top. What happens later when you print numbers?", "options": ["They are right-aligned again automatically", "They stay left-aligned until you switch with `right`", "left resets after one line", "Compile error"], "answer": 1, "why": "left and right are sticky stream flags. Set the alignment you need before each column group."}
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iomanip>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << \"[\" << setw(5) << \"ab\" << \"|\" << setfill('*') << setw(4) << 7 << \"|\" << setw(4) << 8 << \"\\n\";\n}",
+      "output": "[   ab|***7|***8",
+      "why": "setw(5) pads \"ab\" with 3 spaces (the default fill). Then setfill('*') is sticky, so both later numbers are padded with stars, but each needed its own setw because width is not sticky."
+    }
+  ],
+  "bug": {
+    "title": "The crooked column",
+    "language": "cpp",
+    "symptom": "The quantity should be right-aligned in a 4-wide column (`pen     10|`) but it is stuck to the left (`pen   10  |`).",
+    "code": "#include <iomanip>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << left << setw(6) << \"pen\" << setw(4) << 10 << \"|\\n\";\n}",
+    "fixed_code": "#include <iomanip>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << left << setw(6) << \"pen\" << right << setw(4) << 10 << \"|\\n\";\n}",
+    "expected_output": "pen     10|",
+    "explanation": "`left` is sticky, so the number was left-aligned inside its 4-wide column too. Switch back with `right` before the numeric column."
+  },
+  "exercises": [
+    {
+      "id": "capstone-finish-a",
+      "title": "The final report",
+      "language": "cpp",
+      "prompt": "Last slice! Read lines `ADD <name> <qty> <price>` until EOF (skip blank lines; input valid; names have 10 characters or fewer; qty and price are whole numbers). Adding an existing name adds to its qty and sets the new price. At EOF print the report:\n- If there are no items: `No items`\n- Otherwise: a first line `INVENTORY REPORT`, a header line, then one row per item sorted by name, then four summary lines.\nHeader and rows use three columns: name left-aligned in width 10, qty right-aligned in width 5, value (qty*price) right-aligned in width 8. The header is `Item`, `Qty`, `Value` in those same widths.\nSummary lines: `Items: <count>`, `Units: <sum of qty>`, `Total: <sum of values>`, `Top: <name> (<value>)` for the item with the highest value (ties: alphabetically first).",
+      "starter": "#include <iomanip>\n#include <iostream>\n#include <map>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<string, pair<long long, long long>> items;  // name -> (qty, price)\n    string line;\n    while (getline(cin, line)) {\n        // parse ADD lines\n    }\n    // print the report\n    return 0;\n}\n",
+      "hints": [
+        "Read each line with an istringstream: `ss >> cmd >> name >> q >> p`. Skip it if the first read fails.",
+        "For the table: `cout << left << setw(10) << name << right << setw(5) << qty << setw(8) << value << \"\\n\";` Remember setw must be repeated for every item.",
+        "Track `best` value and name while looping the map; use `>` (strictly greater) so the alphabetically first wins a tie. Print `No items` and return early if the map is empty."
+      ],
+      "tests": [
+        {"name": "single item", "input": "ADD pen 10 5\n", "expected": "INVENTORY REPORT\nItem        Qty   Value\npen          10      50\nItems: 1\nUnits: 10\nTotal: 50\nTop: pen (50)"},
+        {"name": "empty", "input": "", "expected": "No items"},
+        {"name": "merge and sort", "input": "ADD pen 10 5\nADD ink 2 20\nADD pen 5 6\n", "expected": "INVENTORY REPORT\nItem        Qty   Value\nink           2      40\npen          15      90\nItems: 2\nUnits: 17\nTotal: 130\nTop: pen (90)"},
+        {"name": "tie goes to first alphabetically", "input": "ADD zip 1 100\nADD abc 10 10\n\nADD mid 1 1\n", "expected": "INVENTORY REPORT\nItem        Qty   Value\nabc          10     100\nmid           1       1\nzip           1     100\nItems: 3\nUnits: 12\nTotal: 201\nTop: abc (100)"}
+      ],
+      "reference_solution": "#include <iomanip>\n#include <iostream>\n#include <map>\n#include <sstream>\n#include <string>\nusing namespace std;\n\nint main() {\n    map<string, pair<long long, long long>> items;\n    string line;\n    while (getline(cin, line)) {\n        istringstream ss(line);\n        string cmd, name;\n        long long q = 0, p = 0;\n        if (!(ss >> cmd >> name >> q >> p)) continue;\n        auto& it = items[name];\n        it.first += q;\n        it.second = p;\n    }\n    if (items.empty()) {\n        cout << \"No items\\n\";\n        return 0;\n    }\n    cout << \"INVENTORY REPORT\\n\";\n    cout << left << setw(10) << \"Item\" << right << setw(5) << \"Qty\" << setw(8) << \"Value\" << \"\\n\";\n    long long units = 0, total = 0, best = -1;\n    string bestName;\n    for (const auto& [name, it] : items) {\n        long long v = it.first * it.second;\n        cout << left << setw(10) << name << right << setw(5) << it.first << setw(8) << v << \"\\n\";\n        units += it.first;\n        total += v;\n        if (v > best) {\n            best = v;\n            bestName = name;\n        }\n    }\n    cout << \"Items: \" << items.size() << \"\\n\";\n    cout << \"Units: \" << units << \"\\n\";\n    cout << \"Total: \" << total << \"\\n\";\n    cout << \"Top: \" << bestName << \" (\" << best << \")\\n\";\n    return 0;\n}\n"
+    }
+  ]
+}

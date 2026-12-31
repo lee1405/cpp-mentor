@@ -1,0 +1,116 @@
+{
+  "id": "dsa-searching",
+  "hook": "Finding a name in a sorted contact list by flipping to the middle is binary search - and it hides inside half the LeetCode 'medium' problems, even ones that have no array at all.",
+  "lesson": [
+    {
+      "heading": "Linear vs binary: the dictionary trick",
+      "text": "Linear search checks items one by one: O(n), works on anything. If the data is SORTED you can do better: open the dictionary in the middle, see whether your word is before or after, and throw away half. Repeat. 1,000,000 items need only about 20 checks - O(log n). The price: the data must be sorted first."
+    },
+    {
+      "heading": "Writing binary search without off-by-one tears",
+      "text": "Keep an inclusive range [lo, hi]. While lo <= hi: look at mid; if it matches, done; if a[mid] is too small, move lo = mid + 1; otherwise hi = mid - 1. The +1/-1 matter - mid is already ruled out. Use `mid = lo + (hi - lo) / 2` so lo + hi can never overflow. The classic bug is `while (lo < hi)`, which skips the last candidate.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint binarySearch(const vector<int>& a, int x) {\n    int lo = 0, hi = (int)a.size() - 1;\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (a[mid] == x) return mid;\n        if (a[mid] < x) lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return -1;\n}\n\nint main() {\n    vector<int> a = {1, 3, 5, 7, 9, 11};\n    cout << binarySearch(a, 9) << ' ' << binarySearch(a, 4) << endl;\n}"
+    },
+    {
+      "heading": "Lower bound and upper bound: handling duplicates",
+      "text": "With duplicates, 'find x' is vague. `lower_bound` = first position whose value is >= x. `upper_bound` = first position whose value is > x. Together they give the whole block of x's: first = lower_bound, last = upper_bound - 1, count = upper - lower. The pattern is `while (lo < hi)` with `hi = mid` (not mid - 1) because mid might itself be the answer.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint lowerBound(const vector<int>& a, int x) { // first index with a[i] >= x\n    int lo = 0, hi = (int)a.size();\n    while (lo < hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (a[mid] < x) lo = mid + 1;\n        else hi = mid;\n    }\n    return lo;\n}\n\nint main() {\n    vector<int> a = {1, 2, 2, 2, 5};\n    cout << lowerBound(a, 2) << ' ' << lowerBound(a, 3) << endl;\n}"
+    },
+    {
+      "heading": "Binary search on the answer",
+      "text": "Binary search needs a yes/no question that flips exactly once: 'is x big enough?' is NO, NO, NO, YES, YES, YES. You do not need an array - search over the possible answers! E.g. the integer square root of n is the largest x with x*x <= n. Whenever a problem says 'minimum value such that ...' or 'maximum value such that ...' and checking one candidate is easy, think of this. Cost: O(log(range) * cost of check).",
+      "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    long long n = 50, lo = 0, hi = n;\n    while (lo < hi) {\n        long long mid = (lo + hi + 1) / 2; // round up so lo can progress\n        if (mid * mid <= n) lo = mid;\n        else hi = mid - 1;\n    }\n    cout << lo << endl;\n}"
+    }
+  ],
+  "quiz": [
+    {
+      "q": "About how many comparisons does binary search need on a sorted array of 1,000,000 elements (worst case)?",
+      "options": ["About 1,000,000", "About 500,000", "About 20", "About 1,000"],
+      "answer": 2,
+      "why": "Each step halves the range, and 2^20 is about a million, so ~20 steps. People guess 1,000 (the square root) - that's a different algorithm (jump search)."
+    },
+    {
+      "q": "Which is NOT required for binary search to work?",
+      "options": ["The data is sorted", "Random access, like an array", "Elements are all distinct", "A way to say 'go left' or 'go right'"],
+      "answer": 2,
+      "why": "Duplicates are fine - you just need lower/upper bound to pick which one you mean. Sortedness is essential (it is what makes discarding half valid), and a linked list is a poor fit because you cannot jump to the middle in O(1)."
+    },
+    {
+      "q": "`a = {1, 2, 2, 2, 5}`. What does `upper_bound(a.begin(), a.end(), 2) - a.begin()` give?",
+      "options": ["1", "3", "4", "2"],
+      "answer": 2,
+      "why": "upper_bound returns the first index whose value is GREATER than 2, which is index 4 (the value 5). Index 1 is lower_bound, the first element >= 2; index 3 is the last 2 - a common slip, since upper_bound points one past it."
+    },
+    {
+      "q": "Which problem can be solved by 'binary search on the answer'?",
+      "options": ["Find the minimum speed so all tasks finish within H hours", "Print an array in reverse", "Count the vowels in a string", "Find the sum of an array"],
+      "answer": 0,
+      "why": "'Minimum speed such that it works' is monotone: if a speed works, any faster one works too, and checking one speed is easy. The other tasks have no yes/no threshold to search for."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    vector<int> a = {1, 2, 2, 2, 5};\n    int lo = lower_bound(a.begin(), a.end(), 2) - a.begin();\n    int hi = upper_bound(a.begin(), a.end(), 2) - a.begin();\n    cout << lo << ' ' << hi << ' ' << hi - lo << endl;\n}",
+      "output": "1 4 3",
+      "why": "The block of 2s occupies indices 1..3. lower_bound points at its start (1), upper_bound just past its end (4), and the difference is how many 2s there are."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> a = {1, 3, 5, 7, 9, 11, 13};\n    int x = 11, lo = 0, hi = 6, probes = 0;\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        probes++;\n        if (a[mid] == x) { cout << mid << ' ' << probes << endl; return 0; }\n        if (a[mid] < x) lo = mid + 1; else hi = mid - 1;\n    }\n}",
+      "output": "5 2",
+      "why": "First mid is 3 (value 7 < 11) so lo becomes 4. Second mid = 4 + (6-4)/2 = 5, value 11 - found at index 5 after 2 probes. Linear search would have needed 6."
+    }
+  ],
+  "bug": {
+    "title": "The last element nobody can find",
+    "language": "cpp",
+    "symptom": "Searching for 7 in {1, 3, 5, 7} prints -1 even though 7 is clearly there at index 3.",
+    "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint search(const vector<int>& a, int x) {\n    int lo = 0, hi = (int)a.size() - 1;\n    while (lo < hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (a[mid] == x) return mid;\n        if (a[mid] < x) lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return -1;\n}\n\nint main() {\n    vector<int> a = {1, 3, 5, 7};\n    cout << search(a, 7) << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint search(const vector<int>& a, int x) {\n    int lo = 0, hi = (int)a.size() - 1;\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (a[mid] == x) return mid;\n        if (a[mid] < x) lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return -1;\n}\n\nint main() {\n    vector<int> a = {1, 3, 5, 7};\n    cout << search(a, 7) << endl;\n}",
+    "expected_output": "3",
+    "explanation": "With an inclusive range [lo, hi], a single remaining candidate has lo == hi. The condition `lo < hi` stops before ever examining it. Here lo reaches 3 = hi and the loop exits. Use `lo <= hi` whenever hi = mid - 1 / lo = mid + 1 style updates are used."
+  },
+  "exercises": [
+    {
+      "id": "dsa-searching-1",
+      "title": "First and last position",
+      "language": "cpp",
+      "prompt": "Input: `n target` on the first line, then n integers in non-decreasing order. Print the index of the first and the last occurrence of target, separated by a space (0-based). If target is not present print `-1 -1`. Aim for O(log n) using lower/upper bound. Example: `5 2` / `1 2 2 2 5` prints `1 3`.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, target;\n    cin >> n >> target;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    // print first and last index of target, or -1 -1\n    return 0;\n}\n",
+      "hints": [
+        "Two binary searches: one for the first place target can sit, one for just past the last.",
+        "lower_bound gives the first index with a[i] >= target. upper_bound gives the first index with a[i] > target. Is the target even there at lower_bound's index?",
+        "int l = lower_bound(a.begin(),a.end(),target)-a.begin(); int r = upper_bound(a.begin(),a.end(),target)-a.begin(); if (l==r) print -1 -1 else print l and r-1. (Include <algorithm>.)"
+      ],
+      "tests": [
+        {"name": "block", "input": "5 2\n1 2 2 2 5\n", "expected": "1 3"},
+        {"name": "missing", "input": "4 3\n1 2 4 5\n", "expected": "-1 -1"},
+        {"name": "single", "input": "1 7\n7\n", "expected": "0 0"},
+        {"name": "all same", "input": "6 1\n1 1 1 1 1 1\n", "expected": "0 5"},
+        {"name": "bigger than all", "input": "3 9\n1 2 3\n", "expected": "-1 -1"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int n, target;\n    cin >> n >> target;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    int l = lower_bound(a.begin(), a.end(), target) - a.begin();\n    int r = upper_bound(a.begin(), a.end(), target) - a.begin();\n    if (l == r) cout << \"-1 -1\" << endl;\n    else cout << l << ' ' << r - 1 << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "dsa-searching-2",
+      "title": "Ship packages in D days",
+      "language": "cpp",
+      "prompt": "A conveyor carries n packages with weights w[0..n-1], which must be shipped IN ORDER (each day you load a consecutive group). The ship has a fixed capacity. Given `n D` then the n weights, print the minimum capacity that lets you ship everything within D days. Example: `10 5` / `1 2 3 4 5 6 7 8 9 10` prints `15`. Hint: binary search the capacity!",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, D;\n    cin >> n >> D;\n    vector<int> w(n);\n    for (int& x : w) cin >> x;\n    // binary search the smallest capacity that works\n    return 0;\n}\n",
+      "hints": [
+        "The answer is at least the heaviest package and at most the sum of all. If capacity c works, does c + 1 work too?",
+        "Write a check(c): walk through the weights, adding to today's load; if it would exceed c, start a new day. Count days. check(c) is true when days <= D.",
+        "lo = max weight, hi = sum. while (lo < hi) { mid = (lo+hi)/2; if (check(mid)) hi = mid; else lo = mid + 1; } print lo."
+      ],
+      "tests": [
+        {"name": "classic", "input": "10 5\n1 2 3 4 5 6 7 8 9 10\n", "expected": "15"},
+        {"name": "three days", "input": "6 3\n3 2 2 4 1 4\n", "expected": "6"},
+        {"name": "many days", "input": "5 4\n1 2 3 1 1\n", "expected": "3"},
+        {"name": "one package", "input": "1 1\n9\n", "expected": "9"},
+        {"name": "one day", "input": "4 1\n5 5 5 5\n", "expected": "20"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int n, D;\n    cin >> n >> D;\n    vector<int> w(n);\n    long long sum = 0, mx = 0;\n    for (int& x : w) { cin >> x; sum += x; mx = max<long long>(mx, x); }\n    long long lo = mx, hi = sum;\n    while (lo < hi) {\n        long long mid = (lo + hi) / 2;\n        int days = 1;\n        long long load = 0;\n        for (int x : w) {\n            if (load + x > mid) { days++; load = 0; }\n            load += x;\n        }\n        if (days <= D) hi = mid;\n        else lo = mid + 1;\n    }\n    cout << lo << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

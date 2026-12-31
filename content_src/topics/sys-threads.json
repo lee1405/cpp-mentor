@@ -1,0 +1,91 @@
+{
+  "id": "sys-threads",
+  "hook": "When Zomato gets a million orders at dinner time, one worker doing one thing at a time would melt. Threads let your program do several things at once - and they're a favourite interview topic.",
+  "note": "These run on your real computer, not in the browser - try the snippets in the terminal / on a machine with g++ when you can; the quiz still counts.",
+  "lesson": [
+    {
+      "heading": "A thread is one more worker",
+      "text": "A normal program has one thread: one worker following your code line by line. A **thread** is an extra worker inside the same program. Picture a kitchen: one chef (the main thread) versus several chefs sharing the same fridge and stove. They can finish more orders - but they now have to coordinate.",
+      "display_only": true
+    },
+    {
+      "heading": "Creating and joining",
+      "text": "`std::thread t(function, args...)` starts a new worker immediately. `t.join()` makes the caller wait until that worker finishes. You MUST join (or detach) every thread before it is destroyed, otherwise the program terminates. Compile with `g++ -std=c++17 -pthread file.cpp`.",
+      "code": "#include <iostream>\n#include <thread>\n\nvoid greet(int id) {\n    std::cout << \"hello from worker \" << id << \"\\n\";\n}\n\nint main() {\n    std::thread t1(greet, 1);\n    std::thread t2(greet, 2);\n    t1.join();\n    t2.join();\n    std::cout << \"all done\\n\";\n}",
+      "display_only": true
+    },
+    {
+      "heading": "Which prints first? Nobody knows",
+      "text": "The OS scheduler decides when each thread runs, so 'worker 1' might print before or after 'worker 2', or their text might even interleave. Running it ten times can give different results. That unpredictability is the price of speed, and why threaded bugs are famously hard to reproduce."
+    },
+    {
+      "heading": "Shared state is where it gets dangerous",
+      "text": "Threads share the program's globals and heap, but each has its own stack. Sharing is useful (all workers add into one result) but if two threads touch the same variable and at least one writes, you need protection. Easiest safe pattern: give each worker its OWN slice of data and its own result, then combine after `join()`.",
+      "code": "// each worker sums its own chunk into its own slot: no sharing, no problem\nlong long partial[4];\nstd::thread workers[4];\nfor (int i = 0; i < 4; i++)\n    workers[i] = std::thread(sumChunk, i, std::ref(partial[i]));\nfor (auto& w : workers) w.join();",
+      "display_only": true
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What does `t.join()` do?",
+      "options": ["Starts the thread", "Waits until thread t has finished", "Kills thread t", "Merges t's variables into main"],
+      "answer": 1,
+      "why": "The thread already starts when `t` is constructed. `join()` just blocks the caller until it finishes. It doesn't kill anything, and variables aren't merged."
+    },
+    {
+      "q": "Two threads each print one line. In what order will the lines appear?",
+      "options": ["Always in the order the threads were created", "Always alphabetical", "Unspecified - it can differ from run to run", "The main thread decides"],
+      "answer": 2,
+      "why": "Creating thread A first does not mean it runs first; the OS scheduler chooses. Programs must not depend on that order unless they explicitly synchronise."
+    },
+    {
+      "q": "Which memory is shared between threads of one program?",
+      "options": ["Everything, including each thread's local variables", "Globals and heap; each thread keeps its own stack of locals", "Nothing - they're isolated like separate programs", "Only the stack"],
+      "answer": 1,
+      "why": "Threads belong to one process, so they share globals and the heap. Local variables live on each thread's own stack. Separate processes are the ones that are isolated."
+    },
+    {
+      "q": "What happens if a `std::thread` object is destroyed while still joinable (never joined)?",
+      "options": ["It's cleaned up silently", "The program calls std::terminate and aborts", "The thread is paused", "join() is called automatically"],
+      "answer": 1,
+      "why": "C++ deliberately aborts rather than guessing what you meant. Always join() (or detach()) before the thread object goes out of scope."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\n\nlong long sumRange(const std::vector<int>& v, int from, int to) {\n    long long s = 0;\n    for (int i = from; i < to; i++) s += v[i];\n    return s;\n}\n\nint main() {\n    std::vector<int> v = {1, 2, 3, 4, 5, 6, 7, 8};\n    long long left = sumRange(v, 0, 4);\n    long long right = sumRange(v, 4, 8);\n    std::cout << left << \" \" << right << \" \" << left + right << \"\\n\";\n    return 0;\n}",
+      "output": "10 26 36",
+      "why": "This is the 'own slice, own result' pattern run sequentially: worker 1 sums 1+2+3+4=10, worker 2 sums 5+6+7+8=26, and combining after both finish gives 36."
+    }
+  ],
+  "bug": {
+    "title": "The worker split that drops items",
+    "language": "cpp",
+    "symptom": "10 numbers (1..10) are split across 3 workers, but the total is 45, not 55. Expected: 55",
+    "code": "#include <iostream>\n\nint main() {\n    const int n = 10, workers = 3;\n    int chunk = n / workers;\n    long long total = 0;\n    for (int w = 0; w < workers; w++) {\n        int from = w * chunk;\n        int to = from + chunk;\n        for (int i = from; i < to; i++) total += i + 1;\n    }\n    std::cout << total << \"\\n\";\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n\nint main() {\n    const int n = 10, workers = 3;\n    int chunk = n / workers;\n    long long total = 0;\n    for (int w = 0; w < workers; w++) {\n        int from = w * chunk;\n        int to = (w == workers - 1) ? n : from + chunk;\n        for (int i = from; i < to; i++) total += i + 1;\n    }\n    std::cout << total << \"\\n\";\n    return 0;\n}",
+    "expected_output": "55",
+    "explanation": "10 / 3 = 3 (integer division), so three chunks of 3 cover only 9 items and item 10 is never summed. The last worker must take everything left over: `to = n`."
+  },
+  "exercises": [
+    {
+      "id": "sys-threads-split",
+      "title": "Fair work split",
+      "language": "cpp",
+      "prompt": "You have n tasks (numbered 0..n-1) and k workers. Give each worker a contiguous range as evenly as possible: the first (n % k) workers get one extra task. Read n and k and print one line per worker: `worker i: [a, b)`. Example: n=10, k=3 prints `worker 0: [0, 4)`, `worker 1: [4, 7)`, `worker 2: [7, 10)`.",
+      "starter": "#include <iostream>\n\nint main() {\n    int n, k;\n    std::cin >> n >> k;\n    // print each worker's half-open range [a, b)\n    return 0;\n}\n",
+      "hints": [
+        "Every worker gets at least n / k tasks, and n % k workers get one more.",
+        "Keep a running 'start'. For worker i: size = n / k + (i < n % k ? 1 : 0); range is [start, start + size).",
+        "After printing, set start += size so the next worker begins where this one ended."
+      ],
+      "tests": [
+        {"name": "uneven", "input": "10 3\n", "expected": "worker 0: [0, 4)\nworker 1: [4, 7)\nworker 2: [7, 10)"},
+        {"name": "even", "input": "8 4\n", "expected": "worker 0: [0, 2)\nworker 1: [2, 4)\nworker 2: [4, 6)\nworker 3: [6, 8)"},
+        {"name": "more workers than tasks", "input": "2 3\n", "expected": "worker 0: [0, 1)\nworker 1: [1, 2)\nworker 2: [2, 2)"}
+      ],
+      "reference_solution": "#include <iostream>\n\nint main() {\n    int n, k;\n    std::cin >> n >> k;\n    int start = 0;\n    for (int i = 0; i < k; i++) {\n        int size = n / k + (i < n % k ? 1 : 0);\n        std::cout << \"worker \" << i << \": [\" << start << \", \" << start + size << \")\\n\";\n        start += size;\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

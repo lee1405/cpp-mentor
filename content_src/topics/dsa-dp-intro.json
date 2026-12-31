@@ -1,0 +1,115 @@
+{
+  "id": "dsa-dp-intro",
+  "hook": "DP has a scary reputation, but it is just 'don't solve the same problem twice'. Climbing stairs and Fibonacci are the 'hello world' of DP - and they open the door to a huge chunk of interview questions.",
+  "lesson": [
+    {
+      "heading": "The wasted-work problem",
+      "text": "Naive Fibonacci says `fib(n) = fib(n-1) + fib(n-2)`. But fib(5) calls fib(3) twice, fib(2) three times... The same subproblems get recomputed again and again - these are overlapping subproblems. The call count grows exponentially (about 1.6^n), so fib(50) would take minutes. DP applies when a problem breaks into smaller versions of itself AND those versions repeat."
+    },
+    {
+      "heading": "Memoization: remember what you computed",
+      "text": "Top-down: keep the recursive code, but add a notebook (`memo`). Before computing, check the notebook; after computing, write the result in. Each subproblem is now solved once, so time drops from exponential to O(n). Mistake to avoid: a memo initialised to 0 when 0 is a real answer - use -1 to mean 'not computed'.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<long long> memo(91, -1);\n\nlong long fib(int n) {\n    if (n <= 1) return n;\n    if (memo[n] != -1) return memo[n];\n    return memo[n] = fib(n - 1) + fib(n - 2);\n}\n\nint main() {\n    cout << fib(50) << endl;\n}"
+    },
+    {
+      "heading": "Tabulation: build from the bottom",
+      "text": "Bottom-up: skip recursion, fill a table from the smallest subproblems upwards, so every value you need is already there. Same O(n) time, no recursion depth problems. To design it, ask three questions: what is the state (`dp[i]` means...?), what is the recurrence, and what are the base cases? Often you only need the last two values, so memory can shrink to O(1).",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n = 5;\n    vector<int> dp(n + 1);\n    dp[0] = 1; // one way to stand at the bottom: do nothing\n    dp[1] = 1;\n    for (int i = 2; i <= n; i++) dp[i] = dp[i - 1] + dp[i - 2];\n    cout << dp[n] << endl;\n}"
+    },
+    {
+      "heading": "Climbing stairs: your first real DP",
+      "text": "You can climb 1 or 2 stairs at a time. How many ways to reach step n? The last move was either from step n-1 (1 stair) or from n-2 (2 stairs), so `ways(n) = ways(n-1) + ways(n-2)` - the code above! The state is 'ways to reach step i'. The real skill is spotting the recurrence; the base cases (`ways(0)=1`, `ways(1)=1`) are where most bugs hide."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why is naive recursive `fib(n)` so slow?",
+      "options": ["Recursion is always slow in C++", "It recomputes the same subproblems an exponential number of times", "It uses too much memory for the array", "The additions are expensive"],
+      "answer": 1,
+      "why": "fib(3), fib(2) and so on are recomputed in many branches. Recursion itself is fine (a recursive factorial is O(n)); the problem is repeated work, which memoization removes."
+    },
+    {
+      "q": "What is the main difference between memoization and tabulation?",
+      "options": ["Memoization is top-down (recursion + cache); tabulation is bottom-up (fill a table in order)", "Memoization is faster", "Tabulation can only be used for Fibonacci", "They solve different kinds of problems"],
+      "answer": 0,
+      "why": "Both give the same complexity for the same recurrence; they only differ in direction. Memoization computes only the states it needs; tabulation avoids recursion overhead."
+    },
+    {
+      "q": "How many ways are there to climb 4 stairs taking 1 or 2 steps at a time?",
+      "options": ["4", "5", "6", "8"],
+      "answer": 1,
+      "why": "ways: 1, 1, 2, 3, 5 for n = 0..4. The tempting 4 comes from guessing 'n ways', but 1+1+1+1, 1+1+2, 1+2+1, 2+1+1, 2+2 are 5."
+    },
+    {
+      "q": "Which problem property signals that DP may help?",
+      "options": ["The input is sorted", "Overlapping subproblems with an optimal-substructure recurrence", "The input is small", "The answer is a single number"],
+      "answer": 1,
+      "why": "DP needs the problem to be built from smaller versions of itself AND those versions to repeat. Sorted input hints at binary search, and 'a single number' describes countless non-DP problems."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\nusing namespace std;\n\nint calls = 0;\n\nint fib(int n) {\n    calls++;\n    if (n <= 1) return n;\n    return fib(n - 1) + fib(n - 2);\n}\n\nint main() {\n    int r = fib(5);\n    cout << r << ' ' << calls << endl;\n}",
+      "output": "5 15",
+      "why": "fib(5) = 5 but it took 15 calls to find out. Calls grow like 1, 1, 3, 5, 9, 15, 25 ... - nearly 1.6x per step. A memo would make it 9 calls (one per distinct n plus cache hits)."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> dp(6);\n    dp[0] = dp[1] = 1;\n    for (int i = 2; i <= 5; i++) dp[i] = dp[i - 1] + dp[i - 2];\n    for (int x : dp) cout << x << ' ';\n    cout << endl;\n}",
+      "output": "1 1 2 3 5 8",
+      "why": "Each entry is the sum of the previous two: 1+1=2, 1+2=3, 2+3=5, 3+5=8. So there are 8 ways to climb 5 stairs."
+    }
+  ],
+  "bug": {
+    "title": "The wrong base case",
+    "language": "cpp",
+    "symptom": "Ways to climb 4 stairs should be 5, but the program prints 3.",
+    "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n = 4;\n    vector<int> dp(n + 1);\n    dp[0] = 0;\n    dp[1] = 1;\n    for (int i = 2; i <= n; i++) dp[i] = dp[i - 1] + dp[i - 2];\n    cout << dp[n] << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n = 4;\n    vector<int> dp(n + 1);\n    dp[0] = 1;\n    dp[1] = 1;\n    for (int i = 2; i <= n; i++) dp[i] = dp[i - 1] + dp[i - 2];\n    cout << dp[n] << endl;\n}",
+    "expected_output": "5",
+    "explanation": "dp[0] = 0 says 'there are no ways to stand on the ground', but there is exactly one way to be at step 0: do nothing. That 0 feeds dp[2] = dp[1] + dp[0] = 1 instead of 2, and everything after is off. Always sanity check base cases by hand for n = 2 before trusting the loop."
+  },
+  "exercises": [
+    {
+      "id": "dsa-dp-intro-1",
+      "title": "Climbing stairs, 1-2-3 steps",
+      "language": "cpp",
+      "prompt": "You may climb 1, 2 or 3 stairs at a time. Read n (0 <= n <= 30) and print the number of distinct ways to reach step n. There is 1 way to climb 0 stairs. Examples: `3` prints `4`, `4` prints `7`.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    // build a dp table and print dp[n]\n    return 0;\n}\n",
+      "hints": [
+        "The last move was either 1, 2 or 3 stairs. What step were you on before each of those?",
+        "ways(i) = ways(i-1) + ways(i-2) + ways(i-3), with ways(0) = 1. Be careful not to read dp[-1] for small i.",
+        "vector<long long> dp(n+1); dp[0]=1; for i in 1..n: for step in 1..3: if (i-step>=0) dp[i]+=dp[i-step]; print dp[n]."
+      ],
+      "tests": [
+        {"name": "zero", "input": "0\n", "expected": "1"},
+        {"name": "one", "input": "1\n", "expected": "1"},
+        {"name": "three", "input": "3\n", "expected": "4"},
+        {"name": "four", "input": "4\n", "expected": "7"},
+        {"name": "ten", "input": "10\n", "expected": "274"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<long long> dp(n + 1, 0);\n    dp[0] = 1;\n    for (int i = 1; i <= n; i++)\n        for (int s = 1; s <= 3; s++)\n            if (i - s >= 0) dp[i] += dp[i - s];\n    cout << dp[n] << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "dsa-dp-intro-2",
+      "title": "House robber",
+      "language": "cpp",
+      "prompt": "A street has n houses with cash a[i]. You cannot rob two adjacent houses (alarm!). Read n then the n amounts and print the maximum total you can rob. Example: `4` / `1 2 3 1` prints `4` (rob houses 0 and 2). If n is 0 print 0.",
+      "starter": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    // print the maximum amount you can rob\n    return 0;\n}\n",
+      "hints": [
+        "Stand at house i. You either rob it or you don't. What do those two choices cost you in terms of earlier houses?",
+        "best(i) = max(best(i-1), best(i-2) + a[i]): skip house i, or rob it and skip house i-1.",
+        "Keep two variables prev2 and prev1 (best up to i-2 and i-1), both start at 0. For each a[i]: cur = max(prev1, prev2 + a[i]); prev2 = prev1; prev1 = cur. Print prev1."
+      ],
+      "tests": [
+        {"name": "example", "input": "4\n1 2 3 1\n", "expected": "4"},
+        {"name": "classic", "input": "5\n2 7 9 3 1\n", "expected": "12"},
+        {"name": "single", "input": "1\n5\n", "expected": "5"},
+        {"name": "two", "input": "2\n3 9\n", "expected": "9"},
+        {"name": "empty", "input": "0\n", "expected": "0"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n    int prev2 = 0, prev1 = 0;\n    for (int x : a) {\n        int cur = max(prev1, prev2 + x);\n        prev2 = prev1;\n        prev1 = cur;\n    }\n    cout << prev1 << endl;\n    return 0;\n}\n"
+    }
+  ]
+}

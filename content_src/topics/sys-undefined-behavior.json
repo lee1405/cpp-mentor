@@ -1,0 +1,95 @@
+{
+  "id": "sys-undefined-behavior",
+  "hook": "Your code works on your laptop, then crashes on the examiner's machine. Welcome to undefined behavior - the reason 'but it worked for me!' is the most dangerous sentence in programming.",
+  "lesson": [
+    {
+      "heading": "Undefined behavior: the language shrugs",
+      "text": "For some mistakes, the C/C++ standard promises *nothing*. The program might crash, print garbage, or - worst - appear to work. The compiler assumes you never do these things, so it may optimise based on that assumption. 'It ran fine once' proves nothing. Your job is to know the usual suspects and avoid them.",
+      "code": "int a[3] = {1, 2, 3};\nint x = a[5];   // UB: out of bounds. Might print junk, might crash, might 'work'."
+    },
+    {
+      "heading": "What is a segfault?",
+      "text": "Your OS gives your program a fenced-in set of memory addresses. Touch an address outside the fence (or write to read-only memory) and the CPU alerts the OS, which kills you with *segmentation fault*. A segfault is actually the lucky outcome: loud and obvious. Most UB is silent."
+    },
+    {
+      "heading": "The usual suspects",
+      "text": "Out-of-bounds array access. Dereferencing `nullptr` or a dangling pointer (freed or out-of-scope memory). Using an uninitialised variable. Signed integer overflow (`INT_MAX + 1`). Double `delete`. Infinite recursion (stack overflow). Note: *unsigned* overflow is defined - it wraps around - so not every surprise is UB.",
+      "code": "int* p = nullptr;\n*p = 5;             // UB: null dereference -> usually a segfault\n\nint* q = new int(1);\ndelete q;\n*q = 2;             // UB: use after free (dangling pointer)"
+    },
+    {
+      "heading": "Reading a crash message",
+      "text": "Compile with `g++ -g -fsanitize=address,undefined` and run: the sanitizer prints the error kind (`heap-buffer-overflow`, `SEGV on unknown address 0x0`), then a stack trace of function names and line numbers. Read from the top: first line = what, first frame in *your* file = where. Fix that line, not the messenger.",
+      "code": "==1234==ERROR: AddressSanitizer: heap-use-after-free\n    #0 0x... in main demo.cpp:9\n    #1 0x... in __libc_start_main\n// -> read: use-after-free, at demo.cpp line 9",
+      "display_only": true
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What does 'undefined behavior' mean?",
+      "options": [
+        "The program always crashes",
+        "The standard puts no requirements on what happens - anything is allowed",
+        "The compiler refuses to compile it",
+        "The program prints a warning and continues correctly"
+      ],
+      "answer": 1,
+      "why": "UB means 'anything can happen', including seeming to work. It is not guaranteed to crash, which is exactly what makes it dangerous."
+    },
+    {
+      "q": "A program reads `a[10]` from `int a[5]` and prints a plausible number. What can you conclude?",
+      "options": [
+        "It's fine, since it didn't crash",
+        "It's UB that happened not to crash this time",
+        "The compiler fixed the array size",
+        "Arrays are zero-padded automatically"
+      ],
+      "answer": 1,
+      "why": "Not crashing doesn't make it valid; you just read some neighbouring bytes. Tomorrow, with a different compiler or layout, it may crash or give different output."
+    },
+    {
+      "q": "Which of these is NOT undefined behavior?",
+      "options": [
+        "Dereferencing a null pointer",
+        "`INT_MAX + 1` on a signed int",
+        "Incrementing an `unsigned int` holding its maximum value",
+        "Using a pointer after `delete`"
+      ],
+      "answer": 2,
+      "why": "Unsigned arithmetic is defined to wrap around modulo 2^N, so the max value + 1 becomes 0. Signed overflow, null dereference and use-after-free are all UB."
+    },
+    {
+      "q": "Your crash report ends with several stack frames. Which do you look at first?",
+      "options": [
+        "The very last frame, deep inside the C library",
+        "The first frame that points into your own source file",
+        "None - just add more printf",
+        "The memory address"
+      ],
+      "answer": 1,
+      "why": "Library frames are just where the crash was detected; the bug lives in the nearest line of *your* code in the trace. Addresses are rarely helpful by themselves."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n\nint main() {\n    unsigned char a = 200, b = 100;\n    std::cout << (a + b) << \" \";\n    unsigned char c = a + b;\n    std::cout << (int)c << \"\\n\";\n    return 0;\n}",
+      "output": "300 44",
+      "why": "In `a + b` both are promoted to int before adding, giving 300. Storing 300 into an unsigned char wraps modulo 256 (defined behavior): 300 - 256 = 44."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n\nint main() {\n    unsigned int stock = 3;\n    unsigned int sold = 5;\n    unsigned int left = stock - sold;\n    if (left > 0) {\n        std::cout << \"in stock: \" << left << \"\\n\";\n    } else {\n        std::cout << \"sold out\\n\";\n    }\n    return 0;\n}",
+      "output": "in stock: 4294967294",
+      "why": "Unsigned subtraction never goes negative: 3 - 5 wraps around to 2^32 - 2 = 4294967294 (defined, not UB). Classic way to ship a 'billion items in stock' bug."
+    }
+  ],
+  "bug": {
+    "title": "The size check that can never be true",
+    "language": "cpp",
+    "symptom": "A team of 3 needs at least 4 players, but the program never says so. Expected output: need more players",
+    "code": "#include <iostream>\n#include <vector>\n\nint main() {\n    std::vector<int> team = {10, 20, 30};\n    if (team.size() - 4 < 0) {\n        std::cout << \"need more players\\n\";\n    } else {\n        std::cout << \"team ready\\n\";\n    }\n    return 0;\n}",
+    "fixed_code": "#include <iostream>\n#include <vector>\n\nint main() {\n    std::vector<int> team = {10, 20, 30};\n    if ((int)team.size() - 4 < 0) {\n        std::cout << \"need more players\\n\";\n    } else {\n        std::cout << \"team ready\\n\";\n    }\n    return 0;\n}",
+    "expected_output": "need more players",
+    "explanation": "`size()` is unsigned, so 3 - 4 wraps to a gigantic positive number (defined, but surprising) and is never < 0. Cast to int first, or better write `team.size() < 4`."
+  }
+}

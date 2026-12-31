@@ -1,0 +1,118 @@
+{
+  "id": "c-conditionals",
+  "hook": "Your exam result is 'Pass' or 'Fail', your Swiggy order is 'delivered' or 'on the way'. Programs make decisions with if/else - and one tiny typo can make a program decide wrongly with total confidence.",
+  "lesson": [
+    {
+      "heading": "if / else: a fork in the road",
+      "text": "A condition is any expression that is true (non-zero) or false (zero). `if (cond) { ... } else { ... }` runs exactly one branch. Compare with `==`, `!=`, `<`, `>`, `<=`, `>=`, and combine with `&&` (and), `||` (or), `!` (not).",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int age = 19;\n    if (age >= 18 && age < 60) {\n        printf(\"Eligible\\n\");\n    } else {\n        printf(\"Not eligible\\n\");\n    }\n    return 0;\n}"
+    },
+    {
+      "heading": "else-if chains: order matters",
+      "text": "For several ranges, chain `else if`. C checks top to bottom and stops at the FIRST true condition. So put the most specific one first. If you test `marks >= 40` before `marks >= 60`, a student with 75 gets stuck in the first branch.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int marks = 75;\n    if (marks >= 90) printf(\"A+\\n\");\n    else if (marks >= 60) printf(\"B\\n\");\n    else if (marks >= 40) printf(\"C\\n\");\n    else printf(\"Fail\\n\");\n    return 0;\n}"
+    },
+    {
+      "heading": "switch: picking from a menu",
+      "text": "When you compare ONE integer or char against fixed values, `switch` is tidy. Each `case` is an entry point, not a closed box: without `break`, execution falls through into the next case. Add `default` for 'anything else'.",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int day = 3;\n    switch (day) {\n        case 1: printf(\"Mon\\n\"); break;\n        case 2: printf(\"Tue\\n\"); break;\n        case 3: printf(\"Wed\\n\"); break;\n        default: printf(\"Other\\n\");\n    }\n    return 0;\n}"
+    },
+    {
+      "heading": "Ternary, and the = vs == trap",
+      "text": "The ternary `cond ? a : b` picks a value in one line: `max = (x > y) ? x : y;`. And the classic trap: `if (x = 5)` ASSIGNS 5 to x, and since 5 is non-zero it is always true. Use `==` to compare. Turn on warnings (`-Wall`) and the compiler will tell you."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is printed? `int x = 8; if (x > 5) printf(\"A\"); else if (x > 3) printf(\"B\");`",
+      "options": ["AB", "B", "A", "Nothing"],
+      "answer": 2,
+      "why": "Once the first condition is true, the else-if is skipped entirely. 'AB' is tempting if you think every true condition runs, but a chain runs only one branch."
+    },
+    {
+      "q": "What happens if you forget `break` at the end of a case?",
+      "options": ["Compile error", "The program stops", "Execution continues into the next case", "The case is skipped"],
+      "answer": 2,
+      "why": "Cases are just labels; control keeps flowing down until a break or the end of the switch. It's legal, which is exactly why it's a common bug."
+    },
+    {
+      "q": "What does `int r = (5 > 3) ? 10 : 20;` store in r?",
+      "options": ["10", "20", "1", "5"],
+      "answer": 0,
+      "why": "5 > 3 is true so the ternary yields the value after the ?, which is 10. The value 1 is what 5 > 3 itself evaluates to, but it's not what the ternary returns."
+    },
+    {
+      "q": "Why is `if (score = 100)` almost always a bug?",
+      "options": ["It's a syntax error", "It assigns 100 and is always true", "It compares score to 100", "It's always false"],
+      "answer": 1,
+      "why": "A single = is assignment. The expression's value is 100 (non-zero, so true). Comparison needs ==, which is why the code compiles but behaves wrongly."
+    }
+  ],
+  "predict": [
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int n = 2;\n    switch (n) {\n        case 1: printf(\"one \");\n        case 2: printf(\"two \");\n        case 3: printf(\"three \"); break;\n        case 4: printf(\"four \");\n    }\n    printf(\"done\\n\");\n    return 0;\n}",
+      "output": "two three done",
+      "why": "Execution enters at case 2 and, with no break, falls into case 3 where the break stops it. Case 4 is never reached."
+    },
+    {
+      "language": "c",
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int marks = 85;\n    if (marks >= 40) printf(\"Pass\\n\");\n    else if (marks >= 75) printf(\"Distinction\\n\");\n    return 0;\n}",
+      "output": "Pass",
+      "why": "85 is >= 40, so the first branch wins and the Distinction check is never reached. The broader condition must come after the narrower one."
+    }
+  ],
+  "bug": {
+    "title": "Everyone scores a century",
+    "language": "c",
+    "symptom": "A batsman with 99 runs gets the message 'Century!'. It should print 'Not yet'.",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    int runs = 99;\n    if (runs = 100) {\n        printf(\"Century!\\n\");\n    } else {\n        printf(\"Not yet\\n\");\n    }\n    return 0;\n}",
+    "fixed_code": "#include <stdio.h>\n\nint main(void) {\n    int runs = 99;\n    if (runs >= 100) {\n        printf(\"Century!\\n\");\n    } else {\n        printf(\"Not yet\\n\");\n    }\n    return 0;\n}",
+    "expected_output": "Not yet",
+    "explanation": "`runs = 100` assigns 100 to runs, and the value 100 counts as true. We want a comparison, and since a century means 100 or more, `>=` is the right operator (`==` would miss 101)."
+  },
+  "exercises": [
+    {
+      "id": "c-conditionals-1",
+      "title": "Marks to grade",
+      "language": "c",
+      "prompt": "Read marks (0-100). Print `Grade: X` where X is A+ for 90 or more, A for 75-89, B for 60-74, C for 40-59, and Fail below 40 (print `Grade: Fail`). Example: `82` prints `Grade: A`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    int marks;\n    scanf(\"%d\", &marks);\n    // print the grade line using an else-if chain\n    return 0;\n}\n",
+      "hints": [
+        "You need a chain of conditions, one per grade band.",
+        "Check from the highest band down, so you only need one comparison per band: marks >= 90, then >= 75, and so on.",
+        "if (marks >= 90) printf(\"Grade: A+\\n\"); else if (marks >= 75) printf(\"Grade: A\\n\"); ... else printf(\"Grade: Fail\\n\");"
+      ],
+      "tests": [
+        {"name": "top", "input": "100\n", "expected": "Grade: A+"},
+        {"name": "boundary 90", "input": "90\n", "expected": "Grade: A+"},
+        {"name": "just below", "input": "89\n", "expected": "Grade: A"},
+        {"name": "middle", "input": "62\n", "expected": "Grade: B"},
+        {"name": "pass edge", "input": "40\n", "expected": "Grade: C"},
+        {"name": "fail edge", "input": "39\n", "expected": "Grade: Fail"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    int marks;\n    scanf(\"%d\", &marks);\n    if (marks >= 90) printf(\"Grade: A+\\n\");\n    else if (marks >= 75) printf(\"Grade: A\\n\");\n    else if (marks >= 60) printf(\"Grade: B\\n\");\n    else if (marks >= 40) printf(\"Grade: C\\n\");\n    else printf(\"Grade: Fail\\n\");\n    return 0;\n}\n"
+    },
+    {
+      "id": "c-conditionals-2",
+      "title": "Pocket calculator",
+      "language": "c",
+      "prompt": "Read `a op b` (two ints and one of + - * / separated by spaces). Print the integer result. For `/` with b = 0 print `Cannot divide by zero`. For any other operator print `Invalid operator`. Example: `12 + 5` prints `17`; `7 / 2` prints `3`.",
+      "starter": "#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    char op;\n    scanf(\"%d %c %d\", &a, &op, &b);\n    // use switch on op\n    return 0;\n}\n",
+      "hints": [
+        "switch works on a char just like on an int. Make one case per operator.",
+        "Don't forget break after each case, and a default for invalid operators. Check b == 0 inside the '/' case.",
+        "case '/': if (b == 0) printf(\"Cannot divide by zero\\n\"); else printf(\"%d\\n\", a / b); break;"
+      ],
+      "tests": [
+        {"name": "add", "input": "12 + 5\n", "expected": "17"},
+        {"name": "int division", "input": "7 / 2\n", "expected": "3"},
+        {"name": "negative result", "input": "3 - 10\n", "expected": "-7"},
+        {"name": "multiply", "input": "6 * 7\n", "expected": "42"},
+        {"name": "zero divisor", "input": "5 / 0\n", "expected": "Cannot divide by zero"},
+        {"name": "invalid", "input": "3 ^ 4\n", "expected": "Invalid operator"}
+      ],
+      "reference_solution": "#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    char op;\n    scanf(\"%d %c %d\", &a, &op, &b);\n    switch (op) {\n        case '+': printf(\"%d\\n\", a + b); break;\n        case '-': printf(\"%d\\n\", a - b); break;\n        case '*': printf(\"%d\\n\", a * b); break;\n        case '/':\n            if (b == 0) printf(\"Cannot divide by zero\\n\");\n            else printf(\"%d\\n\", a / b);\n            break;\n        default: printf(\"Invalid operator\\n\");\n    }\n    return 0;\n}\n"
+    }
+  ]
+}

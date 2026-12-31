@@ -1,0 +1,109 @@
+{
+  "id": "stl-strings",
+  "hook": "Every username, UPI ID and WhatsApp message you've ever sent is a string. In C you wrestled with `char` arrays and null terminators - C++ gives you a text type that just behaves.",
+  "lesson": [
+    {
+      "heading": "A string that manages itself",
+      "text": "`std::string` is like a smart notebook line: it grows when you add text and remembers its own length. Use `+` or `+=` to join, `size()` for length, `s[i]` for a character, `substr(start, length)` to cut a piece, and `find` to locate text.",
+      "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s = \"cricket\";\n    s += \" fan\";\n    cout << s.size() << \" \" << s.substr(0, 3) << \" \" << s.find(\"fan\") << \"\\n\";\n}"
+    },
+    {
+      "heading": "Comparing strings",
+      "text": "Unlike char arrays, you can compare strings directly with `==`, `<`, `>`. Comparison is dictionary-style by character codes, so every uppercase letter sorts before every lowercase one, and \"10\" < \"9\" because '1' comes before '9'. `find` returns `string::npos` when the text is missing.",
+      "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string a = \"apple\", b = \"apple\";\n    cout << (a == b) << \" \" << (a < \"banana\") << \"\\n\";\n    if (a.find(\"z\") == string::npos) cout << \"no z\\n\";\n}"
+    },
+    {
+      "heading": "Reading text from the keyboard",
+      "text": "`cin >> s` reads one word and stops at a space. To read a whole line such as a full name, use `getline(cin, s)`. Mixing the two? After `cin >> n`, a leftover newline sits in the input, so call `cin.ignore()` before `getline`.",
+      "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string name;\n    getline(cin, name);\n    cout << \"Hi \" << name << \"!\\n\";\n}"
+    },
+    {
+      "heading": "string vs char array, and the classic trap",
+      "text": "A string literal like `\"Hello\"` is a `const char*`, not a string. So `\"Hi, \" + \"there\"` tries to add two pointers and won't compile. Make one side a real string: `string(\"Hi, \") + \"there\"`. A `std::string` is safer than `char name[20]`: it can't overflow and needs no `strcpy`."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why does `string s = \"Hi \" + \"there\";` fail to compile?",
+      "options": ["Strings can't be joined with +", "Both sides are char pointers, not std::string", "The space is not allowed", "You must use strcat in C++"],
+      "answer": 1,
+      "why": "String literals are `const char*`; + only works when at least one side is a std::string. + does work on strings, so option 1 is wrong."
+    },
+    {
+      "q": "What does `cin >> name` read if the user types `Rahul Sharma`?",
+      "options": ["Rahul Sharma", "Rahul", "Sharma", "Nothing"],
+      "answer": 1,
+      "why": "`cin >>` stops at whitespace, so only 'Rahul' is read. Use getline(cin, name) for the full line."
+    },
+    {
+      "q": "What is `string(\"Zebra\") < string(\"apple\")`?",
+      "options": ["false, z comes after a", "true, uppercase codes are smaller than lowercase", "Compile error", "It compares lengths"],
+      "answer": 1,
+      "why": "Comparison is by character codes: 'Z' is 90 and 'a' is 97. The 'alphabet order' guess ignores case."
+    }
+  ],
+  "predict": [
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s = \"cricket\";\n    cout << s.substr(2, 3) << \" \" << s.find('k') << \" \" << (s.find(\"z\") == string::npos) << endl;\n}",
+      "output": "ick 4 1",
+      "why": "substr(2,3) takes 3 characters from index 2: 'ick'. 'k' is at index 4. Missing 'z' returns npos, so the comparison is true, printed as 1."
+    },
+    {
+      "language": "cpp",
+      "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string a = \"Zebra\", b = \"apple\";\n    cout << (a < b) << \" \" << (string(\"10\") < string(\"9\")) << \" \" << (a.size() > b.size()) << endl;\n}",
+      "output": "1 1 0",
+      "why": "'Z' (90) < 'a' (97) gives 1. '1' < '9' so \"10\" < \"9\" gives 1. Both words have length 5, so size comparison gives 0."
+    }
+  ],
+  "bug": {
+    "title": "Greeting that won't build",
+    "language": "cpp",
+    "symptom": "The compiler complains about 'invalid operands of types const char[8] and const char[6] to binary operator+'.",
+    "compile_error": true,
+    "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string greeting = \"Hello, \" + \"World\";\n    cout << greeting << endl;\n}",
+    "fixed_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string greeting = string(\"Hello, \") + \"World\";\n    cout << greeting << endl;\n}",
+    "expected_output": "Hello, World",
+    "explanation": "Two string literals are plain char pointers, and C++ can't add pointers. Turn the left side into a std::string first (or build with `string g = \"Hello, \"; g += \"World\";`)."
+  },
+  "exercises": [
+    {
+      "id": "stl-strings-1",
+      "title": "Palindrome checker",
+      "language": "cpp",
+      "prompt": "Read one word (no spaces). Print `YES` if it reads the same backwards, otherwise `NO`. The check is case-sensitive. Example: `level` prints `YES`, `Madam` prints `NO`.",
+      "starter": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s;\n    cin >> s;\n    // print YES if s is a palindrome, else NO\n    return 0;\n}\n",
+      "hints": [
+        "Compare characters from the two ends: s[0] with the last one, s[1] with the second last, and so on.",
+        "The last index is s.size() - 1. You only need to go up to the middle of the string.",
+        "Build `string r(s.rbegin(), s.rend());` and print YES when `r == s`, otherwise NO."
+      ],
+      "tests": [
+        {"name": "yes", "input": "level\n", "expected": "YES"},
+        {"name": "no", "input": "hello\n", "expected": "NO"},
+        {"name": "case sensitive", "input": "Madam\n", "expected": "NO"},
+        {"name": "single char", "input": "a\n", "expected": "YES"}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s;\n    cin >> s;\n    string r(s.rbegin(), s.rend());\n    cout << (r == s ? \"YES\" : \"NO\") << endl;\n    return 0;\n}\n"
+    },
+    {
+      "id": "stl-strings-2",
+      "title": "Initials for the ID card",
+      "language": "cpp",
+      "prompt": "Read a full name on one line (words separated by single spaces). Print the first letter of every word in uppercase, each followed by a dot, with no spaces. Example: `ravi kumar singh` prints `R.K.S.`; `priya` prints `P.`.",
+      "starter": "#include <iostream>\n#include <string>\n#include <cctype>\nusing namespace std;\n\nint main() {\n    // read words and print their uppercase initials, each followed by '.'\n    return 0;\n}\n",
+      "hints": [
+        "`cin >> word` reads one word at a time, so `while (cin >> word)` visits every word of the name.",
+        "word[0] is the first character. `toupper` from <cctype> converts a char to uppercase.",
+        "Inside the loop: `cout << (char)toupper(word[0]) << '.';` and finish with a newline."
+      ],
+      "tests": [
+        {"name": "three words", "input": "ravi kumar singh\n", "expected": "R.K.S."},
+        {"name": "one word", "input": "priya\n", "expected": "P."},
+        {"name": "already caps", "input": "Anita Desai\n", "expected": "A.D."},
+        {"name": "two words", "input": "virat kohli\n", "expected": "V.K."}
+      ],
+      "reference_solution": "#include <iostream>\n#include <string>\n#include <cctype>\nusing namespace std;\n\nint main() {\n    string word;\n    while (cin >> word) cout << (char)toupper(word[0]) << '.';\n    cout << endl;\n    return 0;\n}\n"
+    }
+  ]
+}
