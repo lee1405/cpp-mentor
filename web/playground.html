@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cpp-mentor web - compile spike</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --green:#22c55e; --red:#ef4444; --blue:#3b82f6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 20px; }
+  h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin-bottom: 16px; font-size: .9rem; }
+  label { display:block; color:var(--muted); font-size:.8rem; text-transform:uppercase; letter-spacing:.05em; margin:12px 0 4px; }
+  textarea { width:100%; background:var(--card); color:var(--text); border:1px solid #334155; border-radius:8px;
+             padding:10px; font: 14px/1.4 ui-monospace, Consolas, monospace; }
+  #code { height: 280px; }
+  #stdin { height: 60px; }
+  button { background:var(--blue); color:white; border:0; border-radius:8px; padding:10px 22px; font-size:1rem; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:wait; }
+  #status { margin-left: 12px; color: var(--muted); font-size:.9rem; }
+  pre { background:#020617; border-radius:8px; padding:12px; min-height:80px; white-space:pre-wrap;
+        font: 13px/1.4 ui-monospace, Consolas, monospace; margin:0; }
+  #out.ok { border-left:4px solid var(--green); }
+  #out.err { border-left:4px solid var(--red); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>C/C++ in your browser</h1>
+  <div class="sub">Real Clang compiled to WebAssembly. Your code never leaves this computer.</div>
+
+  <label for="lang">Language</label>
+  <select id="lang">
+    <option value="cpp">C++17 (main.cpp)</option>
+    <option value="c">C (main.c)</option>
+  </select>
+
+  <label for="code">Code</label>
+  <textarea id="code" spellcheck="false">#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    int a, b;
+    cin &gt;&gt; a &gt;&gt; b;
+    cout &lt;&lt; "7/2 = " &lt;&lt; 7 / 2 &lt;&lt; ", sum = " &lt;&lt; a + b &lt;&lt; endl;
+    return 0;
+}
+</textarea>
+
+  <label for="stdin">Input (stdin)</label>
+  <textarea id="stdin" spellcheck="false">2 3</textarea>
+
+  <p><button id="run" disabled>Run</button><span id="status">Loading compiler...</span></p>
+
+  <label>Output</label>
+  <pre id="out"></pre>
+</div>
+<script type="module" src="playground.js"></script>
+</body>
+</html>

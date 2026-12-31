@@ -17,7 +17,10 @@ The binaries must be served over HTTP (not `file://`).
 
 | Path | What |
 |------|------|
-| `index.html`, `app.js` | Spike page: editor, stdin, Run, output (our code) |
+| `playground.html`, `playground.js` | Free editor: stdin, Run, output (our code) |
+| `index.html`, `learn.html`, `js/` | Home (level, streak, quests, 90-day map, backup) and practice pages with hidden tests |
+| `content/` | Curriculum and exercises (copied from the repo root) |
+| `tests/` | Node unit tests: `node --test web/tests` |
 | `engine/`, `shared.js` | Vendored from [cppstudio-io/wasm-clang-runtime](https://github.com/cppstudio-io/wasm-clang-runtime) (Apache 2.0) |
 | `memfs` | In-memory filesystem, built from that project's `src/memfs/memfs.c` with wasi-sdk 33 |
 | `vendor-licenses/` | Licenses and NOTICE for the vendored code |
